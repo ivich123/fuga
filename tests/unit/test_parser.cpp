@@ -206,3 +206,35 @@ TEST(Parser, DuplicateVoiceIsAnError) {
     ASSERT_EQ(p.score.voices.size(), 2u);  // the first one is kept
     EXPECT_EQ(p.score.voices[0].bars.at(0).events.at(0).pitch.pc.letter, 'C');
 }
+
+TEST(Parser, TempoIsOptional) {
+    Parsed p(std::string(kHeader) + "voice s { C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_FALSE(p.score.tempo.has_value());
+}
+
+TEST(Parser, TempoIsDecoded) {
+    Parsed p("key C major\ntime 4/4\ntempo 72\nvoice s { C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_TRUE(p.score.tempo.has_value());
+    EXPECT_EQ(p.score.tempo->bpm, 72u);
+    EXPECT_EQ(p.score.tempo->loc.line, 3u);
+}
+
+TEST(Parser, InvalidTempoIsAnError) {
+    for (const char* tempo : {"tempo 0", "tempo 401", "tempo 080", "tempo", "tempo fast"}) {
+        Parsed p(std::string("key C major\ntime 4/4\n") + tempo + "\nvoice s { C4 }");
+        EXPECT_TRUE(p.diags.has_errors()) << tempo;
+        EXPECT_EQ(p.score.voices.size(), 1u) << tempo;  // recovers at the voice
+    }
+}
+
+TEST(Parser, TempoMustFollowTime) {
+    Parsed p("key C major\ntempo 80\ntime 4/4\nvoice s { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}
+
+TEST(Parser, TempoIsAReservedWord) {
+    Parsed p(std::string(kHeader) + "voice tempo { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}

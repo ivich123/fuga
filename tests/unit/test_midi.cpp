@@ -20,11 +20,12 @@ namespace {
 
 /// @brief Parses @p source (which must be valid) and compiles it to MIDI.
 struct Compiled {
-    explicit Compiled(std::string source) : text(std::move(source)) {
+    explicit Compiled(std::string source, const fuga::backend::MidiOptions& options = {})
+        : text(std::move(source)) {
         fuga::Parser parser(text, diags);
         score = parser.parse();
         EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        bytes = fuga::backend::to_midi(score);
+        bytes = fuga::backend::to_midi(score, options);
     }
 
     /// @brief Splits the file into chunks and returns the data of chunk @p n
@@ -145,4 +146,30 @@ TEST(Midi, EachVoiceHasItsOwnChannel) {
     const Bytes second = c.chunk(3);
     ASSERT_GE(second.size(), 8u);
     EXPECT_EQ(second[6], 0xC1);  // program change on channel 1
+}
+// --- Tempo
+// ----------------------------------------------------------------------------------------
+
+namespace {
+
+/// @brief The tempo event bytes at the start of the conductor track.
+Bytes tempo_event(const Compiled& c) {
+    const Bytes conductor = c.chunk(1);
+    return Bytes(conductor.begin(), conductor.begin() + 7);
+}
+
+}  // namespace
+
+TEST(Midi, TempoComesFromTheScore) {
+    Compiled c{"key C major\ntime 4/4\ntempo 120\nvoice s { C4:1 }"};
+    // 120 bpm = 500000 us per quarter = 0x07A120.
+    EXPECT_EQ(tempo_event(c), (Bytes{0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20}));
+}
+
+TEST(Midi, TempoOptionOverridesTheScore) {
+    fuga::backend::MidiOptions options;
+    options.tempo_bpm = 60;
+    Compiled c{"key C major\ntime 4/4\ntempo 120\nvoice s { C4:1 }", options};
+    // 60 bpm = 1000000 us per quarter = 0x0F4240.
+    EXPECT_EQ(tempo_event(c), (Bytes{0x00, 0xFF, 0x51, 0x03, 0x0F, 0x42, 0x40}));
 }

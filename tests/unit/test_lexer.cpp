@@ -44,6 +44,7 @@ TEST(Lexer, EofRepeatsForever) {
 TEST(Lexer, Keywords) {
     EXPECT_EQ(single("key").kind, TokenKind::KwKey);
     EXPECT_EQ(single("time").kind, TokenKind::KwTime);
+    EXPECT_EQ(single("tempo").kind, TokenKind::KwTempo);
     EXPECT_EQ(single("voice").kind, TokenKind::KwVoice);
     EXPECT_EQ(single("major").kind, TokenKind::KwMajor);
     EXPECT_EQ(single("minor").kind, TokenKind::KwMinor);
