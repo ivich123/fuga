@@ -16,6 +16,7 @@ bool is_alnum(char c) { return is_lower(c) || is_upper(c) || is_digit(c); }
 TokenKind keyword_or_identifier(std::string_view word) {
     if (word == "key") return TokenKind::KwKey;
     if (word == "time") return TokenKind::KwTime;
+    if (word == "tempo") return TokenKind::KwTempo;
     if (word == "voice") return TokenKind::KwVoice;
     if (word == "major") return TokenKind::KwMajor;
     if (word == "minor") return TokenKind::KwMinor;

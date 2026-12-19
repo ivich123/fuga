@@ -80,7 +80,9 @@ Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
     Bytes t;
 
     // Tempo: FF 51 03 + microseconds per quarter note (24 bits).
-    const std::uint32_t us_per_quarter = 60'000'000u / options.tempo_bpm;
+    const std::uint32_t bpm =
+        options.tempo_bpm.value_or(score.tempo ? score.tempo->bpm : kDefaultTempoBpm);
+    const std::uint32_t us_per_quarter = 60'000'000u / bpm;
     put_vlq(t, 0);
     t.insert(t.end(), {0xFF, 0x51, 0x03});
     t.push_back(static_cast<std::uint8_t>((us_per_quarter >> 16) & 0xFF));

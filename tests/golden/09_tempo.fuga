@@ -1,0 +1,8 @@
+// The tempo line is optional and goes after the time signature.
+// EXPECT: ok
+
+key C major
+time 4/4
+tempo 72
+
+voice soprano { C5:4 D5 E5 F5 | C5:1 }

@@ -74,12 +74,15 @@ private:
 
     // ----Grammar rules---- //
 
-    ///@brief header = key_decl, time_decl
+    ///@brief header = key_decl, time_decl, [ tempo_decl ]
     void parse_header(ast::Score& score);
     ///@brief key_decl = "key", pitch_class, mode
     bool parse_key(ast::KeySig& key);
     ///@brief time_decl = "time", integer, "/", denominator
     bool parse_time(ast::TimeSig& time);
+
+    ///@brief tempo_decl = "tempo", integer   (1 to 400 quarter notes per minute)
+    bool parse_tempo(ast::Tempo& tempo);
     /// @brief voice = "voice" , identifier , "{" , bar , { "|" , bar } , [ "|" ] , "}"
     bool parse_voice(ast::Voice& voice);
     /// @brief bar = event , { event }

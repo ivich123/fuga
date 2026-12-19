@@ -162,7 +162,15 @@ ast::Score Parser::parse() {
 
 void Parser::parse_header(ast::Score& score) {
     if (!parse_key(score.key)) skip_until({TokenKind::KwTime, TokenKind::KwVoice});
-    if (!parse_time(score.time)) skip_until({TokenKind::KwVoice});
+    if (!parse_time(score.time)) skip_until({TokenKind::KwTempo, TokenKind::KwVoice});
+    if (check(TokenKind::KwTempo)) {
+        ast::Tempo tempo;
+        if (parse_tempo(tempo)) {
+            score.tempo = tempo;
+        } else {
+            skip_until({TokenKind::KwVoice});
+        }
+    }
 }
 
 bool Parser::parse_key(ast::KeySig& key) {
@@ -216,6 +224,24 @@ bool Parser::parse_time(ast::TimeSig& time) {
         return false;
     }
     time.beat_unit = static_cast<std::uint8_t>(*unit);
+    advance();
+    return true;
+}
+
+bool Parser::parse_tempo(ast::Tempo& tempo) {
+    tempo.loc = tok_.loc;
+    if (!expect(TokenKind::KwTempo, "'tempo'")) return false;
+
+    if (!check(TokenKind::Integer)) {
+        error_here("expected the tempo in beats per minute, found " + describe_current());
+        return false;
+    }
+    const auto bpm = parse_unsigned(tok_.text);
+    if (!bpm || *bpm == 0 || *bpm > 400) {
+        error_here("invalid tempo " + describe_current() + " (expected 1 to 400)");
+        return false;
+    }
+    tempo.bpm = *bpm;
     advance();
     return true;
 }
