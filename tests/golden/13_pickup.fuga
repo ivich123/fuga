@@ -1,0 +1,9 @@
+// A one-beat pickup in 3/4: the first bar lasts exactly what `pickup` says.
+// EXPECT: ok
+
+key G major
+time 3/4
+pickup 1/4
+tempo 80
+
+voice soprano { D5 | G5:2 A5:4 | G5:2. }

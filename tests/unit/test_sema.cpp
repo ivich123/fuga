@@ -335,3 +335,52 @@ TEST(Tie, TiedNoteIsNotMotion) {
     Checked c{"key C major\ntime 4/4\nvoice soprano { C5:1~ | C5:1 }\nvoice bass { F3:1 | F3:1 }"};
     EXPECT_EQ(c.count("parallel-fifths"), 0);
 }
+
+// --- pickup --------------------------------------------------------------------------------
+
+TEST(Pickup, FirstBarLastsThePickup) {
+    Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice a { C4 | D4:2. }\nvoice b { r | C4:2. }"};
+    EXPECT_TRUE(c.diags.all().empty());
+}
+
+TEST(Pickup, MustBeShorterThanABar) {
+    // Equal, longer, and equal but written with another unit.
+    for (const std::string pickup : {"3/4", "4/4", "6/8"}) {
+        Checked c{"key C major\ntime 3/4\npickup " + pickup + "\nvoice s { C4 | D4:2. }"};
+        // Only the header is reported: the first bar is not checked against it.
+        ASSERT_EQ(c.diags.all().size(), 1u) << pickup;
+        const auto& d = c.diags.all().front();
+        EXPECT_EQ(d.rule, "pickup");
+        EXPECT_EQ(d.severity, fuga::Severity::Error);
+        EXPECT_EQ(d.loc.line, 3u);
+        EXPECT_EQ(d.message, "pickup " + pickup + " must be shorter than a bar of 3/4");
+    }
+}
+
+TEST(Pickup, InvalidPickupStillChecksTheOtherBars) {
+    Checked c{"key C major\ntime 3/4\npickup 3/4\nvoice s { C4 | D4:2 }"};
+    EXPECT_EQ(c.count("pickup"), 1);
+    EXPECT_EQ(c.count("bar-length"), 1);
+}
+
+TEST(Pickup, WrongFirstBarNamesThePickup) {
+    Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice s { C4:2. | D4:2. }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(c.diags.all().front().rule, "bar-length");
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 1 of voice 's' has 3 beats, but pickup 1/4 needs 1");
+}
+
+TEST(Pickup, MessageCountsBeatsOfTheTimeSignature) {
+    Checked c{"key C major\ntime 3/4\npickup 3/8\nvoice s { C4 | D4:2. }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 1 of voice 's' has 1 beats, but pickup 3/8 needs 3/2");
+}
+
+TEST(Pickup, OtherBarsFollowTheTimeSignature) {
+    Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice s { C4 | D4:4 }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 2 of voice 's' has 1 beats, but time 3/4 needs 3");
+}

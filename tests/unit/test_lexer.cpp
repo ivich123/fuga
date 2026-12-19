@@ -48,6 +48,7 @@ TEST(Lexer, Keywords) {
     EXPECT_EQ(single("voice").kind, TokenKind::KwVoice);
     EXPECT_EQ(single("major").kind, TokenKind::KwMajor);
     EXPECT_EQ(single("minor").kind, TokenKind::KwMinor);
+    EXPECT_EQ(single("pickup").kind, TokenKind::KwPickup);
 }
 
 TEST(Lexer, IdentifiersAndRest) {
