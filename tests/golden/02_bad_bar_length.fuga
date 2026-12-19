@@ -1,4 +1,4 @@
-// El primer compás suma 5 negras en 4/4.
+// The first bar adds up to 5 quarter notes in 4/4.
 // EXPECT: error bar-length line 7
 
 key C major

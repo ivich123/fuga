@@ -1,8 +1,0 @@
-// ":3" no es una duración válida. El parser lo rechaza y sigue
-// con la duración anterior, así que el resto del fichero se analiza bien.
-// EXPECT: error syntax line 8
-
-key C major
-time 4/4
-
-voice soprano { C5:4 D5:3 E5 F5 | C5:1 }

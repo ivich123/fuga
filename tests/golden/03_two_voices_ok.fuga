@@ -1,0 +1,9 @@
+// Two well-written voices: parallel tenths, a fifth, and a final octave
+// reached by contrary motion. No parallel fifths or octaves.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice soprano { E5:4 D5 C5 D5 | C5:1 }
+voice bass    { C3:4 B2 A2 G2 | C3:1 }

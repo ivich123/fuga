@@ -1,0 +1,8 @@
+// Numbers cannot have leading zeros: ":04" is not ":4".
+// The parser rejects it and keeps the previous duration (a quarter).
+// EXPECT: error syntax line 8
+
+key C major
+time 4/4
+
+voice soprano { C5:4 D5:04 E5 F5 | C5:1 }

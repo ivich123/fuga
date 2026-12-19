@@ -1,6 +1,6 @@
-// Quintas paralelas entre soprano y bajo:
-//   tiempo 1 -> 2: A2-E5 -> G2-D5
-//   tiempo 2 -> 3: G2-D5 -> F2-C5
+// Parallel fifths between soprano and bass:
+//   beat 1 -> 2: A2-E5 -> G2-D5
+//   beat 2 -> 3: G2-D5 -> F2-C5
 // EXPECT: warning parallel-fifths line 10
 // EXPECT: warning parallel-fifths line 10
 

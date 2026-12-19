@@ -1,0 +1,8 @@
+// ":3" is not a valid duration. The parser rejects it and keeps
+// the previous duration, so the rest of the file is still checked.
+// EXPECT: error syntax line 8
+
+key C major
+time 4/4
+
+voice soprano { C5:4 D5:3 E5 F5 | C5:1 }
