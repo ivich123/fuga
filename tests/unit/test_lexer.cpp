@@ -1,0 +1,134 @@
+/// @file test_lexer.cpp
+/// @brief Unit tests for the lexer.
+
+#include <gtest/gtest.h>
+
+#include <string_view>
+#include <vector>
+
+#include "fuga/syntax/lexer.hpp"
+
+using fuga::Token;
+using fuga::TokenKind;
+
+namespace {
+
+/// @brief Lexes @p source and returns only the token kinds (Eof included).
+std::vector<TokenKind> kinds(std::string_view source) {
+    std::vector<TokenKind> result;
+    for (const Token& tok : fuga::tokenize(source)) result.push_back(tok.kind);
+    return result;
+}
+
+/// @brief Lexes @p source, which must contain exactly one token before Eof.
+Token single(std::string_view source) {
+    const std::vector<Token> tokens = fuga::tokenize(source);
+    EXPECT_EQ(tokens.size(), 2u) << "expected one token plus Eof in: " << source;
+    return tokens.front();
+}
+
+}  // namespace
+
+TEST(Lexer, EmptyInputIsJustEof) {
+    EXPECT_EQ(kinds(""), std::vector<TokenKind>{TokenKind::Eof});
+    EXPECT_EQ(kinds("   \n\t  "), std::vector<TokenKind>{TokenKind::Eof});
+}
+
+TEST(Lexer, EofRepeatsForever) {
+    fuga::Lexer lexer("C4");
+    EXPECT_EQ(lexer.next().kind, TokenKind::Note);
+    EXPECT_EQ(lexer.next().kind, TokenKind::Eof);
+    EXPECT_EQ(lexer.next().kind, TokenKind::Eof);
+}
+
+TEST(Lexer, Keywords) {
+    EXPECT_EQ(single("key").kind, TokenKind::KwKey);
+    EXPECT_EQ(single("time").kind, TokenKind::KwTime);
+    EXPECT_EQ(single("voice").kind, TokenKind::KwVoice);
+    EXPECT_EQ(single("major").kind, TokenKind::KwMajor);
+    EXPECT_EQ(single("minor").kind, TokenKind::KwMinor);
+}
+
+TEST(Lexer, IdentifiersAndRest) {
+    EXPECT_EQ(single("soprano").kind, TokenKind::Identifier);
+    EXPECT_EQ(single("voice_2").kind, TokenKind::Identifier);
+    EXPECT_EQ(single("keys").kind, TokenKind::Identifier);  // not the keyword "key"
+    EXPECT_EQ(single("r").kind, TokenKind::Rest);
+    EXPECT_EQ(single("rest").kind, TokenKind::Identifier);  // only "r" is a rest
+}
+
+TEST(Lexer, NotesWithAccidentals) {
+    for (std::string_view text : {"C4", "F#3", "Bb2", "E##5", "Dbb0", "B9"}) {
+        const Token tok = single(text);
+        EXPECT_EQ(tok.kind, TokenKind::Note) << text;
+        EXPECT_EQ(tok.text, text);
+    }
+}
+
+TEST(Lexer, PitchClassHasNoOctave) {
+    EXPECT_EQ(single("C").kind, TokenKind::PitchClass);
+    EXPECT_EQ(single("F#").kind, TokenKind::PitchClass);
+    EXPECT_EQ(single("Bb").kind, TokenKind::PitchClass);
+}
+
+TEST(Lexer, Durations) {
+    EXPECT_EQ(single(":4").text, ":4");
+    EXPECT_EQ(single(":16").text, ":16");
+    EXPECT_EQ(single(":4.").text, ":4.");
+    // The lexer only checks the shape: ":3" is rejected later, by the parser.
+    EXPECT_EQ(single(":3").kind, TokenKind::Duration);
+}
+
+TEST(Lexer, NoteFollowedByDuration) {
+    EXPECT_EQ(kinds("C4:8."),
+              (std::vector<TokenKind>{TokenKind::Note, TokenKind::Duration, TokenKind::Eof}));
+}
+
+TEST(Lexer, Punctuation) {
+    EXPECT_EQ(kinds("{ | } 4/4"),
+              (std::vector<TokenKind>{TokenKind::LBrace, TokenKind::Bar, TokenKind::RBrace,
+                                      TokenKind::Integer, TokenKind::Slash, TokenKind::Integer,
+                                      TokenKind::Eof}));
+}
+
+TEST(Lexer, CommentsAreSkipped) {
+    EXPECT_EQ(kinds("// a comment\nC4 // another\n"),
+              (std::vector<TokenKind>{TokenKind::Note, TokenKind::Eof}));
+}
+
+TEST(Lexer, TracksLinesAndColumns) {
+    const std::vector<Token> tokens = fuga::tokenize("key C\n  voice");
+    ASSERT_EQ(tokens.size(), 4u);
+    EXPECT_EQ(tokens[0].loc.line, 1u);
+    EXPECT_EQ(tokens[0].loc.column, 1u);
+    EXPECT_EQ(tokens[1].loc.column, 5u);
+    EXPECT_EQ(tokens[2].loc.line, 2u);
+    EXPECT_EQ(tokens[2].loc.column, 3u);
+}
+
+TEST(Lexer, MalformedNote) {
+    for (std::string_view text : {"C44", "Cx", "Bb#3", "F###2"}) {
+        const Token tok = single(text);
+        EXPECT_EQ(tok.kind, TokenKind::Error) << text;
+        EXPECT_EQ(tok.text, text);
+        EXPECT_EQ(tok.message, "malformed note");
+    }
+}
+
+TEST(Lexer, UnexpectedCharacter) {
+    const Token tok = single("H");
+    EXPECT_EQ(tok.kind, TokenKind::Error);
+    EXPECT_EQ(tok.message, "unexpected character");
+}
+
+TEST(Lexer, DurationWithoutNumber) {
+    const std::vector<Token> tokens = fuga::tokenize(":x");
+    ASSERT_GE(tokens.size(), 1u);
+    EXPECT_EQ(tokens[0].kind, TokenKind::Error);
+    EXPECT_EQ(tokens[0].message, "expected a number after ':'");
+}
+
+TEST(Lexer, KeepsGoingAfterAnError) {
+    EXPECT_EQ(kinds("H C4"),
+              (std::vector<TokenKind>{TokenKind::Error, TokenKind::Note, TokenKind::Eof}));
+}

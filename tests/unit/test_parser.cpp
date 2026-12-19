@@ -1,0 +1,191 @@
+/// @file test_parser.cpp
+/// @brief Unit tests for the value decoders and the parser.
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <string_view>
+#include <utility>
+
+#include "fuga/syntax/parser.hpp"
+
+using fuga::ast::EventKind;
+using fuga::ast::Mode;
+
+namespace {
+
+/// @brief A minimal valid header, to prepend to voice-only test inputs.
+constexpr std::string_view kHeader = "key C major\ntime 4/4\n";
+
+/// @brief Parses @p source and keeps the result and the diagnostics together.
+struct Parsed {
+    explicit Parsed(std::string source) : text(std::move(source)) {
+        fuga::Parser parser(text, diags);
+        score = parser.parse();
+    }
+    std::string text;  ///< Owns the source: tokens and the parser point into it.
+    fuga::DiagnosticEngine diags;
+    fuga::ast::Score score;
+};
+
+}  // namespace
+
+// --- Decoders -----------------------------------------------------------------
+
+TEST(DecodePitchClass, NaturalsAndAccidentals) {
+    auto c = fuga::decode_pitch_class("C");
+    ASSERT_TRUE(c.has_value());
+    EXPECT_EQ(c->letter, 'C');
+    EXPECT_EQ(c->alter, 0);
+
+    EXPECT_EQ(fuga::decode_pitch_class("F#")->alter, 1);
+    EXPECT_EQ(fuga::decode_pitch_class("Bb")->alter, -1);
+    EXPECT_EQ(fuga::decode_pitch_class("E##")->alter, 2);
+    EXPECT_EQ(fuga::decode_pitch_class("Dbb")->alter, -2);
+}
+
+TEST(DecodePitchClass, RejectsMalformed) {
+    EXPECT_FALSE(fuga::decode_pitch_class(""));
+    EXPECT_FALSE(fuga::decode_pitch_class("H"));
+    EXPECT_FALSE(fuga::decode_pitch_class("c"));
+    EXPECT_FALSE(fuga::decode_pitch_class("C###"));
+    EXPECT_FALSE(fuga::decode_pitch_class("Cx"));
+}
+
+TEST(DecodeNote, LetterAccidentalOctave) {
+    auto n = fuga::decode_note("Bb3");
+    ASSERT_TRUE(n.has_value());
+    EXPECT_EQ(n->pc.letter, 'B');
+    EXPECT_EQ(n->pc.alter, -1);
+    EXPECT_EQ(n->octave, 3);
+
+    EXPECT_EQ(fuga::decode_note("C4")->octave, 4);
+    EXPECT_EQ(fuga::decode_note("F##0")->pc.alter, 2);
+}
+
+TEST(DecodeNote, RejectsMalformed) {
+    EXPECT_FALSE(fuga::decode_note("C"));    // no octave
+    EXPECT_FALSE(fuga::decode_note("4"));    // no letter
+    EXPECT_FALSE(fuga::decode_note("Cx4"));
+}
+
+TEST(DecodeDuration, ValidValues) {
+    for (unsigned d : {1u, 2u, 4u, 8u, 16u, 32u}) {
+        const std::string text = ":" + std::to_string(d);
+        auto v = fuga::decode_duration(text);
+        ASSERT_TRUE(v.has_value()) << text;
+        EXPECT_EQ(v->denominator, d);
+        EXPECT_FALSE(v->dotted);
+    }
+}
+
+TEST(DecodeDuration, Dotted) {
+    auto v = fuga::decode_duration(":4.");
+    ASSERT_TRUE(v.has_value());
+    EXPECT_EQ(v->denominator, 4);
+    EXPECT_TRUE(v->dotted);
+}
+
+TEST(DecodeDuration, RejectsInvalidValues) {
+    for (std::string_view text : {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999"}) {
+        EXPECT_FALSE(fuga::decode_duration(text)) << text;
+    }
+}
+
+// --- Parser: valid input --------------------------------------------------------
+
+TEST(Parser, HeaderIsDecoded) {
+    Parsed p("key Bb minor\ntime 3/4\nvoice s { C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.key.tonic.letter, 'B');
+    EXPECT_EQ(p.score.key.tonic.alter, -1);
+    EXPECT_EQ(p.score.key.mode, Mode::Minor);
+    EXPECT_EQ(p.score.time.beats, 3u);
+    EXPECT_EQ(p.score.time.beat_unit, 4);
+}
+
+TEST(Parser, VoicesAndBars) {
+    Parsed p(std::string(kHeader) +
+             "voice soprano { E5 D5 C5 B4 | C5:1 }\n"
+             "voice bass    { A2 G2 F2 G2 | C3:1 | }\n");  // trailing bar line allowed
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_EQ(p.score.voices.size(), 2u);
+    EXPECT_EQ(p.score.voices[0].name, "soprano");
+    EXPECT_EQ(p.score.voices[1].name, "bass");
+    EXPECT_EQ(p.score.voices[0].bars.size(), 2u);
+    EXPECT_EQ(p.score.voices[1].bars.size(), 2u);
+    EXPECT_EQ(p.score.voices[0].bars[0].events.size(), 4u);
+}
+
+TEST(Parser, StickyDurationIsResolved) {
+    Parsed p(std::string(kHeader) + "voice s { C4 D4:8 E4 F4:2. G4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& events = p.score.voices.at(0).bars.at(0).events;
+    ASSERT_EQ(events.size(), 5u);
+    EXPECT_EQ(events[0].value.denominator, 4);  // default: quarter
+    EXPECT_EQ(events[1].value.denominator, 8);
+    EXPECT_EQ(events[2].value.denominator, 8);  // inherited
+    EXPECT_EQ(events[3].value.denominator, 2);
+    EXPECT_TRUE(events[3].value.dotted);
+    EXPECT_TRUE(events[4].value.dotted);        // inherited, dot included
+}
+
+TEST(Parser, StickyDurationIsPerVoice) {
+    Parsed p(std::string(kHeader) + "voice a { C4:8 } voice b { C3 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.voices.at(1).bars.at(0).events.at(0).value.denominator, 4);
+}
+
+TEST(Parser, Rests) {
+    Parsed p(std::string(kHeader) + "voice s { r:2 C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& events = p.score.voices.at(0).bars.at(0).events;
+    EXPECT_EQ(events.at(0).kind, EventKind::Rest);
+    EXPECT_EQ(events.at(1).kind, EventKind::Note);
+    EXPECT_EQ(events.at(1).value.denominator, 2);  // the rest's duration sticks
+}
+
+// --- Parser: errors and recovery ---------------------------------------------------
+
+TEST(Parser, InvalidDurationKeepsPreviousValue) {
+    Parsed p(std::string(kHeader) + "voice s { C4:8 D4:3 E4 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].rule, "syntax");
+    const auto& events = p.score.voices.at(0).bars.at(0).events;
+    ASSERT_EQ(events.size(), 3u);
+    EXPECT_EQ(events[1].value.denominator, 8);
+    EXPECT_EQ(events[2].value.denominator, 8);
+}
+
+TEST(Parser, KeyWithOctaveIsAnError) {
+    Parsed p("key C4 major\ntime 4/4\nvoice s { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+    EXPECT_EQ(p.score.voices.size(), 1u);  // recovers and still parses the voice
+}
+
+TEST(Parser, InvalidBeatUnit) {
+    Parsed p("key C major\ntime 4/3\nvoice s { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}
+
+TEST(Parser, EmptyBarIsAnError) {
+    Parsed p(std::string(kHeader) + "voice s { C4 | | D4 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message, "empty bar");
+}
+
+TEST(Parser, MissingCloseBraceRecoversAtNextVoice) {
+    Parsed p(std::string(kHeader) + "voice a { C4\nvoice b { D4 }");
+    EXPECT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.score.voices.size(), 2u);
+}
+
+TEST(Parser, ReportsSeveralErrorsInOneRun) {
+    Parsed p(std::string(kHeader) + "voice s { C4 x D4:3 H E4 }");
+    EXPECT_EQ(p.diags.all().size(), 3u);  // 'x', ':3' and 'H'
+}
+
+TEST(Parser, NoVoicesIsAnError) {
+    Parsed p{std::string(kHeader)};  // braces: avoids the "most vexing parse"
+    EXPECT_TRUE(p.diags.has_errors());
+}
