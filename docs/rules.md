@@ -16,11 +16,12 @@ exit with code 1; **warnings** don't.
 | `syntax`           | error    | [`lib/syntax/`](../lib/syntax/) (lexer and parser)                     |
 | `duplicate-voice`  | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
+| `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
 | `range`            | warning  | [`lib/sema/checks/range.cpp`](../lib/sema/checks/range.cpp)            |
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 
-The semantic checks (`bar-length`, `range`, parallels) only run when the parser
+The semantic checks (`bar-length`, `tie`, `range`, parallels) only run when the parser
 reported no errors, because they assume a complete syntax tree.
 
 ---
@@ -35,6 +36,7 @@ The file does not follow the [grammar](grammar.ebnf). Some examples:
 - an invalid time signature (beats must be 1 to 64, the beat unit 1, 2, 4, 8, 16 or 32);
 - an invalid tempo (`tempo 500`; it must be 1 to 400) or a `tempo` line before `time`;
 - a key note with an octave (`key C4 major`) or a mode other than `major`/`minor`;
+- a tied rest (`r:2~`);
 - an empty bar, a voice without notes, a missing `}`, or a file without voices.
 
 The parser recovers from errors, so a single run reports every syntax error instead
@@ -71,6 +73,26 @@ bad_bar_length.fuga:7:17: error: bar 1 of voice 'soprano' has 5 beats, but time 
 Voices of different total length are not reported: a voice that ends early is
 treated as silent from then on.
 
+## `tie` (error)
+
+A note followed by `~` must be followed, in the same voice, by a note written the
+same way: same letter, accidental and octave. Ties may cross bar lines, and several
+notes may be tied in a row (`C4:1~ | C4:1~ | C4:2`).
+
+These are errors:
+
+- a tie into a different note (`C4:2~ D4:2`), including an enharmonic one
+  (`C#4~ Db4`: they sound the same, but a tie joins the same written note);
+- a tie into a rest (`C4:2~ r:2`);
+- a tie on the last note of a voice.
+
+```
+bad_tie.fuga:7:17: error: note C5 is tied to a different note, D5 [tie]
+```
+
+Tied notes are one sound: the MIDI output plays them as one long note, `range`
+reports them once, and for the parallel checks the second note is not motion.
+
 ## `range` (warning)
 
 Every note must lie within the range of its voice. v0.1 knows the ranges of an SATB
@@ -84,7 +106,8 @@ choir:
 | `bass`    | E2 – D4 |
 
 Voices with any other name have no range and are not checked. Notes are compared by
-how they sound, so B#3 counts as C4 and is within the soprano range.
+how they sound, so B#3 counts as C4 and is within the soprano range. A tied note is
+reported once, not once per written note.
 
 ```
 out_of_range.fuga:7:19: warning: note C2 is below the range of voice 'bass' (E2 to D4) [range]
@@ -99,7 +122,8 @@ Example: bass A2 → G2 while the soprano goes E5 → D5.
 Details:
 
 - **Every pair of voices** is checked, not only adjacent ones.
-- **Both voices must move.** If one of them holds or repeats its note, it does not count.
+- **Both voices must move.** If one of them holds, repeats or ties its note, it does
+  not count.
 - **A rest breaks the line:** if either voice is silent in one of the two moments,
   nothing is reported.
 - **Compound intervals count:** a twelfth (octave + fifth) is treated as a fifth.

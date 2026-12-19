@@ -27,7 +27,10 @@ beats        = integer ;                        (* 1 to 64 *)
 voice        = "voice" , identifier , "{" , bar , { "|" , bar } , [ "|" ] , "}" ;
 bar          = event , { event } ;              (* empty bars are errors: "| |" *)
 
-event        = ( note | rest ) , [ duration ] ;
+(* "~" ties the note to the next note of the same voice, also across a
+   bar line: "C4:2~ C4:4" sounds as one note of three quarters. *)
+event        = note , [ duration ] , [ "~" ]
+             | rest , [ duration ] ;
 note         = pitch_class , octave ;
 rest         = "r" ;
 
