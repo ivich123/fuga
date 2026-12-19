@@ -46,6 +46,9 @@ The first two were the same mistake, copied from voice to voice by the canon its
 The fixed arrangement, which compiles cleanly, is
 [`examples/canon.fuga`](examples/canon.fuga).
 
+🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
+with FluidSynth and the GeneralUser GS soundfont.
+
 ## Quick start
 
 Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
