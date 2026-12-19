@@ -17,8 +17,10 @@ bool is_valid_denominator(unsigned n) {
 }
 
 /// @brief Parses a whole string of digits.
-/// @return The number, or std::nullopt if empty, not all digits, or too big.
+/// @return The number, or std::nullopt if empty, not all digits, too big, or
+///         written with leading zeros ("04"; "0" alone is fine).
 std::optional<unsigned> parse_unsigned(std::string_view text) {
+    if (text.size() > 1 && text.front() == '0') return std::nullopt;
     unsigned value = 0;
     const char* first = text.data();
     const char* last = text.data() + text.size();
