@@ -1,0 +1,8 @@
+// Fifths and octaves reached by contrary motion are not parallel.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice soprano { G4:2 A4 | D5 C5 }
+voice bass    { C4:2 D3 | D3 C4 }

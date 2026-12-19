@@ -28,7 +28,7 @@ std::optional<VoiceRange> range_for(std::string_view name) {
     if (name == "soprano") return VoiceRange{Pitch{Letter::C, 0, 4}, Pitch{Letter::A, 0, 5}};
     if (name == "alto") return VoiceRange{Pitch{Letter::F, 0, 3}, Pitch{Letter::D, 0, 5}};
     if (name == "tenor") return VoiceRange{Pitch{Letter::C, 0, 3}, Pitch{Letter::A, 0, 4}};
-    if (name == "bass") return VoiceRange{Pitch{Letter::E, 0, 2}, Pitch{Letter::D, 0, 4}};
+    if (name == "bass") return VoiceRange{Pitch{Letter::D, 0, 2}, Pitch{Letter::D, 0, 4}};
     return std::nullopt;
 }
 }  // namespace

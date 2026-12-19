@@ -113,7 +113,7 @@ TEST(Range, NotesInsideTheRangePass) {
     Checked c{
         "key C major\ntime 4/4\n"
         "voice soprano { C4 E5 A5 G4 }\n"    // C4 and A5 are the limits
-        "voice bass    { E2 G2 D4 C3 }\n"};  // E2 and D4 are the limits
+        "voice bass    { D2 G2 D4 C3 }\n"};  // D2 and D4 are the limits
     EXPECT_EQ(c.count("range"), 0);
 }
 
@@ -122,7 +122,7 @@ TEST(Range, BelowTheRange) {
     ASSERT_EQ(c.count("range"), 1);
     const auto& d = c.diags.all().front();
     EXPECT_EQ(d.severity, fuga::Severity::Warning);
-    EXPECT_EQ(d.message, "note C2 is below the range of voice 'bass' (E2 to D4)");
+    EXPECT_EQ(d.message, "note C2 is below the range of voice 'bass' (D2 to D4)");
 }
 
 TEST(Range, AboveTheRange) {
@@ -262,6 +262,20 @@ TEST(Parallels, HeldNoteIsNotMotion) {
     // The soprano holds C5 while the bass repeats F3: a fifth, but nobody moves.
     Checked c{"key C major\ntime 4/4\nvoice soprano { C5:1 }\nvoice bass { F3:2 F3 }"};
     EXPECT_EQ(c.count("parallel-fifths"), 0);
+}
+
+TEST(Parallels, ContraryMotionIsNotParallel) {
+    // A fifth to a twelfth, and an octave to a unison: the voices go in opposite directions.
+    Checked fifths{"key C major\ntime 4/4\nvoice a { G4:2 A4 }\nvoice b { C4:2 D3 }"};
+    EXPECT_EQ(fifths.count("parallel-fifths"), 0);
+    Checked octaves{"key C major\ntime 4/4\nvoice a { C5:2 G4 }\nvoice b { C4:2 G4 }"};
+    EXPECT_EQ(octaves.count("parallel-octaves"), 0);
+}
+
+TEST(Parallels, SameDirectionByDifferentLeapsIsParallel) {
+    // Both voices rise, but the fifth becomes a twelfth.
+    Checked c{"key C major\ntime 4/4\nvoice a { G4:2 A5 }\nvoice b { C4:2 D4 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 1);
 }
 
 TEST(Parallels, RestBreaksTheLine) {

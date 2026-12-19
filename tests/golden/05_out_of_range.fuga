@@ -1,4 +1,4 @@
-// The bass goes down to C2, below its range (E2 - D4).
+// The bass goes down to C2, below its range (D2 - D4).
 // EXPECT: warning range line 7
 
 key C major

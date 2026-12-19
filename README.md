@@ -112,11 +112,12 @@ Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
 Syntax errors are reported too, with the id `[syntax]`, and so are two voices with
 the same name (`[duplicate-voice]`).
 
-- **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass E2–D4.
+- **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass D2–D4.
   Voices with other names are not range-checked. Notes are compared by sound, so
   B#3 counts as C4.
-- **Parallels** count only when *both* voices move; a held or repeated note is not
-  motion, and a rest breaks the line. Compound intervals count (a twelfth is a fifth).
+- **Parallels** count only when *both* voices move in the same direction. A held or
+  repeated note is not motion, and a rest breaks the line. Compound intervals count
+  (a twelfth is a fifth).
 - **Intervals are spelled**, not just counted in semitones: C–G is a perfect fifth,
   C–Abb is a diminished sixth, even though both span 7 semitones.
 

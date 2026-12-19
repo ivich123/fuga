@@ -41,6 +41,12 @@ void check_parallels(const ast::Score& score, DiagnosticEngine& diags) {
                     continue;
                 }
 
+                // Parallel means the same direction. One voice going up while
+                // the other goes down is contrary motion.
+                const bool a_rises = a2->pitch.midi() > a1->pitch.midi();
+                const bool b_rises = b2->pitch.midi() > b1->pitch.midi();
+                if (a_rises != b_rises) continue;
+
                 const theory::Interval first = theory::interval_between(a1->pitch, b1->pitch);
                 const theory::Interval second = theory::interval_between(a2->pitch, b2->pitch);
 
