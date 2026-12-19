@@ -15,14 +15,15 @@ exit with code 1; **warnings** don't.
 |--------------------|----------|------------------------------------------------------------------------|
 | `syntax`           | error    | [`lib/syntax/`](../lib/syntax/) (lexer and parser)                     |
 | `duplicate-voice`  | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
 | `range`            | warning  | [`lib/sema/checks/range.cpp`](../lib/sema/checks/range.cpp)            |
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 
-The semantic checks (`bar-length`, `tie`, `range`, parallels) only run when the parser
-reported no errors, because they assume a complete syntax tree.
+The semantic checks (`pickup`, `bar-length`, `tie`, `range`, parallels) only run when
+the parser reported no errors, because they assume a complete syntax tree.
 
 ---
 
@@ -35,6 +36,7 @@ The file does not follow the [grammar](grammar.ebnf). Some examples:
   written without leading zeros: `:04` is an error);
 - an invalid time signature (beats must be 1 to 64, the beat unit 1, 2, 4, 8, 16 or 32);
 - an invalid tempo (`tempo 500`; it must be 1 to 400) or a `tempo` line before `time`;
+- an invalid pickup (`pickup 1/5`; same numbers as `time`) or a `pickup` line after `tempo`;
 - a key note with an octave (`key C4 major`) or a mode other than `major`/`minor`;
 - a tied rest (`r:2~`);
 - an empty bar, a voice without notes, a missing `}`, or a file without voices.
@@ -57,17 +59,35 @@ one is discarded.
 duplicate_voice.fuga:9:1: error: voice 'soprano' is already declared at line 7 [duplicate-voice]
 ```
 
+## `pickup` (error)
+
+A pickup (anacrusis) is a short first bar that leads into the first full one. It is
+declared once in the header, after `time`, and applies to every voice. It must be
+shorter than a whole bar: `pickup 3/4` in `time 3/4` is just a full bar.
+
+```
+pickup_too_long.fuga:7:1: error: pickup 3/4 must be shorter than a bar of 3/4 [pickup]
+```
+
+When the pickup is invalid, `bar-length` skips the first bar of each voice, so that
+one mistake in the header gives a single error.
+
+In the MIDI output, the pickup is a short first bar with its own time signature, so
+that other programs draw the bar lines in the right place.
+
 ## `bar-length` (error)
 
 The durations in each bar must add up exactly to the time signature: in `time 4/4`
 a bar lasts one whole note, in `time 3/4` three quarters, in `time 6/8` six eighths.
-Every bar of every voice is checked, the last one included (there are no pickup
-bars in v0.1). Durations are exact fractions, so there are no rounding errors.
+Every bar of every voice is checked, the last one included. If the header has a
+`pickup` line, the first bar of each voice must last exactly that instead; the last
+bar must still be full. Durations are exact fractions, so there are no rounding errors.
 
 The message gives the length in beats of the time signature:
 
 ```
 bad_bar_length.fuga:7:17: error: bar 1 of voice 'soprano' has 5 beats, but time 4/4 needs 4 [bar-length]
+pickup_bar_mismatch.fuga:9:17: error: bar 1 of voice 'soprano' has 2 beats, but pickup 1/4 needs 1 [bar-length]
 ```
 
 Voices of different total length are not reported: a voice that ends early is
