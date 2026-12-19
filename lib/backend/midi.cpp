@@ -129,8 +129,9 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
     std::uint32_t pending = 0;
     for (const ast::Bar& bar : voice.bars) {
         for (const ast::Event& ev : bar.events) {
-            const std::uint32_t ticks = to_ticks(
-                theory::note_value(ev.value.denominator, ev.value.dotted), options.ticks_per_quarter);
+            const std::uint32_t ticks =
+                to_ticks(theory::note_value(ev.value.denominator, ev.value.dotted),
+                         options.ticks_per_quarter);
 
             if (ev.kind == ast::EventKind::Rest) {
                 pending += ticks;
@@ -140,12 +141,12 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
             const int midi = sema::to_theory(ev.pitch).midi();
             const auto key = static_cast<std::uint8_t>(std::clamp(midi, 0, 127));
 
-            put_vlq(t, pending);                                // note on
+            put_vlq(t, pending);  // note on
             t.push_back(static_cast<std::uint8_t>(0x90 | ch));
             t.push_back(key);
             t.push_back(options.velocity);
 
-            put_vlq(t, ticks);                                  // note off
+            put_vlq(t, ticks);  // note off
             t.push_back(static_cast<std::uint8_t>(0x80 | ch));
             t.push_back(key);
             t.push_back(64);
@@ -179,17 +180,33 @@ std::optional<int> key_signature_fifths(const ast::KeySig& key) {
     // Position of each natural major key on the circle of fifths.
     int fifths = 0;
     switch (key.tonic.letter) {
-        case 'F': fifths = -1; break;
-        case 'C': fifths = 0; break;
-        case 'G': fifths = 1; break;
-        case 'D': fifths = 2; break;
-        case 'A': fifths = 3; break;
-        case 'E': fifths = 4; break;
-        case 'B': fifths = 5; break;
-        default: return std::nullopt;
+        case 'F':
+            fifths = -1;
+            break;
+        case 'C':
+            fifths = 0;
+            break;
+        case 'G':
+            fifths = 1;
+            break;
+        case 'D':
+            fifths = 2;
+            break;
+        case 'A':
+            fifths = 3;
+            break;
+        case 'E':
+            fifths = 4;
+            break;
+        case 'B':
+            fifths = 5;
+            break;
+        default:
+            return std::nullopt;
     }
-    fifths += 7 * key.tonic.alter;                     // each sharp/flat on the tonic moves 7 fifths
-    if (key.mode == ast::Mode::Minor) fifths -= 3;     // relative major is 3 fifths flatter (A minor = C major)
+    fifths += 7 * key.tonic.alter;  // each sharp/flat on the tonic moves 7 fifths
+    if (key.mode == ast::Mode::Minor)
+        fifths -= 3;  // relative major is 3 fifths flatter (A minor = C major)
     if (fifths < -7 || fifths > 7) return std::nullopt;
     return fifths;
 }

@@ -46,6 +46,9 @@ The first two were the same mistake, copied from voice to voice by the canon its
 The fixed arrangement, which compiles cleanly, is
 [`examples/canon.fuga`](examples/canon.fuga).
 
+🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
+with FluidSynth and the GeneralUser GS soundfont.
+
 ## Quick start
 
 Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
@@ -68,6 +71,12 @@ ctest --test-dir build --output-on-failure
 
 To skip the unit tests (and the GoogleTest download), configure with
 `-DFUGA_BUILD_UNITTESTS=OFF`.
+
+The code is formatted with clang-format 22 (`.clang-format`); CI checks it:
+
+```sh
+clang-format -i $(git ls-files '*.cpp' '*.hpp')
+```
 
 ## The language at a glance
 

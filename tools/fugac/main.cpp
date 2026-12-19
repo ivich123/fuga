@@ -30,12 +30,12 @@ namespace {
 
 /// @brief Command line options.
 struct Options {
-    std::string input;                 ///< The .fuga file.
-    std::string output;                ///< MIDI file to write (empty: none).
-    std::uint32_t tempo_bpm = 90;      ///< Tempo for the MIDI output.
-    bool check_only = false;           ///< --check
-    bool dump_tokens = false;          ///< --dump-tokens
-    bool dump_ast = false;             ///< --dump-ast
+    std::string input;             ///< The .fuga file.
+    std::string output;            ///< MIDI file to write (empty: none).
+    std::uint32_t tempo_bpm = 90;  ///< Tempo for the MIDI output.
+    bool check_only = false;       ///< --check
+    bool dump_tokens = false;      ///< --dump-tokens
+    bool dump_ast = false;         ///< --dump-ast
 };
 
 /// @brief Prints the command line help to stderr.
@@ -100,17 +100,16 @@ int dump_tokens(const std::string& path, std::string_view source) {
     int status = 0;
     for (const fuga::Token& tok : fuga::tokenize(source)) {
         if (tok.kind == fuga::TokenKind::Error) {
-            std::printf("%s:%u:%u: error: %.*s '%.*s'\n", path.c_str(),
-                        tok.loc.line, tok.loc.column,
-                        static_cast<int>(tok.message.size()), tok.message.data(),
+            std::printf("%s:%u:%u: error: %.*s '%.*s'\n", path.c_str(), tok.loc.line,
+                        tok.loc.column, static_cast<int>(tok.message.size()), tok.message.data(),
                         static_cast<int>(tok.text.size()), tok.text.data());
             status = 1;
             continue;
         }
         const std::string_view kind = fuga::to_string(tok.kind);
         std::printf("%4u:%-3u %-11.*s '%.*s'\n", tok.loc.line, tok.loc.column,
-                    static_cast<int>(kind.size()), kind.data(),
-                    static_cast<int>(tok.text.size()), tok.text.data());
+                    static_cast<int>(kind.size()), kind.data(), static_cast<int>(tok.text.size()),
+                    tok.text.data());
     }
     return status;
 }

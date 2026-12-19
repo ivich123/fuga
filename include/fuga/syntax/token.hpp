@@ -59,7 +59,7 @@ struct Token {
     TokenKind kind = TokenKind::Eof;  ///< What kind of token this is.
     std::string_view text;            ///< The exact source text (view into the source buffer).
     SourceLoc loc;                    ///< Position of the first character.
-    std::string_view message;         ///< Error description. Only set when kind is TokenKind::Error.
+    std::string_view message;  ///< Error description. Only set when kind is TokenKind::Error.
 };
 
 }  // namespace fuga

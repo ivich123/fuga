@@ -1,10 +1,10 @@
-// Canon en Re, Johann Pachelbel (c. 1680), dominio público.
-// Arreglo para coro SATB. El bajo repite el "ground" de dos compases
-// (Re-La-Si-Fa#-Sol-Re-Sol-La) y las voces superiores entran en canon,
-// una cada dos compases, con seis variaciones de la melodía:
-//   1. negras  2. escala descendente  3. corcheas  4. ritmo con puntillo
-//   5. bordaduras en semicorcheas  6. blancas antes de volver al tema
-// Todo cierra con una cadencia IV-V-I.
+// Canon in D, Johann Pachelbel (c. 1680), public domain.
+// Arranged for SATB choir. The bass repeats the two-bar ground
+// (D-A-B-F#-G-D-G-A) and the upper voices enter in canon, two bars apart,
+// with six variations of the melody:
+//   1. quarter notes  2. descending scale  3. eighth notes  4. dotted rhythm
+//   5. sixteenth-note neighbour tones  6. half notes before the theme returns
+// It all ends with a IV-V-I cadence.
 
 key D major
 time 4/4

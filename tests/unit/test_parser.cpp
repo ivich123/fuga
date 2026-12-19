@@ -64,8 +64,8 @@ TEST(DecodeNote, LetterAccidentalOctave) {
 }
 
 TEST(DecodeNote, RejectsMalformed) {
-    EXPECT_FALSE(fuga::decode_note("C"));    // no octave
-    EXPECT_FALSE(fuga::decode_note("4"));    // no letter
+    EXPECT_FALSE(fuga::decode_note("C"));  // no octave
+    EXPECT_FALSE(fuga::decode_note("4"));  // no letter
     EXPECT_FALSE(fuga::decode_note("Cx4"));
 }
 
@@ -87,7 +87,8 @@ TEST(DecodeDuration, Dotted) {
 }
 
 TEST(DecodeDuration, RejectsInvalidValues) {
-    for (std::string_view text : {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999", ":04", ":008."}) {
+    for (std::string_view text :
+         {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999", ":04", ":008."}) {
         EXPECT_FALSE(fuga::decode_duration(text)) << text;
     }
 }
@@ -127,7 +128,7 @@ TEST(Parser, StickyDurationIsResolved) {
     EXPECT_EQ(events[2].value.denominator, 8);  // inherited
     EXPECT_EQ(events[3].value.denominator, 2);
     EXPECT_TRUE(events[3].value.dotted);
-    EXPECT_TRUE(events[4].value.dotted);        // inherited, dot included
+    EXPECT_TRUE(events[4].value.dotted);  // inherited, dot included
 }
 
 TEST(Parser, StickyDurationIsPerVoice) {

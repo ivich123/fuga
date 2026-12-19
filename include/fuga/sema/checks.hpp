@@ -25,7 +25,7 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags);
 /// Ranges are known for `soprano`, `alto`, `tenor`, and `bass`(see
 /// docs/rules.md). Voices with other names are not checked. Notes are compared
 /// by how they sound, so B#3 counts as C4
-void check_range(const ast::Score &score, DiagnosticEngine &diags);
+void check_range(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rules `parallel-fifths` and `parallel-octaves` (warnings): two
 ///        voices must not move from a perfect fifth (or octave) to another.
