@@ -27,6 +27,15 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags);
 /// by how they sound, so B#3 counts as C4
 void check_range(const ast::Score &score, DiagnosticEngine &diags);
 
+/// @brief Rules `parallel-fifths` and `parallel-octaves` (warnings): two
+///        voices must not move from a perfect fifth (or octave) to another.
+///
+/// Uses the timeline: for every pair of consecutive slices and every pair of
+/// voices, if both voices move and the interval between them is a perfect
+/// fifth (or an octave or unison, compound included) in both slices, it is
+/// reported. A held or repeated note is not motion, and a rest breaks the line.
+void check_parallels(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Runs every check, in a fixed order.
 /// @pre The score was parsed without errors (the checks assume a complete tree).
 void run_all_checks(const ast::Score& score, DiagnosticEngine& diags);
