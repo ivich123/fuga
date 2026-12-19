@@ -34,9 +34,9 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags);
 ///        voices must not move from a perfect fifth (or octave) to another.
 ///
 /// Uses the timeline: for every pair of consecutive slices and every pair of
-/// voices, if both voices move and the interval between them is a perfect
-/// fifth (or an octave or unison, compound included) in both slices, it is
-/// reported. A held or repeated note is not motion, and a rest breaks the line.
+/// voices, if both voices move in the same direction and the interval between
+/// them is a perfect fifth (or an octave or unison, compound included) in both
+/// slices, it is reported. A held or repeated note is not motion, and a rest breaks the line.
 void check_parallels(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rule `pickup` (error): a pickup must be shorter than a whole bar.
