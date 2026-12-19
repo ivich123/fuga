@@ -1,0 +1,9 @@
+add_library(fuga_syntax
+  token.cpp
+  lexer.cpp
+  diagnostics.cpp
+  ast.cpp
+  parser.cpp
+)
+target_include_directories(fuga_syntax PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_options(fuga_syntax PRIVATE ${FUGA_WARNINGS})

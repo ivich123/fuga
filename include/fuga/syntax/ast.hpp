@@ -1,0 +1,100 @@
+///@file ast.hpp
+///@brief Abstract syntax tree of fuga score.
+///
+/// The AST mirrors what the user wrote, already decoded into numbers:
+/// `Bb3:8.` becomes a Pitch {letter 'B', alter -1, octave 3} with a
+/// NoteValue {denominator 8, dotted}. Sticky durations are already resolved:
+///
+/// Musical meaning (MIDI numbers, intervals, onsets in the bar) is computed
+/// later, by the semantic phase.
+
+#pragma once
+
+
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "fuga/syntax/token.hpp"
+
+namespace fuga::ast {
+
+///@brief A note name without octvae, as written: `C`, `F#`, `Bb`, `E##`.
+struct PitchClass {
+    char letter = 'C';      ///< `A` to `G``
+    std::int8_t alter = 0;  ///< Accidental: -2 (bb), -1 (b), 0, +1 (#), +2 (##)
+};
+
+///@brief A note name with octave, as written: `C4`, `Bb2`.
+struct Pitch{
+    PitchClass pc;          ///< Letter and accidental.
+    std::int8_t octave = 4; ///< Scientific octave: C4 is middle C
+};
+
+///@brief A written note value, such as `:4` (quarter) or `:8.` (dotted eight).
+struct NoteValue{
+    std::uint8_t denominator = 4;   ///< 1, 2, 4, 8, 16 or 32
+    bool dotted = false;            ///< True if followed by `.` (1.5 times longer)
+};
+
+///@brief Major or minor mode.
+enum class Mode : std::uint8_t {
+    Major, 
+    Minor,
+};
+
+///@brief Key signature: `Key C major`.
+struct KeySig{
+    PitchClass tonic;           ///< The tonic, e.g. C.
+    Mode mode = Mode::Major;    ///< Major or minor.
+    SourceLoc loc;              ///< Location of the `key`keyword.
+};
+
+///@brief Time signature: `time 4/4`.
+struct TimeSig{
+    std::uint32_t beats = 4;    ///< Numerator: beats per bar.
+    std::uint8_t beat_unit = 4; ///< Denominator: note value of one beat.
+    SourceLoc loc;              ///< Location of the `time`keyword
+};
+
+///@brief Whether an event sounds.
+enum class EventKind : std::uint8_t {
+    Note, 
+    Rest,
+};
+
+///@brief A note or a rest with its duration.
+struct Event {
+    EventKind kind = EventKind::Note;   ///< Note or rest.
+    Pitch pitch;                        ///< Only meaningful then kind is note
+    NoteValue value;                    ///< Duration (sticky value already applied).
+    SourceLoc loc;                      ///< Location of the note or `r`.
+};
+
+///@brief The events between two bar lines.
+struct Bar {
+    std::vector<Event> events;  ///< Never empty after a succesful parse.
+    SourceLoc loc;              ///< Location of the first event.
+};
+
+///@brief A named voice: `voice soprano { ... }`.
+struct Voice {
+    std::string name;       ///< voice name e.g. `soprano`.
+    std::vector<Bar> bars;  ///< The bars, in order.
+    SourceLoc loc;          ///< Location of the `voice`keyword.
+};
+
+/// @brief A whole `.fuga` file.
+struct Score {
+    KeySig key;                 ///< Key signature.
+    TimeSig time;               ///< Time signature.
+    std::vector<Voice> voices;  ///< One or more voices.
+};
+
+/// @brief Prints the tree in a readable indented form (for `--dump-ast`).
+/// @param out   Stream to print to.
+/// @param score The tree to print.
+void dump(std::FILE* out, const Score& score);
+
+} // namesapce fuga::ast
