@@ -1,0 +1,65 @@
+/// @file token.hpp
+/// @brief Tokens produced by the Fuga lexer.
+///
+/// A token is a classified slice of the source text. Tokens do not own their
+/// text: Token::text is a view into the source buffer, so the buffer must
+/// outlive every token that refers to it.
+
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+
+namespace fuga {
+
+/// @brief A position in a source file.
+///
+/// Both fields start at 1. Columns are counted in bytes, so a multi-byte
+/// UTF-8 character advances the column by more than one.
+struct SourceLoc {
+    std::uint32_t line = 1;    ///< Line number, starting at 1.
+    std::uint32_t column = 1;  ///< Column in bytes, starting at 1.
+};
+
+/// @brief The kind of a token.
+enum class TokenKind : std::uint8_t {
+    // Keywords
+    KwKey,    ///< `key`
+    KwTime,   ///< `time`
+    KwVoice,  ///< `voice`
+    KwMajor,  ///< `major`
+    KwMinor,  ///< `minor`
+
+    // Literals
+    Identifier,  ///< Voice name: lowercase letters, digits and `_` (e.g. `soprano`).
+    PitchClass,  ///< Note without octave, used in `key` (e.g. `C`, `F#`, `Bb`).
+    Note,        ///< Note with octave (e.g. `C4`, `F#3`, `Bb2`). C4 is middle C.
+    Rest,        ///< `r`
+    Duration,    ///< Colon, denominator and optional dot (e.g. `:4`, `:8`, `:4.`).
+    Integer,     ///< Unsigned integer, used in `time 4/4`.
+
+    // Punctuation
+    Slash,   ///< `/`
+    LBrace,  ///< `{`
+    RBrace,  ///< `}`
+    Bar,     ///< `|` (bar line)
+
+    // Special
+    Eof,    ///< End of input. The lexer returns it forever once reached.
+    Error,  ///< Lexical error. Token::message says what went wrong.
+};
+
+/// @brief Returns the name of a token kind, for debugging and dumps.
+/// @param kind The token kind.
+/// @return A static string such as `"Note"`. Never empty.
+std::string_view to_string(TokenKind kind);
+
+/// @brief A classified piece of source text.
+struct Token {
+    TokenKind kind = TokenKind::Eof;  ///< What kind of token this is.
+    std::string_view text;            ///< The exact source text (view into the source buffer).
+    SourceLoc loc;                    ///< Position of the first character.
+    std::string_view message;         ///< Error description. Only set when kind is TokenKind::Error.
+};
+
+}  // namespace fuga
