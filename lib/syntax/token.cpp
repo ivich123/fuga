@@ -37,6 +37,8 @@ std::string_view to_string(TokenKind kind) {
             return "RBrace";
         case TokenKind::Bar:
             return "Bar";
+        case TokenKind::Tie:
+            return "Tie";
         case TokenKind::Eof:
             return "Eof";
         case TokenKind::Error:

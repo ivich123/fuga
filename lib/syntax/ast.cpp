@@ -54,8 +54,9 @@ void dump(std::FILE* out, const Score& score) {
                     std::fprintf(out, "      Rest %s  <%u:%u>\n", to_text(ev.value).c_str(),
                                  ev.loc.line, ev.loc.column);
                 } else {
-                    std::fprintf(out, "      Note %s%d %s  <%u:%u>\n", to_text(ev.pitch.pc).c_str(),
-                                 ev.pitch.octave, to_text(ev.value).c_str(), ev.loc.line,
+                    std::fprintf(out, "      Note %s%d %s%s  <%u:%u>\n",
+                                 to_text(ev.pitch.pc).c_str(), ev.pitch.octave,
+                                 to_text(ev.value).c_str(), ev.tied ? " ~" : "", ev.loc.line,
                                  ev.loc.column);
                 }
             }

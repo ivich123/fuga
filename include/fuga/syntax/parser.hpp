@@ -88,7 +88,7 @@ private:
     /// @brief bar = event , { event }
     /// @param current Sticky note value of the voice, updated by explicit durations.
     void parse_bar(ast::Bar& bar, ast::NoteValue& current);
-    ///@brief event = (note | rest), [ duration ]
+    ///@brief event = note, [ duration ], [ "~" ] | rest, [ duration ]
     ///@param current Sticky note value of the voice, updated by explicit durations.
     void parse_event(ast::Event& event, ast::NoteValue& current);
 

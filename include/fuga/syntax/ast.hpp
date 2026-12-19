@@ -75,6 +75,7 @@ struct Event {
     EventKind kind = EventKind::Note;  ///< Note or rest.
     Pitch pitch;                       ///< Only meaningful then kind is note
     NoteValue value;                   ///< Duration (sticky value already applied).
+    bool tied = false;                 ///< Followed by `~`: tied to the next note.
     SourceLoc loc;                     ///< Location of the note or `r`.
 };
 

@@ -322,6 +322,15 @@ void Parser::parse_event(ast::Event& event, ast::NoteValue& current) {
         advance();
     }
     event.value = current;
+
+    if (check(TokenKind::Tie)) {
+        if (event.kind == ast::EventKind::Rest) {
+            error_here("a rest cannot be tied");
+        } else {
+            event.tied = true;
+        }
+        advance();
+    }
 }
 
 }  // namespace fuga

@@ -90,6 +90,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Sticky duration | `C4:8 D4 E4` is three eighth notes                      |
 | Default         | the first event of a voice is a quarter note            |
 | Rests           | `r:4`                                                   |
+| Ties            | `C4:2~ C4:4`, also across bar lines: `C4:1~ \| C4:2`   |
 | Bar lines       | `\|` (a trailing one before `}` is allowed)             |
 | Voices          | `voice soprano { ... }`, one or more                    |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
@@ -101,6 +102,7 @@ Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
 | Rule id            | Severity | Checks that…                                                      |
 |--------------------|----------|-------------------------------------------------------------------|
 | `bar-length`       | error    | every bar lasts exactly what the time signature says              |
+| `tie`              | error    | a tie joins two notes of the same pitch                           |
 | `range`            | warning  | notes stay within the range of `soprano`, `alto`, `tenor`, `bass` |
 | `parallel-fifths`  | warning  | two voices don't move from a perfect fifth to another             |
 | `parallel-octaves` | warning  | two voices don't move from an octave (or unison) to another       |
@@ -168,8 +170,8 @@ examples/      real pieces
 
 ## Roadmap
 
-- **v0.2 — Writing real music:** repeats and reusable sections, ties, tuplets,
-  pickup bars, multi-bar rests.
+- **v0.2 — Writing real music:** repeats and reusable sections, tuplets,
+  pickup bars, multi-bar rests. (Ties and the `tempo` line are done.)
 - **v0.3 — Expression and texture:** dynamics, chords, percussion, style profiles
   (classical, jazz, free) to turn rules on and off.
 - **Later:** MusicXML export, LilyPond (sheet music), a language server for editor

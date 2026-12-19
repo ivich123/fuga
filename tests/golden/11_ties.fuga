@@ -1,0 +1,8 @@
+// Ties join two notes of the same pitch, also across a bar line.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice soprano { E5:2 D5:2~ | D5:4 C5 D5:2 | C5:1 }
+voice bass    { C3:2 G2:2  | G2:2 G2:2    | C3:1 }

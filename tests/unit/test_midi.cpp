@@ -173,3 +173,29 @@ TEST(Midi, TempoOptionOverridesTheScore) {
     // 60 bpm = 1000000 us per quarter = 0x0F4240.
     EXPECT_EQ(tempo_event(c), (Bytes{0x00, 0xFF, 0x51, 0x03, 0x0F, 0x42, 0x40}));
 }
+
+// --- Ties
+// -----------------------------------------------------------------------------------------
+
+TEST(Midi, TiedNotesBecomeOneNote) {
+    Compiled c{"key C major\ntime 4/4\nvoice s { C4:2~ C4:4 D4:4 }"};
+    const Bytes expected{
+        0x00, 0xFF, 0x03, 0x01, 's',  // track name
+        0x00, 0xC0, 52,               // instrument
+        0x00, 0x90, 60,   80,         // C4 on
+        0x8B, 0x20, 0x80, 60,   64,   // C4 off after 1440 ticks (half + quarter)
+        0x00, 0x90, 62,   80,         // D4 on right away
+        0x83, 0x60, 0x80, 62,   64,   // D4 off after a quarter
+        0x00, 0xFF, 0x2F, 0x00,       // end of track
+    };
+    EXPECT_EQ(c.chunk(2), expected);
+}
+
+TEST(Midi, TieAcrossBarLinesAndSeveralNotes) {
+    Compiled c{"key C major\ntime 2/4\nvoice s { C4:2~ | C4:2~ | C4:4 r:4 }"};
+    const Bytes track = c.chunk(2);
+    // One note on and one note off, 2400 ticks (0x92 0x60) apart.
+    const Bytes c4_off{0x92, 0x60, 0x80, 60, 64};
+    EXPECT_NE(std::search(track.begin(), track.end(), c4_off.begin(), c4_off.end()), track.end());
+    EXPECT_EQ(std::count(track.begin(), track.end(), std::uint8_t{0x90}), 1);
+}

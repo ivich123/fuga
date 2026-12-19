@@ -24,7 +24,8 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags);
 ///
 /// Ranges are known for `soprano`, `alto`, `tenor`, and `bass`(see
 /// docs/rules.md). Voices with other names are not checked. Notes are compared
-/// by how they sound, so B#3 counts as C4
+/// by how they sound, so B#3 counts as C4. The second note of a tie is the same
+/// sound as the first, so it is not reported again.
 void check_range(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rules `parallel-fifths` and `parallel-octaves` (warnings): two
@@ -35,6 +36,13 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags);
 /// fifth (or an octave or unison, compound included) in both slices, it is
 /// reported. A held or repeated note is not motion, and a rest breaks the line.
 void check_parallels(const ast::Score& score, DiagnosticEngine& diags);
+
+/// @brief Rule `tie` (error): a tie must join two notes of the same pitch.
+///
+/// A note followed by `~` must be followed, in the same voice, by a note with
+/// the same spelling and octave (`C4:2~ C4:4`), even across a bar line. A tie
+/// at the end of a voice, or into a rest or a different note, is an error.
+void check_ties(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Runs every check, in a fixed order.
 /// @pre The score was parsed without errors (the checks assume a complete tree).

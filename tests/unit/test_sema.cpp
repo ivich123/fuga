@@ -290,3 +290,48 @@ TEST(Parallels, ChecksEveryPairOfVoices) {
     EXPECT_EQ(c.count("parallel-fifths"), 2);
     EXPECT_EQ(c.count("parallel-octaves"), 1);
 }
+// --- tie -----------------------------------------------------------------------------------
+
+TEST(Tie, SamePitchPasses) {
+    Checked c{"key C major\ntime 4/4\nvoice s { C4:2 D4:2~ | D4:2 E4:2 }"};
+    EXPECT_EQ(c.count("tie"), 0);
+}
+
+TEST(Tie, DifferentNoteIsAnError) {
+    Checked c{"key C major\ntime 4/4\nvoice s { C4:2~ D4:2 }"};
+    ASSERT_EQ(c.count("tie"), 1);
+    const auto& d = c.diags.all().front();
+    EXPECT_EQ(d.severity, fuga::Severity::Error);
+    EXPECT_EQ(d.message, "note C4 is tied to a different note, D4");
+    EXPECT_EQ(d.loc.column, 11u);  // points at the tied note
+}
+
+TEST(Tie, EnharmonicNoteIsAnError) {
+    // C#4 and Db4 sound the same, but a tie joins the same written note.
+    Checked c{"key C major\ntime 4/4\nvoice s { C#4:2~ Db4:2 }"};
+    EXPECT_EQ(c.count("tie"), 1);
+}
+
+TEST(Tie, TiedToARestIsAnError) {
+    Checked c{"key C major\ntime 4/4\nvoice s { C4:2~ r:2 }"};
+    ASSERT_EQ(c.count("tie"), 1);
+    EXPECT_EQ(c.diags.all().front().message, "note C4 is tied to a rest");
+}
+
+TEST(Tie, TieAtTheEndOfAVoiceIsAnError) {
+    Checked c{"key C major\ntime 4/4\nvoice s { C4:1~ }"};
+    ASSERT_EQ(c.count("tie"), 1);
+    EXPECT_EQ(c.diags.all().front().message,
+              "note C4 is tied, but it is the last note of voice 's'");
+}
+
+TEST(Tie, RangeIsReportedOnceForATiedNote) {
+    Checked c{"key C major\ntime 4/4\nvoice bass { C2:1~ | C2:1 }"};
+    EXPECT_EQ(c.count("range"), 1);
+}
+
+TEST(Tie, TiedNoteIsNotMotion) {
+    // The soprano ties C5 over the bar line while the bass repeats F3: no parallels.
+    Checked c{"key C major\ntime 4/4\nvoice soprano { C5:1~ | C5:1 }\nvoice bass { F3:1 | F3:1 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 0);
+}

@@ -111,6 +111,7 @@ Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
 }
 
 /// @brief One track with the notes of a voice.
+/// @pre Ties join notes of the same pitch (the `tie` check passed).
 Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions& options) {
     Bytes t;
     const std::uint8_t ch = channel_for(index);
@@ -127,8 +128,12 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
     t.push_back(options.program);
 
     // Notes. Each MIDI event stores the time since the previous one, so rests
-    // are just time that accumulates until the next note starts.
-    std::uint32_t pending = 0;
+    // are just time that accumulates until the next note starts. Tied notes
+    // become one long note: no new note on, and the note off waits until the
+    // last note of the tie ends.
+    std::uint32_t pending = 0;   // ticks since the last event (rests)
+    std::uint32_t sounding = 0;  // ticks since the current note started
+    bool in_tie = false;         // the previous note was tied to this one
     for (const ast::Bar& bar : voice.bars) {
         for (const ast::Event& ev : bar.events) {
             const std::uint32_t ticks =
@@ -143,17 +148,23 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
             const int midi = sema::to_theory(ev.pitch).midi();
             const auto key = static_cast<std::uint8_t>(std::clamp(midi, 0, 127));
 
-            put_vlq(t, pending);  // note on
-            t.push_back(static_cast<std::uint8_t>(0x90 | ch));
-            t.push_back(key);
-            t.push_back(options.velocity);
+            if (!in_tie) {
+                put_vlq(t, pending);  // note on
+                t.push_back(static_cast<std::uint8_t>(0x90 | ch));
+                t.push_back(key);
+                t.push_back(options.velocity);
+                pending = 0;
+                sounding = 0;
+            }
+            sounding += ticks;
 
-            put_vlq(t, ticks);  // note off
+            in_tie = ev.tied;
+            if (in_tie) continue;  // the note goes on into the next one
+
+            put_vlq(t, sounding);  // note off
             t.push_back(static_cast<std::uint8_t>(0x80 | ch));
             t.push_back(key);
             t.push_back(64);
-
-            pending = 0;
         }
     }
 

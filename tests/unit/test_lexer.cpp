@@ -85,6 +85,14 @@ TEST(Lexer, NoteFollowedByDuration) {
               (std::vector<TokenKind>{TokenKind::Note, TokenKind::Duration, TokenKind::Eof}));
 }
 
+TEST(Lexer, Tie) {
+    EXPECT_EQ(kinds("C4:2~ C4"),
+              (std::vector<TokenKind>{TokenKind::Note, TokenKind::Duration, TokenKind::Tie,
+                                      TokenKind::Note, TokenKind::Eof}));
+    EXPECT_EQ(kinds("C4~"),
+              (std::vector<TokenKind>{TokenKind::Note, TokenKind::Tie, TokenKind::Eof}));
+}
+
 TEST(Lexer, Punctuation) {
     EXPECT_EQ(kinds("{ | } 4/4"),
               (std::vector<TokenKind>{TokenKind::LBrace, TokenKind::Bar, TokenKind::RBrace,
