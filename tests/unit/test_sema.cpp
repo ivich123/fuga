@@ -379,8 +379,43 @@ TEST(Pickup, MessageCountsBeatsOfTheTimeSignature) {
 }
 
 TEST(Pickup, OtherBarsFollowTheTimeSignature) {
-    Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice s { C4 | D4:4 }"};
+    Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice s { C4 | D4:4 | E4:2. }"};
     ASSERT_EQ(c.diags.all().size(), 1u);
     EXPECT_EQ(c.diags.all().front().message,
               "bar 2 of voice 's' has 1 beats, but time 3/4 needs 3");
+}
+
+TEST(Pickup, LastBarMayBeFullOrCompleteThePickup) {
+    for (const std::string last : {"E4:2.", "E4:2"}) {
+        Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice s { C4 | D4:2. | " + last + " }"};
+        EXPECT_TRUE(c.diags.all().empty()) << last;
+    }
+}
+
+TEST(Pickup, LastBarOfAnyOtherLengthIsAnError) {
+    Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice s { C4 | D4:2. | E4:4 }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(
+        c.diags.all().front().message,
+        "bar 3 of voice 's' has 1 beats, but time 3/4 needs 3 (or 2, to complete the pickup)");
+}
+
+TEST(Pickup, OnlyTheLastBarOfThePieceMayBeShort) {
+    // Voice b ends one bar before voice a, so its short bar is in the middle of the piece.
+    Checked c{
+        "key C major\ntime 3/4\npickup 1/4\n"
+        "voice a { E4 | F4:2. | G4:2 }\nvoice b { C4 | D4:2 }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 2 of voice 'b' has 2 beats, but time 3/4 needs 3");
+}
+
+TEST(Pickup, AloneItIsNotTheLastBar) {
+    Checked c{"key C major\ntime 3/4\npickup 1/4\nvoice s { C4:2 }"};
+    EXPECT_EQ(c.count("bar-length"), 1);
+}
+
+TEST(BarLength, ShortLastBarNeedsAPickup) {
+    Checked c{"key C major\ntime 3/4\nvoice s { C4:2. | D4:2 }"};
+    EXPECT_EQ(c.count("bar-length"), 1);
 }
