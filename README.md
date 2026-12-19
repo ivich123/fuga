@@ -59,7 +59,7 @@ configure.
 cmake -S . -B build          # add -G Ninja if you have Ninja installed
 cmake --build build
 
-./build/tools/fugac/fugac examples/canon.fuga -o canon.mid --tempo 80
+./build/tools/fugac/fugac examples/canon.fuga -o canon.mid
 open canon.mid               # macOS; on Linux, any MIDI player or DAW
 ```
 
@@ -83,6 +83,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | What            | How                                                     |
 |-----------------|---------------------------------------------------------|
 | Header          | `key D major`, `key Bb minor`, `time 3/4`, `time 6/8`   |
+| Tempo           | `tempo 80` (optional, after `time`; quarter notes/min)  |
 | Notes           | `C4` (middle C), `F#3`, `Bb2`, `E##5`, `Dbb4`           |
 | Durations       | `:1` whole, `:2` half, `:4` quarter, `:8`, `:16`, `:32` |
 | Dotted values   | `:4.` (dotted quarter)                                  |
@@ -126,7 +127,8 @@ fugac --dump-tokens <file.fuga>                     print the tokens
 fugac --dump-ast <file.fuga>                        print the syntax tree
 ```
 
-Without `-o`, `fugac` only checks. The tempo defaults to 90 BPM (1–400 allowed).
+Without `-o`, `fugac` only checks. The tempo comes from `--tempo`, then from the
+file's `tempo` line, and defaults to 90 BPM (1–400 allowed).
 Exit codes: `0` no errors, `1` errors reported, `2` bad usage or I/O error.
 
 The MIDI output is a format 1 file: a conductor track (tempo, time and key

@@ -33,6 +33,7 @@ The file does not follow the [grammar](grammar.ebnf). Some examples:
 - an invalid duration (`:3`; valid values are 1, 2, 4, 8, 16 and 32, optionally dotted,
   written without leading zeros: `:04` is an error);
 - an invalid time signature (beats must be 1 to 64, the beat unit 1, 2, 4, 8, 16 or 32);
+- an invalid tempo (`tempo 500`; it must be 1 to 400) or a `tempo` line before `time`;
 - a key note with an octave (`key C4 major`) or a mode other than `major`/`minor`;
 - an empty bar, a voice without notes, a missing `}`, or a file without voices.
 
