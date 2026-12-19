@@ -1,0 +1,8 @@
+# Music theory library. Depends on nothing else in Fuga, so it can be
+# reused on its own (e.g. by the jam companion).
+add_library(fuga_theory
+  rational.cpp
+  pitch.cpp
+)
+target_include_directories(fuga_theory PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_options(fuga_theory PRIVATE ${FUGA_WARNINGS})
