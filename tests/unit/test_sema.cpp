@@ -5,9 +5,11 @@
 
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/convert.hpp"
+#include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/parser.hpp"
 
 namespace {
@@ -153,4 +155,133 @@ TEST(Range, PointsAtTheNote) {
     const auto& loc = c.diags.all().front().loc;
     EXPECT_EQ(loc.line, 3u);
     EXPECT_EQ(loc.column, 19u);  // the C2
+}
+
+// --- timeline -------------------------------------------------------------------------------
+
+namespace {
+
+/// @brief Parses @p source and builds its timeline (no checks are run).
+struct Timed {
+    explicit Timed(std::string source) : text(std::move(source)) {
+        fuga::Parser parser(text, diags);
+        score = parser.parse();
+        EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
+        timeline = fuga::sema::build_timeline(score);
+    }
+    std::string text;
+    fuga::DiagnosticEngine diags;
+    fuga::ast::Score score;
+    std::vector<fuga::sema::Slice> timeline;
+};
+
+using fuga::theory::Rational;
+
+}  // namespace
+
+TEST(Timeline, OneSlicePerOnset) {
+    Timed t{"key C major\ntime 4/4\nvoice a { C5 D5 E5 F5 }\nvoice b { C3 D3 E3 F3 }"};
+    ASSERT_EQ(t.timeline.size(), 4u);
+    EXPECT_EQ(t.timeline[0].onset, Rational(0));
+    EXPECT_EQ(t.timeline[1].onset, Rational(1, 4));
+    EXPECT_EQ(t.timeline[3].onset, Rational(3, 4));
+    EXPECT_EQ(t.timeline[2].voices.size(), 2u);
+    EXPECT_EQ(t.timeline[2].voices[0]->pitch.midi(), 76);  // E5
+    EXPECT_EQ(t.timeline[2].voices[1]->pitch.midi(), 52);  // E3
+}
+
+TEST(Timeline, HeldNotesAppearInEverySliceTheyCover) {
+    Timed t{"key C major\ntime 4/4\nvoice a { C5:2 D5 }\nvoice b { C3:4 D3 E3 F3 }"};
+    ASSERT_EQ(t.timeline.size(), 4u);
+    EXPECT_EQ(t.timeline[0].voices[0]->pitch.midi(), 72);  // C5 starts
+    EXPECT_EQ(t.timeline[1].voices[0]->pitch.midi(), 72);  // C5 still sounding
+    EXPECT_EQ(t.timeline[2].voices[0]->pitch.midi(), 74);  // D5
+}
+
+TEST(Timeline, RestsAreEmpty) {
+    Timed t{"key C major\ntime 4/4\nvoice a { C5 r:2 D5:4 }"};
+    ASSERT_EQ(t.timeline.size(), 3u);
+    EXPECT_TRUE(t.timeline[0].voices[0].has_value());
+    EXPECT_FALSE(t.timeline[1].voices[0].has_value());
+    EXPECT_EQ(t.timeline[2].onset, Rational(3, 4));
+}
+
+TEST(Timeline, DottedRhythms) {
+    Timed t{"key C major\ntime 4/4\nvoice a { C4:4. D4:8 E4:2 }"};
+    ASSERT_EQ(t.timeline.size(), 3u);
+    EXPECT_EQ(t.timeline[1].onset, Rational(3, 8));
+    EXPECT_EQ(t.timeline[2].onset, Rational(1, 2));
+}
+
+TEST(Timeline, VoiceThatEndsEarlyIsEmpty) {
+    Timed t{"key C major\ntime 4/4\nvoice a { C5:1 | D5:1 }\nvoice b { C3:1 }"};
+    ASSERT_EQ(t.timeline.size(), 2u);
+    EXPECT_FALSE(t.timeline[1].voices[1].has_value());
+}
+
+// --- parallel fifths and octaves -----------------------------------------------------------
+
+TEST(Parallels, FifthsAreReported) {
+    Checked c{"key C major\ntime 4/4\n"
+              "voice soprano { E5:4 D5 C5 B4 | C5:1 }\n"
+              "voice bass    { A2:4 G2 F2 G2 | C3:1 }"};
+    ASSERT_EQ(c.count("parallel-fifths"), 2);
+    EXPECT_EQ(c.diags.all().front().message,
+              "parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2)");
+}
+
+TEST(Parallels, OctavesAreReported) {
+    Checked c{"key C major\ntime 4/4\nvoice soprano { C5:2 D5 }\nvoice bass { C3:2 D3 }"};
+    EXPECT_EQ(c.count("parallel-octaves"), 1);
+    EXPECT_EQ(c.count("parallel-fifths"), 0);
+}
+
+TEST(Parallels, UnisonsCountAsOctaves) {
+    Checked c{"key C major\ntime 4/4\nvoice a { C4:2 D4 }\nvoice b { C4:2 D4 }"};
+    EXPECT_EQ(c.count("parallel-octaves"), 1);
+}
+
+TEST(Parallels, GoodVoiceLeadingPasses) {
+    Checked c{"key C major\ntime 4/4\n"
+              "voice soprano { E5:4 D5 C5 D5 | C5:1 }\n"
+              "voice bass    { C3:4 B2 A2 G2 | C3:1 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 0);
+    EXPECT_EQ(c.count("parallel-octaves"), 0);
+}
+
+TEST(Parallels, RepeatedNotesAreNotMotion) {
+    Checked c{"key C major\ntime 4/4\nvoice soprano { C5:2 C5 }\nvoice bass { F3:2 F3 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 0);
+}
+
+TEST(Parallels, HeldNoteIsNotMotion) {
+    // The soprano holds C5 while the bass repeats F3: a fifth, but nobody moves.
+    Checked c{"key C major\ntime 4/4\nvoice soprano { C5:1 }\nvoice bass { F3:2 F3 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 0);
+}
+
+TEST(Parallels, RestBreaksTheLine) {
+    Checked c{"key C major\ntime 3/4\nvoice soprano { C5 r D5 }\nvoice bass { F3 F3 G3 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 0);
+}
+
+TEST(Parallels, FifthToDiminishedFifthIsNotParallel) {
+    // G4-C4 is a perfect fifth, F4-B3 a diminished one.
+    Checked c{"key C major\ntime 4/4\nvoice a { G4:2 F4 }\nvoice b { C4:2 B3 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 0);
+}
+
+TEST(Parallels, AccidentalsKeepPerfectFifths) {
+    Checked c{"key C major\ntime 4/4\nvoice a { G4:2 G#4 }\nvoice b { C4:2 C#4 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 1);
+}
+
+TEST(Parallels, ChecksEveryPairOfVoices) {
+    // soprano-alto and soprano-bass move in fifths, alto-bass in octaves.
+    Checked c{"key C major\ntime 4/4\n"
+              "voice soprano { C5:2 D5 }\n"
+              "voice alto    { F4:2 G4 }\n"
+              "voice bass    { F3:2 G3 }"};
+    EXPECT_EQ(c.count("parallel-fifths"), 2);
+    EXPECT_EQ(c.count("parallel-octaves"), 1);
 }
