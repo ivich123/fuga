@@ -2,6 +2,7 @@ add_library(fuga_sema
   convert.cpp
   timeline.cpp
   checks.cpp
+  checks/pickup.cpp
   checks/bar_length.cpp
   checks/range.cpp
   checks/parallels.cpp

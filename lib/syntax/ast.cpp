@@ -39,6 +39,11 @@ void dump(std::FILE* out, const Score& score) {
     std::fprintf(out, "  Time %u/%u  <%u:%u>\n", score.time.beats,
                  static_cast<unsigned>(score.time.beat_unit), score.time.loc.line,
                  score.time.loc.column);
+    if (score.pickup) {
+        std::fprintf(out, "  Pickup %u/%u  <%u:%u>\n", score.pickup->beats,
+                     static_cast<unsigned>(score.pickup->beat_unit), score.pickup->loc.line,
+                     score.pickup->loc.column);
+    }
     if (score.tempo) {
         std::fprintf(out, "  Tempo %u  <%u:%u>\n", score.tempo->bpm, score.tempo->loc.line,
                      score.tempo->loc.column);

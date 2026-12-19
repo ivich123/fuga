@@ -83,7 +83,8 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | What            | How                                                     |
 |-----------------|---------------------------------------------------------|
 | Header          | `key D major`, `key Bb minor`, `time 3/4`, `time 6/8`   |
-| Tempo           | `tempo 80` (optional, after `time`; quarter notes/min)  |
+| Pickup          | `pickup 1/4` (optional, after `time`): short first bar  |
+| Tempo           | `tempo 80` (optional, last in the header; quarters/min) |
 | Notes           | `C4` (middle C), `F#3`, `Bb2`, `E##5`, `Dbb4`           |
 | Durations       | `:1` whole, `:2` half, `:4` quarter, `:8`, `:16`, `:32` |
 | Dotted values   | `:4.` (dotted quarter)                                  |
@@ -101,7 +102,8 @@ Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
 
 | Rule id            | Severity | Checks that…                                                      |
 |--------------------|----------|-------------------------------------------------------------------|
-| `bar-length`       | error    | every bar lasts exactly what the time signature says              |
+| `pickup`           | error    | the pickup is shorter than a whole bar                            |
+| `bar-length`       | error    | every bar lasts what `time` says (the first one, what `pickup` says) |
 | `tie`              | error    | a tie joins two notes of the same pitch                           |
 | `range`            | warning  | notes stay within the range of `soprano`, `alto`, `tenor`, `bass` |
 | `parallel-fifths`  | warning  | two voices don't move from a perfect fifth to another             |
@@ -171,7 +173,7 @@ examples/      real pieces
 ## Roadmap
 
 - **v0.2 — Writing real music:** repeats and reusable sections, tuplets,
-  pickup bars, multi-bar rests. (Ties and the `tempo` line are done.)
+  multi-bar rests. (Ties, pickup bars and the `tempo` line are done.)
 - **v0.3 — Expression and texture:** dynamics, chords, percussion, style profiles
   (classical, jazz, free) to turn rules on and off.
 - **Later:** MusicXML export, LilyPond (sheet music), a language server for editor

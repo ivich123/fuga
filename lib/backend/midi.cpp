@@ -75,7 +75,21 @@ std::uint8_t log2_of(std::uint32_t power_of_two) {
 
 // --- Tracks ------------------------------------------------------------------------------
 
+/// @brief Appends a time signature event (without its delta time):
+///        FF 58 04 + numerator, log2(denominator), clocks per click, 32nds per quarter.
+void put_time_signature(Bytes& out, std::uint32_t beats, std::uint32_t beat_unit) {
+    out.insert(out.end(), {0xFF, 0x58, 0x04});
+    out.push_back(static_cast<std::uint8_t>(beats));
+    out.push_back(log2_of(beat_unit));
+    out.insert(out.end(), {24, 8});
+}
+
 /// @brief Track 0: tempo, time signature and key signature.
+///
+/// MIDI has no pickup bars, so a pickup is written as a short first bar with
+/// its own time signature, followed by the real one. Without it, programs
+/// would draw every bar line and metronome accent in the wrong place.
+/// @pre The pickup, if any, is shorter than a bar (the `pickup` check passed).
 Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
     Bytes t;
 
@@ -89,12 +103,13 @@ Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
     t.push_back(static_cast<std::uint8_t>((us_per_quarter >> 8) & 0xFF));
     t.push_back(static_cast<std::uint8_t>(us_per_quarter & 0xFF));
 
-    // Time signature: FF 58 04 + numerator, log2(denominator), clocks per click, 32nds per quarter.
+    // Time signature of the first bar: the pickup, if there is one.
     put_vlq(t, 0);
-    t.insert(t.end(), {0xFF, 0x58, 0x04});
-    t.push_back(static_cast<std::uint8_t>(score.time.beats));
-    t.push_back(log2_of(score.time.beat_unit));
-    t.insert(t.end(), {24, 8});
+    if (score.pickup) {
+        put_time_signature(t, score.pickup->beats, score.pickup->beat_unit);
+    } else {
+        put_time_signature(t, score.time.beats, score.time.beat_unit);
+    }
 
     // Key signature: FF 59 02 + sharps/flats (signed byte), 0 = major / 1 = minor.
     if (const auto fifths = key_signature_fifths(score.key)) {
@@ -102,6 +117,13 @@ Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
         t.insert(t.end(), {0xFF, 0x59, 0x02});
         t.push_back(static_cast<std::uint8_t>(static_cast<std::int8_t>(*fifths)));
         t.push_back(score.key.mode == ast::Mode::Minor ? 1 : 0);
+    }
+
+    // After the pickup, the real time signature.
+    if (score.pickup) {
+        put_vlq(t, to_ticks(theory::bar_length(score.pickup->beats, score.pickup->beat_unit),
+                            options.ticks_per_quarter));
+        put_time_signature(t, score.time.beats, score.time.beat_unit);
     }
 
     // End of track.

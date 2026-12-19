@@ -1,0 +1,9 @@
+// The pickup is valid (1/4), but the first bar lasts two beats.
+// EXPECT: error bar-length line 9
+
+key G major
+time 3/4
+pickup 1/4
+tempo 80
+
+voice soprano { D5 F5 | G5:2 A5:4 | G5:2. }

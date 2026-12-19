@@ -1,0 +1,9 @@
+// The last bar may be shortened so that it completes the pickup: 1/4 + 2/4 = 3/4.
+// EXPECT: ok
+
+key G major
+time 3/4
+pickup 1/4
+
+voice soprano { D5 | G5:2 A5:4 | G5:2 }
+voice bass    { r  | B2:2 D3:4 | G2:2 }

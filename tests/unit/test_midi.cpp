@@ -199,3 +199,18 @@ TEST(Midi, TieAcrossBarLinesAndSeveralNotes) {
     EXPECT_NE(std::search(track.begin(), track.end(), c4_off.begin(), c4_off.end()), track.end());
     EXPECT_EQ(std::count(track.begin(), track.end(), std::uint8_t{0x90}), 1);
 }
+
+// --- Pickup
+// ---------------------------------------------------------------------------------------
+
+TEST(Midi, PickupIsAShortFirstBar) {
+    Compiled c{"key C major\ntime 3/4\npickup 1/8\nvoice s { C4:8 | D4:2. }"};
+    const Bytes expected{
+        0x00, 0xFF, 0x51, 0x03, 0x0A, 0x2C, 0x2A,         // tempo: 90 bpm
+        0x00, 0xFF, 0x58, 0x04, 1,    3,    24,   8,      // first bar: 1/8 (8 = 2^3)
+        0x00, 0xFF, 0x59, 0x02, 0,    0,                  // key: C major
+        0x81, 0x70, 0xFF, 0x58, 0x04, 3,    2,    24, 8,  // 3/4 after 240 ticks (an eighth)
+        0x00, 0xFF, 0x2F, 0x00,                           // end of track
+    };
+    EXPECT_EQ(c.chunk(1), expected);
+}

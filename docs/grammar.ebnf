@@ -13,14 +13,15 @@
    - Numbers (beats, beat units, durations) have no leading zeros: ":04"
      and "time 4/04" are errors.
    - Keywords are reserved and cannot be voice names:
-     key, time, tempo, voice, major, minor, r. *)
+     key, time, pickup, tempo, voice, major, minor, r. *)
 
 program      = header , voice , { voice } ;   (* voice names must be unique *)
 
-header       = key_decl , time_decl , [ tempo_decl ] ;   (* in this order *)
+header       = key_decl , time_decl , [ pickup_decl ] , [ tempo_decl ] ;   (* in this order *)
 key_decl     = "key" , pitch_class , mode ;
 mode         = "major" | "minor" ;
 time_decl    = "time" , beats , "/" , denominator ;
+pickup_decl  = "pickup" , beats , "/" , denominator ;   (* shorter than a bar *)
 tempo_decl   = "tempo" , integer ;               (* quarter notes per minute, 1 to 400 *)
 beats        = integer ;                        (* 1 to 64 *)
 

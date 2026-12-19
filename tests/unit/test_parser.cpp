@@ -260,3 +260,48 @@ TEST(Parser, TiedRestIsAnError) {
     ASSERT_EQ(p.diags.all().size(), 1u);
     EXPECT_EQ(p.diags.all()[0].message, "a rest cannot be tied");
 }
+
+TEST(Parser, PickupIsOptional) {
+    Parsed p(std::string(kHeader) + "voice s { C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_FALSE(p.score.pickup.has_value());
+}
+
+TEST(Parser, PickupIsDecoded) {
+    Parsed p("key C major\ntime 3/4\npickup 3/8\ntempo 80\nvoice s { C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_TRUE(p.score.pickup.has_value());
+    EXPECT_EQ(p.score.pickup->beats, 3u);
+    EXPECT_EQ(p.score.pickup->beat_unit, 8);
+    EXPECT_EQ(p.score.pickup->loc.line, 3u);
+    EXPECT_TRUE(p.score.tempo.has_value());  // the tempo line may follow
+}
+
+TEST(Parser, InvalidPickupIsAnError) {
+    for (const char* pickup :
+         {"pickup 0/4", "pickup 65/4", "pickup 1/5", "pickup 1", "pickup /4", "pickup"}) {
+        Parsed p(std::string(kHeader) + pickup + "\nvoice s { C4 }");
+        EXPECT_EQ(p.diags.all().size(), 1u) << pickup;
+        EXPECT_FALSE(p.score.pickup.has_value()) << pickup;
+        EXPECT_EQ(p.score.voices.size(), 1u) << pickup;  // recovers without a tempo line
+    }
+}
+
+TEST(Parser, PickupMustComeBeforeTempo) {
+    Parsed p(std::string(kHeader) + "tempo 80\npickup 1/4\nvoice s { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}
+
+TEST(Parser, HeaderErrorsDoNotHideTheNextLines) {
+    Parsed p("key C major\ntime 3/5\npickup 1/5\ntempo 500\nvoice s { C4 }");
+    ASSERT_EQ(p.diags.all().size(), 3u);  // one per header line
+    EXPECT_EQ(p.diags.all()[0].loc.line, 2u);
+    EXPECT_EQ(p.diags.all()[1].loc.line, 3u);
+    EXPECT_EQ(p.diags.all()[2].loc.line, 4u);
+    EXPECT_EQ(p.score.voices.size(), 1u);
+}
+
+TEST(Parser, PickupIsAReservedWord) {
+    Parsed p(std::string(kHeader) + "voice pickup { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}
