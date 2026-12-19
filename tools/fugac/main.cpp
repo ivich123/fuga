@@ -3,6 +3,7 @@
 ///
 /// Usage:
 /// - `fugac file.fuga -o file.mid [--tempo 90]`: check and compile to MIDI.
+///   `--tempo` overrides the `tempo` line of the file; the default is 90.
 /// - `fugac --check file.fuga`: report diagnostics only.
 /// - `fugac --dump-tokens file.fuga`: print the tokens (debugging aid).
 /// - `fugac --dump-ast file.fuga`: print the syntax tree (debugging aid).
@@ -30,12 +31,12 @@ namespace {
 
 /// @brief Command line options.
 struct Options {
-    std::string input;             ///< The .fuga file.
-    std::string output;            ///< MIDI file to write (empty: none).
-    std::uint32_t tempo_bpm = 90;  ///< Tempo for the MIDI output.
-    bool check_only = false;       ///< --check
-    bool dump_tokens = false;      ///< --dump-tokens
-    bool dump_ast = false;         ///< --dump-ast
+    std::string input;                       ///< The .fuga file.
+    std::string output;                      ///< MIDI file to write (empty: none).
+    std::optional<std::uint32_t> tempo_bpm;  ///< --tempo (overrides the file's `tempo`).
+    bool check_only = false;                 ///< --check
+    bool dump_tokens = false;                ///< --dump-tokens
+    bool dump_ast = false;                   ///< --dump-ast
 };
 
 /// @brief Prints the command line help to stderr.
@@ -63,13 +64,13 @@ std::optional<Options> parse_args(int argc, char** argv) {
             opt.output = argv[++i];
         } else if (arg == "--tempo" && i + 1 < argc) {
             const std::string_view value = argv[++i];
-            const auto [ptr, ec] =
-                std::from_chars(value.data(), value.data() + value.size(), opt.tempo_bpm);
-            if (ec != std::errc{} || ptr != value.data() + value.size() || opt.tempo_bpm == 0 ||
-                opt.tempo_bpm > 400) {
+            std::uint32_t bpm = 0;
+            const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), bpm);
+            if (ec != std::errc{} || ptr != value.data() + value.size() || bpm == 0 || bpm > 400) {
                 std::fprintf(stderr, "fugac: invalid tempo '%s' (expected 1 to 400)\n", argv[i]);
                 return std::nullopt;
             }
+            opt.tempo_bpm = bpm;
         } else if (!arg.empty() && arg.front() == '-') {
             std::fprintf(stderr, "fugac: unknown option '%s'\n", argv[i]);
             return std::nullopt;
