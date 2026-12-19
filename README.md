@@ -1,5 +1,7 @@
 # Fuga
 
+[![CI](https://github.com/ivich123/fuga/actions/workflows/ci.yml/badge.svg)](https://github.com/ivich123/fuga/actions/workflows/ci.yml)
+
 **Write music as text. Fuga's compiler checks your voice leading and compiles it to MIDI.**
 
 Fuga is a small music notation language with a compiler that understands harmony.
