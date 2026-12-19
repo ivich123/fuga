@@ -15,8 +15,9 @@ add_executable(fuga_unittests
   test_parser.cpp
   test_theory.cpp
   test_sema.cpp
+  test_midi.cpp
 )
-target_link_libraries(fuga_unittests PRIVATE fuga_sema GTest::gtest_main)
+target_link_libraries(fuga_unittests PRIVATE fuga_backend GTest::gtest_main)
 target_compile_options(fuga_unittests PRIVATE ${FUGA_WARNINGS})
 
 # Registers every TEST() as a separate ctest test.
