@@ -1,0 +1,7 @@
+// A tie must join two notes of the same pitch.
+// EXPECT: error tie line 7
+
+key C major
+time 4/4
+
+voice soprano { C5:2~ D5:2 | C5:1 }

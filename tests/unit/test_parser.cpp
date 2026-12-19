@@ -238,3 +238,25 @@ TEST(Parser, TempoIsAReservedWord) {
     Parsed p(std::string(kHeader) + "voice tempo { C4 }");
     EXPECT_TRUE(p.diags.has_errors());
 }
+
+TEST(Parser, TiesAreDecoded) {
+    Parsed p(std::string(kHeader) + "voice s { C4:2~ C4 | D4:1 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& events = p.score.voices.at(0).bars.at(0).events;
+    ASSERT_EQ(events.size(), 2u);
+    EXPECT_TRUE(events[0].tied);
+    EXPECT_FALSE(events[1].tied);
+    EXPECT_EQ(events[1].value.denominator, 2);  // the sticky duration goes through the tie
+}
+
+TEST(Parser, TieCanCrossABarLine) {
+    Parsed p(std::string(kHeader) + "voice s { C4:1~ | C4:1 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_TRUE(p.score.voices.at(0).bars.at(0).events.at(0).tied);
+}
+
+TEST(Parser, TiedRestIsAnError) {
+    Parsed p(std::string(kHeader) + "voice s { r:2~ r:2 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message, "a rest cannot be tied");
+}
