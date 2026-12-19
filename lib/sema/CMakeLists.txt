@@ -5,6 +5,7 @@ add_library(fuga_sema
   checks/bar_length.cpp
   checks/range.cpp
   checks/parallels.cpp
+  checks/ties.cpp
 )
 target_include_directories(fuga_sema PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(fuga_sema PUBLIC fuga_syntax fuga_theory)

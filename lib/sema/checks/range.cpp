@@ -43,9 +43,12 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags) {
         const int high = range->high.midi();
         const std::string limits = to_string(range->low) + " to " + to_string(range->high);
 
+        bool continues_tie = false;  // the previous note was tied to this one
         for (const ast::Bar& bar : voice.bars) {
             for (const ast::Event& ev : bar.events) {
-                if (ev.kind != ast::EventKind::Note) continue;
+                const bool skip = ev.kind != ast::EventKind::Note || continues_tie;
+                continues_tie = ev.tied;
+                if (skip) continue;
 
                 const theory::Pitch pitch = to_theory(ev.pitch);
                 const int midi = pitch.midi();
