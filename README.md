@@ -69,6 +69,12 @@ ctest --test-dir build --output-on-failure
 To skip the unit tests (and the GoogleTest download), configure with
 `-DFUGA_BUILD_UNITTESTS=OFF`.
 
+The code is formatted with clang-format 22 (`.clang-format`); CI checks it:
+
+```sh
+clang-format -i $(git ls-files '*.cpp' '*.hpp')
+```
+
 ## The language at a glance
 
 | What            | How                                                     |
