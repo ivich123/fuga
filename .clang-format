@@ -1,0 +1,8 @@
+# Formatting for Fuga. Run: clang-format -i $(git ls-files '*.cpp' '*.hpp')
+# CI checks it with clang-format 22.1.8 (see .github/workflows/ci.yml).
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+DerivePointerAlignment: false
+PointerAlignment: Left

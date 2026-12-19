@@ -5,20 +5,16 @@
 /// C#4 and Db4 sound the same (MIDI 61) but are different notes for harmony.
 /// The spelling is needed later to name intervals correctly.
 
-
 #pragma once
 
 #include <cstdint>
 #include <optional>
 #include <string>
 
-
-namespace fuga::theory{
+namespace fuga::theory {
 
 ///@brief The seven note letters, in scale order starting from C
-enum class Letter : std::uint8_t {
-    C, D, E, F, G, A, B
-};
+enum class Letter : std::uint8_t { C, D, E, F, G, A, B };
 
 /// @brief Converts `'A'`..`'G'` to a Letter.
 /// @return The letter, or std::nullopt for any other character.
@@ -49,4 +45,4 @@ struct Pitch {
 /// @brief Writes a pitch in Fuga syntax: `C4`, `Bb3`, `F##5`.
 std::string to_string(const Pitch& pitch);
 
-} // namespace fuga::theory
+}  // namespace fuga::theory

@@ -86,8 +86,7 @@ std::optional<ast::NoteValue> decode_duration(std::string_view text) {
 
 // --- Token handling ----------------------------------------------------------
 
-Parser::Parser(std::string_view source, DiagnosticEngine& diags)
-    : lexer_(source), diags_(diags) {
+Parser::Parser(std::string_view source, DiagnosticEngine& diags) : lexer_(source), diags_(diags) {
     advance();
 }
 
@@ -112,9 +111,7 @@ bool Parser::expect(TokenKind kind, std::string_view what) {
     return false;
 }
 
-void Parser::error_here(std::string message) {
-    diags_.error(tok_.loc, std::move(message));
-}
+void Parser::error_here(std::string message) { diags_.error(tok_.loc, std::move(message)); }
 
 void Parser::skip_until(std::initializer_list<TokenKind> kinds) {
     while (!check(TokenKind::Eof)) {
@@ -215,8 +212,7 @@ bool Parser::parse_time(ast::TimeSig& time) {
     }
     const auto unit = parse_unsigned(tok_.text);
     if (!unit || !is_valid_denominator(*unit)) {
-        error_here("invalid beat unit " + describe_current() +
-                   " (expected 1, 2, 4, 8, 16 or 32)");
+        error_here("invalid beat unit " + describe_current() + " (expected 1, 2, 4, 8, 16 or 32)");
         return false;
     }
     time.beat_unit = static_cast<std::uint8_t>(*unit);
@@ -266,8 +262,8 @@ bool Parser::parse_voice(ast::Voice& voice) {
 
 void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
     bar.loc = tok_.loc;
-    while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) &&
-           !check(TokenKind::Eof) && !check(TokenKind::KwVoice)) {
+    while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+           !check(TokenKind::KwVoice)) {
         if (check(TokenKind::Note) || check(TokenKind::Rest)) {
             ast::Event event;
             parse_event(event, current);

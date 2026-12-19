@@ -21,10 +21,12 @@ namespace fuga::backend {
 
 /// @brief Settings for the MIDI output.
 struct MidiOptions {
-    std::uint16_t ticks_per_quarter = 480;  ///< Time resolution. 480 fits every value down to 1/32, dotted included.
-    std::uint32_t tempo_bpm = 90;           ///< Quarter notes per minute.
-    std::uint8_t program = 52;              ///< General MIDI instrument (0-based): 52 is "Choir Aahs", 0 is piano.
-    std::uint8_t velocity = 80;             ///< How hard every note is played (1-127).
+    std::uint16_t ticks_per_quarter =
+        480;  ///< Time resolution. 480 fits every value down to 1/32, dotted included.
+    std::uint32_t tempo_bpm = 90;  ///< Quarter notes per minute.
+    std::uint8_t program =
+        52;  ///< General MIDI instrument (0-based): 52 is "Choir Aahs", 0 is piano.
+    std::uint8_t velocity = 80;  ///< How hard every note is played (1-127).
 };
 
 /// @brief Encodes a number as a MIDI variable-length quantity.

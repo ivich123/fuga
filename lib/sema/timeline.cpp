@@ -15,9 +15,9 @@ namespace {
 
 /// @brief An event of one voice placed in time.
 struct TimedEvent {
-    theory::Rational start;     ///< When it starts.
-    theory::Rational end;       ///< When it ends (start + duration).
-    const ast::Event* event;    ///< The note or rest.
+    theory::Rational start;   ///< When it starts.
+    theory::Rational end;     ///< When it ends (start + duration).
+    const ast::Event* event;  ///< The note or rest.
 };
 
 /// @brief Lays out the events of a voice one after another, from time 0.
@@ -26,7 +26,8 @@ std::vector<TimedEvent> layout(const ast::Voice& voice) {
     theory::Rational t;
     for (const ast::Bar& bar : voice.bars) {
         for (const ast::Event& ev : bar.events) {
-            const theory::Rational end = t + theory::note_value(ev.value.denominator, ev.value.dotted);
+            const theory::Rational end =
+                t + theory::note_value(ev.value.denominator, ev.value.dotted);
             result.push_back({t, end, &ev});
             t = end;
         }

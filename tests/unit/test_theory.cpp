@@ -4,9 +4,9 @@
 #include <gtest/gtest.h>
 
 #include "fuga/theory/duration.hpp"
+#include "fuga/theory/interval.hpp"
 #include "fuga/theory/pitch.hpp"
 #include "fuga/theory/rational.hpp"
-#include "fuga/theory/interval.hpp"
 
 using fuga::theory::Letter;
 using fuga::theory::Pitch;
@@ -67,8 +67,8 @@ TEST(Duration, NoteValues) {
     using fuga::theory::note_value;
     EXPECT_EQ(note_value(1, false), Rational(1));
     EXPECT_EQ(note_value(4, false), Rational(1, 4));
-    EXPECT_EQ(note_value(4, true), Rational(3, 8));   // dotted quarter
-    EXPECT_EQ(note_value(2, true), Rational(3, 4));   // dotted half
+    EXPECT_EQ(note_value(4, true), Rational(3, 8));  // dotted quarter
+    EXPECT_EQ(note_value(2, true), Rational(3, 4));  // dotted half
     EXPECT_EQ(note_value(32, false), Rational(1, 32));
 }
 
@@ -76,7 +76,7 @@ TEST(Duration, BarLengths) {
     using fuga::theory::bar_length;
     EXPECT_EQ(bar_length(4, 4), Rational(1));
     EXPECT_EQ(bar_length(3, 4), Rational(3, 4));
-    EXPECT_EQ(bar_length(6, 8), Rational(3, 4));       // same length as 3/4
+    EXPECT_EQ(bar_length(6, 8), Rational(3, 4));  // same length as 3/4
     EXPECT_EQ(bar_length(2, 2), Rational(1));
 }
 
@@ -89,10 +89,10 @@ TEST(Pitch, LetterConversions) {
 }
 
 TEST(Pitch, MidiReferencePoints) {
-    EXPECT_EQ((Pitch{Letter::C, 0, 4}.midi()), 60);   // middle C
-    EXPECT_EQ((Pitch{Letter::A, 0, 4}.midi()), 69);   // A 440
-    EXPECT_EQ((Pitch{Letter::C, 0, -1}.midi()), 0);   // lowest MIDI note
-    EXPECT_EQ((Pitch{Letter::E, 0, 2}.midi()), 40);   // low E of a bass
+    EXPECT_EQ((Pitch{Letter::C, 0, 4}.midi()), 60);  // middle C
+    EXPECT_EQ((Pitch{Letter::A, 0, 4}.midi()), 69);  // A 440
+    EXPECT_EQ((Pitch{Letter::C, 0, -1}.midi()), 0);  // lowest MIDI note
+    EXPECT_EQ((Pitch{Letter::E, 0, 2}.midi()), 40);  // low E of a bass
 }
 
 TEST(Pitch, Accidentals) {

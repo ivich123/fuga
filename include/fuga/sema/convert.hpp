@@ -11,11 +11,10 @@
 #include "fuga/syntax/ast.hpp"
 #include "fuga/theory/pitch.hpp"
 
-
 namespace fuga::sema {
 
 /// @brief Converts a written pitch (e.g. `Bb3` in th e AST) into a theory::Pitch.
 /// @pre the pitch comes from a succesful parse, so its letter is `A`-`G`.
-theory::Pitch to_theory(const ast::Pitch &pitch);
+theory::Pitch to_theory(const ast::Pitch& pitch);
 
-} // namespace fuga::sema
+}  // namespace fuga::sema

@@ -36,12 +36,11 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags) {
 
             // Report in beats of the time signature: "5 beats", "7/2 beats".
             const theory::Rational beats = actual * theory::Rational(unit);
-            const std::string time = std::to_string(score.time.beats) + "/" +
-                                     std::to_string(unit);
+            const std::string time = std::to_string(score.time.beats) + "/" + std::to_string(unit);
             diags.error(bar.loc,
-                        "bar " + std::to_string(i + 1) + " of voice '" + voice.name +
-                            "' has " + theory::to_string(beats) + " beats, but time " +
-                            time + " needs " + std::to_string(score.time.beats),
+                        "bar " + std::to_string(i + 1) + " of voice '" + voice.name + "' has " +
+                            theory::to_string(beats) + " beats, but time " + time + " needs " +
+                            std::to_string(score.time.beats),
                         "bar-length");
         }
     }

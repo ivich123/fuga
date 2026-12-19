@@ -37,8 +37,7 @@ void check_parallels(const ast::Score& score, DiagnosticEngine& diags) {
                 if (!a1 || !b1 || !a2 || !b2) continue;  // a rest breaks the line
 
                 // Both voices must move. A held or repeated note is not motion.
-                if (a1->pitch.midi() == a2->pitch.midi() ||
-                    b1->pitch.midi() == b2->pitch.midi()) {
+                if (a1->pitch.midi() == a2->pitch.midi() || b1->pitch.midi() == b2->pitch.midi()) {
                     continue;
                 }
 
@@ -60,9 +59,8 @@ void check_parallels(const ast::Score& score, DiagnosticEngine& diags) {
                 const std::string& vi = score.voices[i].name;
                 const std::string& vj = score.voices[j].name;
                 diags.warning(a2->loc,
-                              std::string("parallel ") + kind + " between '" + vi + "' and '" +
-                                  vj + "' (" + pair_text(*a1, *b1) + " -> " +
-                                  pair_text(*a2, *b2) + ")",
+                              std::string("parallel ") + kind + " between '" + vi + "' and '" + vj +
+                                  "' (" + pair_text(*a1, *b1) + " -> " + pair_text(*a2, *b2) + ")",
                               rule);
             }
         }

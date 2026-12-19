@@ -35,8 +35,9 @@ struct Compiled {
             const std::size_t len = (std::size_t{bytes[pos + 4]} << 24) |
                                     (std::size_t{bytes[pos + 5]} << 16) |
                                     (std::size_t{bytes[pos + 6]} << 8) | bytes[pos + 7];
-            if (i == n) return Bytes(bytes.begin() + static_cast<long>(pos + 8),
-                                     bytes.begin() + static_cast<long>(pos + 8 + len));
+            if (i == n)
+                return Bytes(bytes.begin() + static_cast<long>(pos + 8),
+                             bytes.begin() + static_cast<long>(pos + 8 + len));
             pos += 8 + len;
         }
         return {};
@@ -67,7 +68,8 @@ TEST(Vlq, KnownValues) {
     EXPECT_EQ(encode_vlq(0x0FFFFFFF), (Bytes{0xFF, 0xFF, 0xFF, 0x7F}));
 }
 
-// --- Key signatures -------------------------------------------------------------------------------
+// --- Key signatures
+// -------------------------------------------------------------------------------
 
 TEST(KeySignature, CircleOfFifths) {
     EXPECT_EQ(fifths("C major"), 0);
@@ -85,7 +87,8 @@ TEST(KeySignature, TooManyAccidentals) {
     EXPECT_EQ(fifths("Fb major"), std::nullopt);  // would need 8 flats
 }
 
-// --- File structure -------------------------------------------------------------------------------
+// --- File structure
+// -------------------------------------------------------------------------------
 
 TEST(Midi, Header) {
     Compiled c{"key C major\ntime 4/4\nvoice a { C5:1 }\nvoice b { C3:1 }"};
@@ -99,10 +102,10 @@ TEST(Midi, Header) {
 TEST(Midi, ConductorTrack) {
     Compiled c{"key G major\ntime 3/4\nvoice s { C4:2. }"};
     const Bytes expected{
-        0x00, 0xFF, 0x51, 0x03, 0x0A, 0x2C, 0x2A,  // tempo: 666666 us per quarter (90 bpm)
-        0x00, 0xFF, 0x58, 0x04, 3, 2, 24, 8,       // time 3/4 (4 = 2^2)
-        0x00, 0xFF, 0x59, 0x02, 1, 0,              // key: 1 sharp, major
-        0x00, 0xFF, 0x2F, 0x00,                    // end of track
+        0x00, 0xFF, 0x51, 0x03, 0x0A, 0x2C, 0x2A,     // tempo: 666666 us per quarter (90 bpm)
+        0x00, 0xFF, 0x58, 0x04, 3,    2,    24,   8,  // time 3/4 (4 = 2^2)
+        0x00, 0xFF, 0x59, 0x02, 1,    0,              // key: 1 sharp, major
+        0x00, 0xFF, 0x2F, 0x00,                       // end of track
     };
     EXPECT_EQ(c.chunk(1), expected);
 }
@@ -112,10 +115,10 @@ TEST(Midi, NotesAndRests) {
     const Bytes expected{
         0x00, 0xFF, 0x03, 0x01, 's',  // track name
         0x00, 0xC0, 52,               // instrument: Choir Aahs, channel 0
-        0x00, 0x90, 60, 80,           // C4 on
-        0x83, 0x60, 0x80, 60, 64,     // C4 off after 480 ticks (a quarter)
-        0x83, 0x60, 0x90, 62, 80,     // D4 on after the 480-tick rest
-        0x87, 0x40, 0x80, 62, 64,     // D4 off after 960 ticks (a half)
+        0x00, 0x90, 60,   80,         // C4 on
+        0x83, 0x60, 0x80, 60,   64,   // C4 off after 480 ticks (a quarter)
+        0x83, 0x60, 0x90, 62,   80,   // D4 on after the 480-tick rest
+        0x87, 0x40, 0x80, 62,   64,   // D4 off after 960 ticks (a half)
         0x00, 0xFF, 0x2F, 0x00,       // end of track
     };
     EXPECT_EQ(c.chunk(2), expected);

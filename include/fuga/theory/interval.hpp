@@ -35,7 +35,7 @@ struct Interval {
 
 /// @brief Position of a pitch on the staff, counting letter names: C0 is 0,
 ///         D0 is 1, ..., C1 is 7. Accidentals do not change it.
-int diatonic_index(const Pitch &pitch);
+int diatonic_index(const Pitch& pitch);
 
 /// @brief The interval between two pitches, in either order.
 ///
@@ -43,6 +43,6 @@ int diatonic_index(const Pitch &pitch);
 /// interval_between(G4, C4) is the same fourth as interval_between(C4, G4).
 /// If both sound the same (e.g. B#3 and C4), the one with the lower letter
 /// position counts as the lower pitch.
-Interval interval_between(const Pitch &a, const Pitch &b);
+Interval interval_between(const Pitch& a, const Pitch& b);
 
-}   //namespace fuga::theory
+}  // namespace fuga::theory

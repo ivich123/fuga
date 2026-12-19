@@ -81,9 +81,10 @@ TEST(BarLength, RestsCount) {
 }
 
 TEST(BarLength, ChecksEveryBarOfEveryVoice) {
-    Checked c{"key C major\ntime 4/4\n"
-              "voice a { C4:1 | D4:2 }\n"           // bar 2 too short
-              "voice b { C3:2 | D3:1 | E3:1 }\n"};  // bar 1 too short
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "voice a { C4:1 | D4:2 }\n"           // bar 2 too short
+        "voice b { C3:2 | D3:1 | E3:1 }\n"};  // bar 1 too short
     EXPECT_EQ(c.count("bar-length"), 2);
 }
 
@@ -109,9 +110,10 @@ TEST(Convert, PitchKeepsSpelling) {
 // --- range ---------------------------------------------------------------------------------
 
 TEST(Range, NotesInsideTheRangePass) {
-    Checked c{"key C major\ntime 4/4\n"
-              "voice soprano { C4 E5 A5 G4 }\n"   // C4 and A5 are the limits
-              "voice bass    { E2 G2 D4 C3 }\n"}; // E2 and D4 are the limits
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "voice soprano { C4 E5 A5 G4 }\n"    // C4 and A5 are the limits
+        "voice bass    { E2 G2 D4 C3 }\n"};  // E2 and D4 are the limits
     EXPECT_EQ(c.count("range"), 0);
 }
 
@@ -222,9 +224,10 @@ TEST(Timeline, VoiceThatEndsEarlyIsEmpty) {
 // --- parallel fifths and octaves -----------------------------------------------------------
 
 TEST(Parallels, FifthsAreReported) {
-    Checked c{"key C major\ntime 4/4\n"
-              "voice soprano { E5:4 D5 C5 B4 | C5:1 }\n"
-              "voice bass    { A2:4 G2 F2 G2 | C3:1 }"};
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "voice soprano { E5:4 D5 C5 B4 | C5:1 }\n"
+        "voice bass    { A2:4 G2 F2 G2 | C3:1 }"};
     ASSERT_EQ(c.count("parallel-fifths"), 2);
     EXPECT_EQ(c.diags.all().front().message,
               "parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2)");
@@ -242,9 +245,10 @@ TEST(Parallels, UnisonsCountAsOctaves) {
 }
 
 TEST(Parallels, GoodVoiceLeadingPasses) {
-    Checked c{"key C major\ntime 4/4\n"
-              "voice soprano { E5:4 D5 C5 D5 | C5:1 }\n"
-              "voice bass    { C3:4 B2 A2 G2 | C3:1 }"};
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "voice soprano { E5:4 D5 C5 D5 | C5:1 }\n"
+        "voice bass    { C3:4 B2 A2 G2 | C3:1 }"};
     EXPECT_EQ(c.count("parallel-fifths"), 0);
     EXPECT_EQ(c.count("parallel-octaves"), 0);
 }
@@ -278,10 +282,11 @@ TEST(Parallels, AccidentalsKeepPerfectFifths) {
 
 TEST(Parallels, ChecksEveryPairOfVoices) {
     // soprano-alto and soprano-bass move in fifths, alto-bass in octaves.
-    Checked c{"key C major\ntime 4/4\n"
-              "voice soprano { C5:2 D5 }\n"
-              "voice alto    { F4:2 G4 }\n"
-              "voice bass    { F3:2 G3 }"};
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "voice soprano { C5:2 D5 }\n"
+        "voice alto    { F4:2 G4 }\n"
+        "voice bass    { F3:2 G3 }"};
     EXPECT_EQ(c.count("parallel-fifths"), 2);
     EXPECT_EQ(c.count("parallel-octaves"), 1);
 }
