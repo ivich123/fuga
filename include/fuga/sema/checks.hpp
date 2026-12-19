@@ -17,7 +17,8 @@ namespace fuga::sema {
 ///
 /// In `time 4/4` a bar must add up to one whole note; in `time 3/4` to three
 /// quarters. Applies to every bar, the last one included. With a valid `pickup`
-/// line, the first bar of each voice must last the pickup instead.
+/// line, the first bar of each voice must last the pickup instead, and the last
+/// bar of the piece may be either full or shortened to complete the pickup.
 void check_bar_length(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rule `range` (warning): every note must lie within the range of
