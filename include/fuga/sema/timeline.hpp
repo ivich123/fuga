@@ -1,0 +1,49 @@
+/// @file timeline.hpp
+/// @brief The score as a sequence of vertical slices.
+///
+/// The AST is organised voice by voice (horizontally). Rules about how voices
+/// move together need the score organised in time (vertically): at each
+/// moment, which note is sounding in every voice. The timeline provides that.
+///
+///     time:      0     1/4    1/2    3/4
+///     soprano:   E5    D5     C5     B4
+///     bass:      A2    G2     F2     G2
+///                ^ one slice per moment where some note starts
+
+#pragma once
+
+#include <cstddef>
+#include <optional>
+#include <vector>
+
+#include "fuga/syntax/ast.hpp"
+#include "fuga/syntax/token.hpp"
+#include "fuga/theory/pitch.hpp"
+#include "fuga/theory/rational.hpp"
+
+namespace fuga::sema {
+
+/// @brief A note sounding in one voice at the time of a slice.
+struct SoundingNote {
+    theory::Pitch pitch;  ///< The note.
+    SourceLoc loc;        ///< Where it was written.
+};
+
+/// @brief What every voice is doing at one moment.
+struct Slice {
+    /// @brief When this moment happens, in whole notes from the start (0, 1/4, ...).
+    theory::Rational onset;
+    /// @brief One entry per voice, in the order the voices were declared.
+    ///        std::nullopt means a rest, or that the voice has already ended.
+    std::vector<std::optional<SoundingNote>> voices;
+};
+
+/// @brief Builds the timeline of a score.
+///
+/// There is one slice for every moment where at least one voice starts a note
+/// or a rest, sorted by time. A note that is still sounding (held) appears in
+/// every slice until it ends.
+/// @pre The score was parsed without errors.
+std::vector<Slice> build_timeline(const ast::Score& score);
+
+}  // namespace fuga::sema
