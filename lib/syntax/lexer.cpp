@@ -20,6 +20,7 @@ TokenKind keyword_or_identifier(std::string_view word) {
     if (word == "voice") return TokenKind::KwVoice;
     if (word == "major") return TokenKind::KwMajor;
     if (word == "minor") return TokenKind::KwMinor;
+    if (word == "pickup") return TokenKind::KwPickup;
     if (word == "r") return TokenKind::Rest;
     return TokenKind::Identifier;
 }

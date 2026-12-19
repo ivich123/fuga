@@ -24,12 +24,13 @@ struct SourceLoc {
 /// @brief The kind of a token.
 enum class TokenKind : std::uint8_t {
     // Keywords
-    KwKey,    ///< `key`
-    KwTime,   ///< `time`
-    KwTempo,  ///< `tempo`
-    KwVoice,  ///< `voice`
-    KwMajor,  ///< `major`
-    KwMinor,  ///< `minor`
+    KwKey,     ///< `key`
+    KwTime,    ///< `time`
+    KwTempo,   ///< `tempo`
+    KwVoice,   ///< `voice`
+    KwMajor,   ///< `major`
+    KwMinor,   ///< `minor`
+    KwPickup,  ///< `pickup`
 
     // Literals
     Identifier,  ///< Voice name: lowercase letters, digits and `_` (e.g. `soprano`).

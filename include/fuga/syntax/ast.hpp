@@ -64,6 +64,13 @@ struct Tempo {
     SourceLoc loc;           ///< Location of the `tempo` keyword.
 };
 
+///@brief Pickup: `pickup 1/4`.
+struct Pickup {
+    std::uint32_t beats = 1;     ///< Numerator: how many beat units the pickup lasts.
+    std::uint8_t beat_unit = 4;  ///< Denominator: note value of one beat unit.
+    SourceLoc loc;               ///< Location of the `pickup` keyword.
+};
+
 ///@brief Whether an event sounds.
 enum class EventKind : std::uint8_t {
     Note,
@@ -94,10 +101,11 @@ struct Voice {
 
 /// @brief A whole `.fuga` file.
 struct Score {
-    KeySig key;                  ///< Key signature.
-    TimeSig time;                ///< Time signature.
-    std::optional<Tempo> tempo;  ///< Tempo, if the file declares one.
-    std::vector<Voice> voices;   ///< One or more voices.
+    KeySig key;                    ///< Key signature.
+    TimeSig time;                  ///< Time signature.
+    std::optional<Tempo> tempo;    ///< Tempo, if the file declares one.
+    std::vector<Voice> voices;     ///< One or more voices.
+    std::optional<Pickup> pickup;  ///< Pickup, if the file declares one.
 };
 
 /// @brief Prints the tree in a readable indented form (for `--dump-ast`).

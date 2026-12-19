@@ -162,7 +162,19 @@ ast::Score Parser::parse() {
 
 void Parser::parse_header(ast::Score& score) {
     if (!parse_key(score.key)) skip_until({TokenKind::KwTime, TokenKind::KwVoice});
-    if (!parse_time(score.time)) skip_until({TokenKind::KwTempo, TokenKind::KwVoice});
+    if (!parse_time(score.time)) {
+        skip_until({TokenKind::KwPickup, TokenKind::KwTempo, TokenKind::KwVoice});
+    }
+
+    if (check(TokenKind::KwPickup)) {
+        ast::Pickup pickup;
+        if (parse_pickup(pickup)) {
+            score.pickup = pickup;
+        } else {
+            skip_until({TokenKind::KwTempo, TokenKind::KwVoice});
+        }
+    }
+
     if (check(TokenKind::KwTempo)) {
         ast::Tempo tempo;
         if (parse_tempo(tempo)) {
@@ -224,6 +236,38 @@ bool Parser::parse_time(ast::TimeSig& time) {
         return false;
     }
     time.beat_unit = static_cast<std::uint8_t>(*unit);
+    advance();
+    return true;
+}
+
+bool Parser::parse_pickup(ast::Pickup& pickup) {
+    pickup.loc = tok_.loc;
+    if (!expect(TokenKind::KwPickup, "'pickup'")) return false;
+    if (!check(TokenKind::Integer)) {
+        error_here("expected the number of beats, found " + describe_current());
+        return false;
+    }
+
+    const auto beats = parse_unsigned(tok_.text);
+    if (!beats || *beats == 0 || *beats > 64) {
+        error_here("invalid number of beats " + describe_current() + " (expected 1 to 64)");
+        return false;
+    }
+    pickup.beats = *beats;
+    advance();
+    if (!expect(TokenKind::Slash, "'/'")) return false;
+
+    if (!check(TokenKind::Integer)) {
+        error_here("expected the beat unit, found " + describe_current());
+        return false;
+    }
+
+    const auto unit = parse_unsigned(tok_.text);
+    if (!unit || !is_valid_denominator(*unit)) {
+        error_here("invalid beat unit " + describe_current() + " (expected 1, 2, 4, 8, 16 or 32)");
+        return false;
+    }
+    pickup.beat_unit = static_cast<std::uint8_t>(*unit);
     advance();
     return true;
 }
