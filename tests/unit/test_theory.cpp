@@ -6,6 +6,7 @@
 #include "fuga/theory/duration.hpp"
 #include "fuga/theory/pitch.hpp"
 #include "fuga/theory/rational.hpp"
+#include "fuga/theory/interval.hpp"
 
 using fuga::theory::Letter;
 using fuga::theory::Pitch;
@@ -117,4 +118,54 @@ TEST(Pitch, ToString) {
     EXPECT_EQ(to_string(Pitch{Letter::C, 0, 4}), "C4");
     EXPECT_EQ(to_string(Pitch{Letter::B, -1, 3}), "Bb3");
     EXPECT_EQ(to_string(Pitch{Letter::F, 2, 5}), "F##5");
+}
+
+// --- Intervals -------------------------------------------------------------------------------
+
+namespace {
+using fuga::theory::interval_between;
+constexpr Pitch P(Letter l, int alter, int octave) { return Pitch{l, alter, octave}; }
+}  // namespace
+
+TEST(Interval, DiatonicIndex) {
+    EXPECT_EQ(fuga::theory::diatonic_index(P(Letter::C, 0, 0)), 0);
+    EXPECT_EQ(fuga::theory::diatonic_index(P(Letter::C, 0, 4)), 28);
+    EXPECT_EQ(fuga::theory::diatonic_index(P(Letter::B, 0, 3)), 27);
+    EXPECT_EQ(fuga::theory::diatonic_index(P(Letter::B, 1, 3)), 27);  // accidentals don't move it
+}
+
+TEST(Interval, PerfectFifth) {
+    const auto i = interval_between(P(Letter::C, 0, 4), P(Letter::G, 0, 4));
+    EXPECT_EQ(i.steps, 4);
+    EXPECT_EQ(i.semitones, 7);
+    EXPECT_TRUE(i.is_perfect_fifth());
+    EXPECT_FALSE(i.is_perfect_octave());
+}
+
+TEST(Interval, OrderDoesNotMatter) {
+    EXPECT_EQ(interval_between(P(Letter::G, 0, 4), P(Letter::C, 0, 4)),
+              interval_between(P(Letter::C, 0, 4), P(Letter::G, 0, 4)));
+}
+
+TEST(Interval, CompoundFifth) {
+    // C3 to G4 is a twelfth: an octave plus a fifth.
+    const auto i = interval_between(P(Letter::C, 0, 3), P(Letter::G, 0, 4));
+    EXPECT_EQ(i.steps, 11);
+    EXPECT_EQ(i.semitones, 19);
+    EXPECT_TRUE(i.is_perfect_fifth());
+}
+
+TEST(Interval, SpellingMatters) {
+    // C4-Abb4 is 7 semitones like a fifth, but it is a diminished sixth.
+    EXPECT_FALSE(interval_between(P(Letter::C, 0, 4), P(Letter::A, -2, 4)).is_perfect_fifth());
+    // B3-F4 spans a fifth of letters, but it is diminished (6 semitones).
+    EXPECT_FALSE(interval_between(P(Letter::B, 0, 3), P(Letter::F, 0, 4)).is_perfect_fifth());
+}
+
+TEST(Interval, OctavesAndUnisons) {
+    EXPECT_TRUE(interval_between(P(Letter::C, 0, 4), P(Letter::C, 0, 4)).is_perfect_octave());
+    EXPECT_TRUE(interval_between(P(Letter::C, 0, 4), P(Letter::C, 0, 5)).is_perfect_octave());
+    EXPECT_TRUE(interval_between(P(Letter::C, 0, 3), P(Letter::C, 0, 5)).is_perfect_octave());
+    // B#3 and C4 sound the same, but they are a diminished second, not a unison.
+    EXPECT_FALSE(interval_between(P(Letter::B, 1, 3), P(Letter::C, 0, 4)).is_perfect_octave());
 }

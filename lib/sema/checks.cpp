@@ -8,7 +8,7 @@ namespace fuga::sema {
 void run_all_checks(const ast::Score& score, DiagnosticEngine& diags) {
     check_bar_length(score, diags);
     check_range(score, diags);
-    // Next: check_parallels...
+    check_parallels(score, diags);
 }
 
 }  // namespace fuga::sema
