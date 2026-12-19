@@ -80,8 +80,9 @@ that other programs draw the bar lines in the right place.
 The durations in each bar must add up exactly to the time signature: in `time 4/4`
 a bar lasts one whole note, in `time 3/4` three quarters, in `time 6/8` six eighths.
 Every bar of every voice is checked, the last one included. If the header has a
-`pickup` line, the first bar of each voice must last exactly that instead; the last
-bar must still be full. Durations are exact fractions, so there are no rounding errors.
+`pickup` line, the first bar of each voice must last exactly that instead, and the
+last bar of the piece may be either full or shortened to complete the pickup: with
+`pickup 1/4` in `time 3/4`, it may last three quarters or two. Durations are exact fractions, so there are no rounding errors.
 
 The message gives the length in beats of the time signature:
 
