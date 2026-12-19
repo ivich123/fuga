@@ -16,7 +16,8 @@ namespace fuga::sema {
 ///        time signature says.
 ///
 /// In `time 4/4` a bar must add up to one whole note; in `time 3/4` to three
-/// quarters. Applies to every bar, the last one included (no pickup bars in v0).
+/// quarters. Applies to every bar, the last one included. With a valid `pickup`
+/// line, the first bar of each voice must last the pickup instead.
 void check_bar_length(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rule `range` (warning): every note must lie within the range of
@@ -36,6 +37,12 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags);
 /// fifth (or an octave or unison, compound included) in both slices, it is
 /// reported. A held or repeated note is not motion, and a rest breaks the line.
 void check_parallels(const ast::Score& score, DiagnosticEngine& diags);
+
+/// @brief Rule `pickup` (error): a pickup must be shorter than a whole bar.
+///
+/// `pickup 3/4` in `time 3/4` is a full bar, not a pickup. Scores without a
+/// `pickup` line are not checked.
+void check_pickup(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rule `tie` (error): a tie must join two notes of the same pitch.
 ///
