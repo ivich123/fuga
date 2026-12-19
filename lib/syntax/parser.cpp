@@ -5,6 +5,7 @@
 
 #include <charconv>
 #include <cstdint>
+#include <string>
 #include <utility>
 
 namespace fuga {
@@ -17,14 +18,24 @@ bool is_valid_denominator(unsigned n) {
 }
 
 /// @brief Parses a whole string of digits.
-/// @return The number, or std::nullopt if empty, not all digits, or too big.
+/// @return The number, or std::nullopt if empty, not all digits, too big, or
+///         written with leading zeros ("04"; "0" alone is fine).
 std::optional<unsigned> parse_unsigned(std::string_view text) {
+    if (text.size() > 1 && text.front() == '0') return std::nullopt;
     unsigned value = 0;
     const char* first = text.data();
     const char* last = text.data() + text.size();
     const auto [ptr, ec] = std::from_chars(first, last, value);
     if (ec != std::errc{} || ptr != last) return std::nullopt;
     return value;
+}
+
+/// @brief The voice called @p name, or nullptr if there is none yet.
+const ast::Voice* find_voice(const ast::Score& score, std::string_view name) {
+    for (const ast::Voice& v : score.voices) {
+        if (v.name == name) return &v;
+    }
+    return nullptr;
 }
 
 }  // namespace
@@ -133,7 +144,14 @@ ast::Score Parser::parse() {
         }
         ast::Voice voice;
         if (parse_voice(voice)) {
-            score.voices.push_back(std::move(voice));
+            if (const ast::Voice* first = find_voice(score, voice.name)) {
+                diags_.error(voice.loc,
+                             "voice '" + voice.name + "' is already declared at line " +
+                                 std::to_string(first->loc.line),
+                             "duplicate-voice");
+            } else {
+                score.voices.push_back(std::move(voice));
+            }
         } else {
             skip_until({TokenKind::KwVoice});
         }

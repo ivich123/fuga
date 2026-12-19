@@ -1,57 +1,153 @@
-# Fuga: reglas de la v0
+# Fuga: rules (v0.1)
 
-Cada regla tiene un identificador que aparece entre corchetes en el diagnóstico,
-igual que los avisos de clang:
+Every diagnostic carries an id in brackets, like clang warnings:
 
 ```
-quintas.fuga:6:15: warning: parallel fifths between soprano and bass [parallel-fifths]
+quintas.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
 ```
 
-Formato: `<fichero>:<línea>:<columna>: <error|warning>: <mensaje> [<id-regla>]`
+Format: `<file>:<line>:<column>: <error|warning>: <message> [<rule-id>]`
+
+Diagnostics are printed to stderr. **Errors** stop the MIDI output and make `fugac`
+exit with code 1; **warnings** don't.
+
+| Rule id            | Severity | Implemented in                                                         |
+|--------------------|----------|------------------------------------------------------------------------|
+| `syntax`           | error    | [`lib/syntax/`](../lib/syntax/) (lexer and parser)                     |
+| `duplicate-voice`  | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
+| `range`            | warning  | [`lib/sema/checks/range.cpp`](../lib/sema/checks/range.cpp)            |
+| `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
+| `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
+
+The semantic checks (`bar-length`, `range`, parallels) only run when the parser
+reported no errors, because they assume a complete syntax tree.
 
 ---
+
+## `syntax` (error)
+
+The file does not follow the [grammar](grammar.ebnf). Some examples:
+
+- unexpected characters or malformed notes (`C44`, `Bb#3`, `Q`);
+- an invalid duration (`:3`; valid values are 1, 2, 4, 8, 16 and 32, optionally dotted,
+  written without leading zeros: `:04` is an error);
+- an invalid time signature (beats must be 1 to 64, the beat unit 1, 2, 4, 8, 16 or 32);
+- a key note with an octave (`key C4 major`) or a mode other than `major`/`minor`;
+- an empty bar, a voice without notes, a missing `}`, or a file without voices.
+
+The parser recovers from errors, so a single run reports every syntax error instead
+of stopping at the first one. For example, after an invalid duration it keeps the
+previous duration and goes on parsing.
+
+```
+duracion_invalida.fuga:8:24: error: invalid duration ':3' (expected 1, 2, 4, 8, 16 or 32) [syntax]
+```
+
+## `duplicate-voice` (error)
+
+Two voices have the same name. Voice names identify the voices in diagnostics and
+in the MIDI tracks, so they must be unique. The first voice is kept and the second
+one is discarded.
+
+```
+voz_duplicada.fuga:9:1: error: voice 'soprano' is already declared at line 7 [duplicate-voice]
+```
 
 ## `bar-length` (error)
 
-La suma de duraciones de cada compás debe coincidir con la indicación de compás.
-En `time 4/4`, un compás debe sumar exactamente 4 negras. Se comprueban todos los
-compases, incluido el último (en la v0 no hay anacrusa).
+The durations in each bar must add up exactly to the time signature: in `time 4/4`
+a bar lasts one whole note, in `time 3/4` three quarters, in `time 6/8` six eighths.
+Every bar of every voice is checked, the last one included (there are no pickup
+bars in v0.1). Durations are exact fractions, so there are no rounding errors.
+
+The message gives the length in beats of the time signature:
+
+```
+compas_mal.fuga:7:17: error: bar 1 of voice 'soprano' has 5 beats, but time 4/4 needs 4 [bar-length]
+```
+
+Voices of different total length are not reported: a voice that ends early is
+treated as silent from then on.
 
 ## `range` (warning)
 
-Cada nota debe estar dentro del rango de su voz. Rangos de la v0 (coral SATB):
+Every note must lie within the range of its voice. v0.1 knows the ranges of an SATB
+choir:
 
-| Voz       | Rango    |
-|-----------|----------|
-| `soprano` | C4 – A5  |
-| `alto`    | F3 – D5  |
-| `tenor`   | C3 – A4  |
-| `bass`    | E2 – D4  |
+| Voice     | Range   |
+|-----------|---------|
+| `soprano` | C4 – A5 |
+| `alto`    | F3 – D5 |
+| `tenor`   | C3 – A4 |
+| `bass`    | E2 – D4 |
 
-Las voces con otros nombres no tienen rango y no se comprueban.
+Voices with any other name have no range and are not checked. Notes are compared by
+how they sound, so B#3 counts as C4 and is within the soprano range.
+
+```
+rango.fuga:7:19: warning: note C2 is below the range of voice 'bass' (E2 to D4) [range]
+```
 
 ## `parallel-fifths` (warning)
 
-Dos voces forman una quinta justa (7 semitonos, también compuesta: 19, 31…)
-en un instante, **ambas se mueven**, y en el siguiente instante vuelven a formar
-una quinta justa. Si una de las dos voces se queda quieta, no cuenta.
+Two voices form a perfect fifth, **both move**, and they form a perfect fifth again.
 
-Ejemplo: bajo A2→G2, soprano E5→D5.
+Example: bass A2 → G2 while the soprano goes E5 → D5.
+
+Details:
+
+- **Every pair of voices** is checked, not only adjacent ones.
+- **Both voices must move.** If one of them holds or repeats its note, it does not count.
+- **A rest breaks the line:** if either voice is silent in one of the two moments,
+  nothing is reported.
+- **Compound intervals count:** a twelfth (octave + fifth) is treated as a fifth.
+- **Intervals are spelled.** A perfect fifth must span five letter names *and* seven
+  semitones (modulo the octave). C–G is a perfect fifth; C–Abb also spans seven
+  semitones but is a diminished sixth, so it is not reported.
+- The warning points at the note where the second fifth starts, in the first of the
+  two voices, and shows both pairs of notes.
+
+```
+quintas.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
+```
 
 ## `parallel-octaves` (warning)
 
-Igual que la anterior, pero con octavas y unísonos (0, 12, 24… semitonos).
+The same as `parallel-fifths`, but with perfect octaves and unisons (and compound
+octaves: a fifteenth, ...). The interval must span a multiple of seven letter names
+and of twelve semitones, so C4–B#4 is not an octave.
+
+Because the rule only asks that both voices move, octaves reached by contrary motion
+(C4–C5 → D5–D4) are reported too.
+
+```
+octavas.fuga:4:22: warning: parallel octaves between 'soprano' and 'bass' (C5-C3 -> D5-D3) [parallel-octaves]
+```
 
 ---
 
-## Notas de implementación
+## How the voice checks work
 
-- Las comprobaciones de voces se hacen sobre **cortes verticales**: la lista de
-  instantes en que empieza alguna nota, con la nota que suena en cada voz.
-- La v0 compara semitonos. Más adelante conviene usar intervalos con nombre
-  (para distinguir, por ejemplo, una quinta justa de una sexta disminuida).
+The parallel checks look at the score as a **timeline of vertical slices**
+([`timeline.hpp`](../include/fuga/sema/timeline.hpp)): one slice for every moment
+where some voice starts a note or a rest, with the note sounding in each voice at
+that moment. A note that is still sounding appears in every slice until it ends.
+Consecutive slices are compared pair by pair:
 
-## Ideas para después
+```
+time:      0     1/4    1/2    3/4
+soprano:   E5    D5     C5     B4
+bass:      A2    G2     F2     G2
+           ^ one slice per moment where some note starts
+```
 
-`hidden-octaves`, `voice-crossing`, `spacing` (más de una octava entre voces
-superiores), `leading-tone` (la sensible debe resolver), `large-leap`.
+Intervals come from the theory library
+([`interval.hpp`](../include/fuga/theory/interval.hpp)), which measures both letter
+steps and semitones, always from the lower note to the higher one.
+
+## Ideas for later
+
+`hidden-octaves`, `hidden-fifths`, `voice-crossing`, `voice-overlap`, `spacing`
+(more than an octave between upper voices), `leading-tone` (the leading tone must
+resolve), `large-leap`, configurable ranges and rule profiles to turn rules on and off.

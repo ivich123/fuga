@@ -1,9 +1,11 @@
 # Fuga
 
-Fuga is a small language for writing music as text, with a compiler that
-understands harmony. It reports voice-leading problems (parallel fifths,
-notes out of range, bars that don't add up) the way a C++ compiler reports
-type errors, and compiles your score to MIDI.
+**Write music as text. Fuga's compiler checks your voice leading and compiles it to MIDI.**
+
+Fuga is a small music notation language with a compiler that understands harmony.
+It reports voice-leading problems (parallel fifths and octaves, notes out of range,
+bars that don't add up) the way a C++ compiler reports type errors, with file, line
+and column, and compiles your score to a MIDI file you can play anywhere.
 
 ```
 key C major
@@ -13,57 +15,153 @@ voice soprano { E5:4 D5 C5 B4 | C5:1 }
 voice bass    { A2:4 G2 F2 G2 | C3:1 }
 ```
 
+```console
+$ fugac quintas.fuga -o quintas.mid
+quintas.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
+quintas.fuga:10:25: warning: parallel fifths between 'soprano' and 'bass' (D5-G2 -> C5-F2) [parallel-fifths]
 ```
-quintas.fuga:10:22: warning: parallel fifths between soprano and bass [parallel-fifths]
+
+> **Status:** v0.1. The core pipeline works end to end (lexer, parser, semantic checks,
+> MIDI output), but the language is still small. See the [roadmap](#roadmap).
+
+## Why
+
+Classical harmony has rules: voices should not move in parallel fifths or octaves,
+each voice has a comfortable range, every bar must add up to the time signature.
+Students learn them by writing exercises that a teacher corrects by hand. Fuga turns
+those rules into compiler diagnostics.
+
+It works on real music too. While arranging Pachelbel's Canon for this repository,
+the first draft compiled with three warnings:
+
+```console
+canon.fuga:12:34: warning: parallel fifths between 'soprano' and 'alto' (E5-A4 -> D5-G4) [parallel-fifths]
+canon.fuga:21:34: warning: parallel fifths between 'alto' and 'tenor' (E4-A3 -> D4-G3) [parallel-fifths]
+canon.fuga:29:3: warning: parallel fifths between 'tenor' and 'bass' (E3-A2 -> A3-D3) [parallel-fifths]
 ```
 
-> Status: design stage. The grammar and the first tests exist; the compiler does not yet.
+The first two were the same mistake, copied from voice to voice by the canon itself.
+The fixed arrangement, which compiles cleanly, is
+[`examples/canon.fuga`](examples/canon.fuga).
 
-## Syntax at a glance
+## Quick start
 
-| What            | How                                   |
-|-----------------|---------------------------------------|
-| Notes           | `C4` (middle C), `F#3`, `Bb2`         |
-| Durations       | `:1` whole, `:2` half, `:4` quarter, `:8` eighth, `:4.` dotted quarter |
-| Sticky duration | `C4:8 D4 E4` = three eighth notes     |
-| Rests           | `r:4`                                 |
-| Bars            | `|`                                   |
-| Voices          | `voice soprano { ... }` (soprano, alto, tenor, bass have ranges) |
-| Comments        | `// ...`                              |
-
-Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf). Rules: [`docs/rules.md`](docs/rules.md).
-
-## Build
+Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
+for the golden tests. GoogleTest is downloaded automatically the first time you
+configure.
 
 ```sh
-cmake -S . -B build
+cmake -S . -B build          # add -G Ninja if you have Ninja installed
 cmake --build build
+
+./build/tools/fugac/fugac examples/canon.fuga -o canon.mid --tempo 80
+open canon.mid               # macOS; on Linux, any MIDI player or DAW
+```
+
+Run the tests:
+
+```sh
 ctest --test-dir build --output-on-failure
 ```
 
-## Layout
+To skip the unit tests (and the GoogleTest download), configure with
+`-DFUGA_BUILD_UNITTESTS=OFF`.
+
+## The language at a glance
+
+| What            | How                                                     |
+|-----------------|---------------------------------------------------------|
+| Header          | `key D major`, `key Bb minor`, `time 3/4`, `time 6/8`   |
+| Notes           | `C4` (middle C), `F#3`, `Bb2`, `E##5`, `Dbb4`           |
+| Durations       | `:1` whole, `:2` half, `:4` quarter, `:8`, `:16`, `:32` |
+| Dotted values   | `:4.` (dotted quarter)                                  |
+| Sticky duration | `C4:8 D4 E4` is three eighth notes                      |
+| Default         | the first event of a voice is a quarter note            |
+| Rests           | `r:4`                                                   |
+| Bar lines       | `\|` (a trailing one before `}` is allowed)             |
+| Voices          | `voice soprano { ... }`, one or more                    |
+| Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
+
+Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
+
+## Rules
+
+| Rule id            | Severity | Checks that…                                                      |
+|--------------------|----------|-------------------------------------------------------------------|
+| `bar-length`       | error    | every bar lasts exactly what the time signature says              |
+| `range`            | warning  | notes stay within the range of `soprano`, `alto`, `tenor`, `bass` |
+| `parallel-fifths`  | warning  | two voices don't move from a perfect fifth to another             |
+| `parallel-octaves` | warning  | two voices don't move from an octave (or unison) to another       |
+
+Syntax errors are reported too, with the id `[syntax]`, and so are two voices with
+the same name (`[duplicate-voice]`).
+
+- **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass E2–D4.
+  Voices with other names are not range-checked. Notes are compared by sound, so
+  B#3 counts as C4.
+- **Parallels** count only when *both* voices move; a held or repeated note is not
+  motion, and a rest breaks the line. Compound intervals count (a twelfth is a fifth).
+- **Intervals are spelled**, not just counted in semitones: C–G is a perfect fifth,
+  C–Abb is a diminished sixth, even though both span 7 semitones.
+
+Errors stop the MIDI output; warnings don't. Details: [`docs/rules.md`](docs/rules.md).
+
+## Command line
 
 ```
-docs/          grammar and rule documentation
-include/fuga/  public headers  (theory, syntax, sema, backend)
-lib/           implementation  (same folders)
+fugac <file.fuga> [-o <out.mid>] [--tempo <bpm>]   check and compile to MIDI
+fugac --check <file.fuga>                           diagnostics only
+fugac --dump-tokens <file.fuga>                     print the tokens
+fugac --dump-ast <file.fuga>                        print the syntax tree
+```
+
+Without `-o`, `fugac` only checks. The tempo defaults to 90 BPM (1–400 allowed).
+Exit codes: `0` no errors, `1` errors reported, `2` bad usage or I/O error.
+
+The MIDI output is a format 1 file: a conductor track (tempo, time and key
+signature) plus one track per voice, each on its own channel, with the General MIDI
+"Choir Aahs" sound. Any player or DAW can change the instruments.
+
+## How it works
+
+```
+.fuga text → lexer → parser → AST → semantic checks → MIDI backend → .mid
+                                         │
+                             timeline of vertical slices
+                             (which note sounds in every voice, at every moment)
+```
+
+- **Hand-written recursive-descent parser** with error recovery: one run reports
+  every syntax error, not just the first.
+- **Exact rational arithmetic** for musical time: durations are fractions of a whole
+  note, never floating point, so bar lengths add up exactly.
+- **Spelled pitches and intervals** in a small music theory library (`fuga_theory`)
+  that does not depend on the rest of the compiler.
+- **Clang-style diagnostics** with a rule id per check, one check per file, like LLVM passes.
+- **Tests:** GoogleTest unit tests plus golden tests (`.fuga` files that declare, in
+  `// EXPECT:` comments, the diagnostics they must produce).
+
+The layout follows LLVM conventions:
+
+```
+docs/          grammar and rules
+include/fuga/  public headers: theory, syntax, sema, backend
+lib/           implementation, one library per folder
 tools/fugac/   compiler driver
+tests/unit/    GoogleTest unit tests
 tests/golden/  .fuga files with the diagnostics they must produce
-tests/unit/    unit tests
 examples/      real pieces
 ```
 
 ## Roadmap
 
-- [ ] v0: lexer, parser, AST
-- [ ] v0: music theory library (pitches, intervals, durations)
-- [ ] v0: timeline (vertical slices) and checks: `bar-length`, `range`, `parallel-fifths`, `parallel-octaves`
-- [ ] v0: MIDI output
-- [ ] Bach chorales as a test corpus
-- [ ] Chord symbols, more rules, rule profiles (classical, jazz, free)
-- [ ] LilyPond output
-- [ ] AI-assisted suggestions
+- **v0.2 — Writing real music:** repeats and reusable sections, ties, tuplets,
+  pickup bars, multi-bar rests.
+- **v0.3 — Expression and texture:** dynamics, chords, percussion, style profiles
+  (classical, jazz, free) to turn rules on and off.
+- **Later:** MusicXML export, LilyPond (sheet music), a language server for editor
+  integration, a web playground (WebAssembly).
 
 ## License
 
-Apache 2.0
+[Apache 2.0](LICENSE)
