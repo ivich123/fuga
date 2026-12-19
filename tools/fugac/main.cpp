@@ -2,14 +2,16 @@
 /// @brief `fugac`, the Fuga compiler driver.
 ///
 /// Usage:
+/// - `fugac file.fuga -o file.mid [--tempo 90]`: check and compile to MIDI.
+/// - `fugac --check file.fuga`: report diagnostics only.
 /// - `fugac --dump-tokens file.fuga`: print the tokens (debugging aid).
 /// - `fugac --dump-ast file.fuga`: print the syntax tree (debugging aid).
-/// - `fugac --check file.fuga`: report diagnostics only.
-/// - `fugac file.fuga -o file.mid`: diagnostics + MIDI (MIDI not implemented yet).
 ///
-/// Exit codes: 0 = no errors, 1 = errors reported, 2 = bad usage or
-/// unreadable file, 3 = feature not implemented yet.
+/// Exit codes: 0 = no errors, 1 = errors reported, 2 = bad usage or I/O error.
+/// Warnings do not stop the MIDI output; errors do.
 
+#include <charconv>
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <optional>
@@ -17,6 +19,7 @@
 #include <string>
 #include <string_view>
 
+#include "fuga/backend/midi.hpp"
 #include "fuga/sema/checks.hpp"
 #include "fuga/syntax/ast.hpp"
 #include "fuga/syntax/diagnostics.hpp"
@@ -25,14 +28,63 @@
 
 namespace {
 
+/// @brief Command line options.
+struct Options {
+    std::string input;                 ///< The .fuga file.
+    std::string output;                ///< MIDI file to write (empty: none).
+    std::uint32_t tempo_bpm = 90;      ///< Tempo for the MIDI output.
+    bool check_only = false;           ///< --check
+    bool dump_tokens = false;          ///< --dump-tokens
+    bool dump_ast = false;             ///< --dump-ast
+};
+
 /// @brief Prints the command line help to stderr.
 void usage() {
-    std::fputs("usage: fugac [--check | --dump-tokens | --dump-ast] <file.fuga> [-o <out.mid>]\n",
-               stderr);
+    std::fputs(
+        "usage: fugac <file.fuga> [-o <out.mid>] [--tempo <bpm>]\n"
+        "       fugac --check <file.fuga>\n"
+        "       fugac --dump-tokens | --dump-ast <file.fuga>\n",
+        stderr);
+}
+
+/// @brief Parses the command line.
+/// @return The options, or std::nullopt after printing an error.
+std::optional<Options> parse_args(int argc, char** argv) {
+    Options opt;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--check") {
+            opt.check_only = true;
+        } else if (arg == "--dump-tokens") {
+            opt.dump_tokens = true;
+        } else if (arg == "--dump-ast") {
+            opt.dump_ast = true;
+        } else if (arg == "-o" && i + 1 < argc) {
+            opt.output = argv[++i];
+        } else if (arg == "--tempo" && i + 1 < argc) {
+            const std::string_view value = argv[++i];
+            const auto [ptr, ec] =
+                std::from_chars(value.data(), value.data() + value.size(), opt.tempo_bpm);
+            if (ec != std::errc{} || ptr != value.data() + value.size() || opt.tempo_bpm == 0 ||
+                opt.tempo_bpm > 400) {
+                std::fprintf(stderr, "fugac: invalid tempo '%s' (expected 1 to 400)\n", argv[i]);
+                return std::nullopt;
+            }
+        } else if (!arg.empty() && arg.front() == '-') {
+            std::fprintf(stderr, "fugac: unknown option '%s'\n", argv[i]);
+            return std::nullopt;
+        } else {
+            opt.input = arg;
+        }
+    }
+    if (opt.input.empty()) {
+        usage();
+        return std::nullopt;
+    }
+    return opt;
 }
 
 /// @brief Reads a whole file into memory.
-/// @param path Path to the file.
 /// @return The file contents, or std::nullopt if it cannot be opened.
 std::optional<std::string> read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
@@ -43,10 +95,6 @@ std::optional<std::string> read_file(const std::string& path) {
 }
 
 /// @brief Prints every token of @p source, one per line.
-///
-/// Errors are printed in clang style (`file:line:col: error: ...`).
-/// @param path   File name, used in error messages.
-/// @param source File contents.
 /// @return 0 if there were no lexical errors, 1 otherwise.
 int dump_tokens(const std::string& path, std::string_view source) {
     int status = 0;
@@ -67,71 +115,46 @@ int dump_tokens(const std::string& path, std::string_view source) {
     return status;
 }
 
-/// @brief Parses @p source and prints all diagnostics to stderr.
-/// @param path     File name, used in messages.
-/// @param source   File contents.
-/// @param dump_ast If true, also print the syntax tree to stdout.
-/// @return 0 if there were no errors, 1 otherwise.
-int compile(const std::string& path, std::string_view source, bool dump_ast) {
+/// @brief Parses, checks and (if requested) compiles to MIDI.
+/// @return The process exit code.
+int compile(const Options& opt, std::string_view source) {
     fuga::DiagnosticEngine diags;
     fuga::Parser parser(source, diags);
     const fuga::ast::Score score = parser.parse();
 
-    if (dump_ast) fuga::ast::dump(stdout, score);
+    if (opt.dump_ast) fuga::ast::dump(stdout, score);
+
     // The checks assume a complete tree, so they only run on valid syntax.
     if (!diags.has_errors()) fuga::sema::run_all_checks(score, diags);
+
     for (const fuga::Diagnostic& d : diags.all()) {
-        fuga::print_diagnostic(stderr, path, d);
+        fuga::print_diagnostic(stderr, opt.input, d);
     }
-    return diags.has_errors() ? 1 : 0;
+    if (diags.has_errors()) return 1;
+
+    if (!opt.output.empty() && !opt.check_only && !opt.dump_ast) {
+        fuga::backend::MidiOptions midi;
+        midi.tempo_bpm = opt.tempo_bpm;
+        if (!fuga::backend::write_file(opt.output, fuga::backend::to_midi(score, midi))) {
+            std::fprintf(stderr, "fugac: cannot write '%s'\n", opt.output.c_str());
+            return 2;
+        }
+    }
+    return 0;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    bool check_only = false;
-    bool tokens_only = false;
-    bool ast_only = false;
-    std::string input;
-    std::string output;
+    const auto opt = parse_args(argc, argv);
+    if (!opt) return 2;
 
-    for (int i = 1; i < argc; ++i) {
-        const std::string_view arg = argv[i];
-        if (arg == "--check") {
-            check_only = true;
-        } else if (arg == "--dump-tokens") {
-            tokens_only = true;
-        } else if (arg == "--dump-ast") {
-            ast_only = true;
-        } else if (arg == "-o" && i + 1 < argc) {
-            output = argv[++i];
-        } else if (arg == "-h" || arg == "--help") {
-            usage();
-            return 0;
-        } else if (!arg.empty() && arg.front() == '-') {
-            std::fprintf(stderr, "fugac: unknown option '%s'\n", argv[i]);
-            return 2;
-        } else {
-            input = arg;
-        }
-    }
-
-    if (input.empty()) {
-        usage();
-        return 2;
-    }
-
-    const auto source = read_file(input);
+    const auto source = read_file(opt->input);
     if (!source) {
-        std::fprintf(stderr, "fugac: cannot open '%s'\n", input.c_str());
+        std::fprintf(stderr, "fugac: cannot open '%s'\n", opt->input.c_str());
         return 2;
     }
 
-    if (tokens_only) return dump_tokens(input, *source);
-
-    const int status = compile(input, *source, ast_only);
-    if (status != 0 || check_only || ast_only || output.empty()) return status;
-
-    std::fprintf(stderr, "fugac: MIDI output not implemented yet\n");
-    return 3;
+    if (opt->dump_tokens) return dump_tokens(opt->input, *source);
+    return compile(*opt, *source);
 }
