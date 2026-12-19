@@ -49,6 +49,10 @@ The fixed arrangement, which compiles cleanly, is
 🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
 with FluidSynth and the GeneralUser GS soundfont.
 
+There is also a chorale by Bach, *Christus, der ist mein Leben* (BWV 281), with a pickup
+and ties: [`examples/bach_bwv281.fuga`](examples/bach_bwv281.fuga)
+([listen](examples/bach_bwv281.mp3)). It compiles without a single warning.
+
 ## Quick start
 
 Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
