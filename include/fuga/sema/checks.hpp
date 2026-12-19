@@ -1,0 +1,34 @@
+/// @file checks.hpp
+/// @brief Semantic checks: the musical rules applied to a parsed score.
+///
+/// Each check reads the AST and reports problems to the DiagnosticEngine,
+/// using its own rule id (see docs/rules.md). Checks never modify the AST.
+/// One check per file in lib/sema/checks/, like LLVM passes.
+
+#pragma once
+
+#include "fuga/syntax/ast.hpp"
+#include "fuga/syntax/diagnostics.hpp"
+
+namespace fuga::sema {
+
+/// @brief Rule `bar-length` (error): every bar must last exactly what the
+///        time signature says.
+///
+/// In `time 4/4` a bar must add up to one whole note; in `time 3/4` to three
+/// quarters. Applies to every bar, the last one included (no pickup bars in v0).
+void check_bar_length(const ast::Score& score, DiagnosticEngine& diags);
+
+/// @brief Rule `range` (warning): every note must lie within the range of
+/// its voice
+///
+/// Ranges are known for `soprano`, `alto`, `tenor`, and `bass`(see
+/// docs/rules.md). Voices with other names are not checked. Notes are compared
+/// by how they sound, so B#3 counts as C4
+void check_range(const ast::Score &score, DiagnosticEngine &diags);
+
+/// @brief Runs every check, in a fixed order.
+/// @pre The score was parsed without errors (the checks assume a complete tree).
+void run_all_checks(const ast::Score& score, DiagnosticEngine& diags);
+
+}  // namespace fuga::sema

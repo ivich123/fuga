@@ -1,0 +1,9 @@
+add_library(fuga_sema
+  convert.cpp
+  checks.cpp
+  checks/bar_length.cpp
+  checks/range.cpp
+)
+target_include_directories(fuga_sema PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(fuga_sema PUBLIC fuga_syntax fuga_theory)
+target_compile_options(fuga_sema PRIVATE ${FUGA_WARNINGS})
