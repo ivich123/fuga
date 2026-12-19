@@ -124,19 +124,20 @@ choir:
 | `soprano` | C4 – A5 |
 | `alto`    | F3 – D5 |
 | `tenor`   | C3 – A4 |
-| `bass`    | E2 – D4 |
+| `bass`    | D2 – D4 |
 
 Voices with any other name have no range and are not checked. Notes are compared by
 how they sound, so B#3 counts as C4 and is within the soprano range. A tied note is
 reported once, not once per written note.
 
 ```
-out_of_range.fuga:7:19: warning: note C2 is below the range of voice 'bass' (E2 to D4) [range]
+out_of_range.fuga:7:19: warning: note C2 is below the range of voice 'bass' (D2 to D4) [range]
 ```
 
 ## `parallel-fifths` (warning)
 
-Two voices form a perfect fifth, **both move**, and they form a perfect fifth again.
+Two voices form a perfect fifth, **both move in the same direction**, and they form a
+perfect fifth again.
 
 Example: bass A2 → G2 while the soprano goes E5 → D5.
 
@@ -145,6 +146,8 @@ Details:
 - **Every pair of voices** is checked, not only adjacent ones.
 - **Both voices must move.** If one of them holds, repeats or ties its note, it does
   not count.
+- **The direction must be the same**, up or down, even if the leaps are different. A
+  fifth reached by contrary motion (one voice rises, the other falls) does not count.
 - **A rest breaks the line:** if either voice is silent in one of the two moments,
   nothing is reported.
 - **Compound intervals count:** a twelfth (octave + fifth) is treated as a fifth.
@@ -164,8 +167,7 @@ The same as `parallel-fifths`, but with perfect octaves and unisons (and compoun
 octaves: a fifteenth, ...). The interval must span a multiple of seven letter names
 and of twelve semitones, so C4–B#4 is not an octave.
 
-Because the rule only asks that both voices move, octaves reached by contrary motion
-(C4–C5 → D5–D4) are reported too.
+As with fifths, octaves reached by contrary motion (C4–C5 → D5–D4) are not reported.
 
 ```
 parallel_octaves.fuga:4:22: warning: parallel octaves between 'soprano' and 'bass' (C5-C3 -> D5-D3) [parallel-octaves]
