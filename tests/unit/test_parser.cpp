@@ -87,7 +87,7 @@ TEST(DecodeDuration, Dotted) {
 }
 
 TEST(DecodeDuration, RejectsInvalidValues) {
-    for (std::string_view text : {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999"}) {
+    for (std::string_view text : {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999", ":04", ":008."}) {
         EXPECT_FALSE(fuga::decode_duration(text)) << text;
     }
 }
@@ -188,4 +188,20 @@ TEST(Parser, ReportsSeveralErrorsInOneRun) {
 TEST(Parser, NoVoicesIsAnError) {
     Parsed p{std::string(kHeader)};  // braces: avoids the "most vexing parse"
     EXPECT_TRUE(p.diags.has_errors());
+}
+TEST(Parser, LeadingZerosAreAnError) {
+    Parsed p("key C major\ntime 04/4\nvoice s { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+    Parsed q("key C major\ntime 4/04\nvoice s { C4 }");
+    EXPECT_TRUE(q.diags.has_errors());
+}
+
+TEST(Parser, DuplicateVoiceIsAnError) {
+    Parsed p(std::string(kHeader) + "voice s { C4 }\nvoice t { D4 }\nvoice s { E4 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].rule, "duplicate-voice");
+    EXPECT_EQ(p.diags.all()[0].loc.line, 5u);
+    EXPECT_EQ(p.diags.all()[0].message, "voice 's' is already declared at line 3");
+    ASSERT_EQ(p.score.voices.size(), 2u);  // the first one is kept
+    EXPECT_EQ(p.score.voices[0].bars.at(0).events.at(0).pitch.pc.letter, 'C');
 }

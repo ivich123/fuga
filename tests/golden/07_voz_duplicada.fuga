@@ -1,0 +1,9 @@
+// Dos voces con el mismo nombre. La segunda es un error y se descarta.
+// EXPECT: error duplicate-voice line 9
+
+key C major
+time 4/4
+
+voice soprano { C5:1 }
+voice bass    { C3:1 }
+voice soprano { E5:1 }
