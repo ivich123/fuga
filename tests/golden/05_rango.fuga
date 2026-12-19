@@ -1,0 +1,7 @@
+// El bajo baja hasta C2, por debajo de su rango (E2 - D4).
+// EXPECT: warning range line 7
+
+key C major
+time 4/4
+
+voice bass { C3:2 C2:2 | C3:1 }

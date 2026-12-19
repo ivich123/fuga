@@ -1,0 +1,33 @@
+(* Fuga v0 grammar (ISO EBNF)
+   Comments start with "//" and run to the end of the line.
+   ("#" is not used for comments because it is the sharp sign: C#4.) *)
+
+program      = header , voice , { voice } ;
+
+header       = key_decl , time_decl ;
+key_decl     = "key" , pitch_class , mode ;
+mode         = "major" | "minor" ;
+time_decl    = "time" , integer , "/" , denominator ;
+
+voice        = "voice" , identifier , "{" , bar , { "|" , bar } , [ "|" ] , "}" ;
+bar          = event , { event } ;
+
+event        = ( note | rest ) , [ duration ] ;
+note         = pitch_class , octave ;
+rest         = "r" ;
+
+(* The duration is "sticky": if omitted, the previous one in the same
+   voice is used. The first event of a voice defaults to a quarter note. *)
+duration     = ":" , denominator , [ "." ] ;
+denominator  = "1" | "2" | "4" | "8" | "16" | "32" ;
+
+pitch_class  = letter , [ accidental ] ;
+letter       = "A" | "B" | "C" | "D" | "E" | "F" | "G" ;
+accidental   = "##" | "#" | "bb" | "b" ;
+octave       = digit ;                      (* scientific pitch: C4 = middle C *)
+
+identifier   = lower , { lower | digit | "_" } ;
+integer      = digit , { digit } ;
+lower        = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m"
+             | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;
+digit        = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;

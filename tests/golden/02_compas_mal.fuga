@@ -1,0 +1,7 @@
+// El primer compás suma 5 negras en 4/4.
+// EXPECT: error bar-length line 7
+
+key C major
+time 4/4
+
+voice soprano { C5:4 D5 E5 F5 G5 | C5:1 }
