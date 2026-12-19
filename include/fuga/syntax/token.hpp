@@ -26,6 +26,7 @@ enum class TokenKind : std::uint8_t {
     // Keywords
     KwKey,    ///< `key`
     KwTime,   ///< `time`
+    KwTempo,  ///< `tempo`
     KwVoice,  ///< `voice`
     KwMajor,  ///< `major`
     KwMinor,  ///< `minor`
@@ -36,7 +37,7 @@ enum class TokenKind : std::uint8_t {
     Note,        ///< Note with octave (e.g. `C4`, `F#3`, `Bb2`). C4 is middle C.
     Rest,        ///< `r`
     Duration,    ///< Colon, denominator and optional dot (e.g. `:4`, `:8`, `:4.`).
-    Integer,     ///< Unsigned integer, used in `time 4/4`.
+    Integer,     ///< Unsigned integer, used in `time 4/4` and `tempo 80`.
 
     // Punctuation
     Slash,   ///< `/`

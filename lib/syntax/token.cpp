@@ -9,6 +9,8 @@ std::string_view to_string(TokenKind kind) {
             return "KwKey";
         case TokenKind::KwTime:
             return "KwTime";
+        case TokenKind::KwTempo:
+            return "KwTempo";
         case TokenKind::KwVoice:
             return "KwVoice";
         case TokenKind::KwMajor:

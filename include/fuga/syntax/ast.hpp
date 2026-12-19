@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -57,6 +58,12 @@ struct TimeSig {
     SourceLoc loc;               ///< Location of the `time`keyword
 };
 
+///@brief Tempo: `tempo 80`.
+struct Tempo {
+    std::uint32_t bpm = 90;  ///< Quarter notes per minute, 1 to 400.
+    SourceLoc loc;           ///< Location of the `tempo` keyword.
+};
+
 ///@brief Whether an event sounds.
 enum class EventKind : std::uint8_t {
     Note,
@@ -86,9 +93,10 @@ struct Voice {
 
 /// @brief A whole `.fuga` file.
 struct Score {
-    KeySig key;                 ///< Key signature.
-    TimeSig time;               ///< Time signature.
-    std::vector<Voice> voices;  ///< One or more voices.
+    KeySig key;                  ///< Key signature.
+    TimeSig time;                ///< Time signature.
+    std::optional<Tempo> tempo;  ///< Tempo, if the file declares one.
+    std::vector<Voice> voices;   ///< One or more voices.
 };
 
 /// @brief Prints the tree in a readable indented form (for `--dump-ast`).
