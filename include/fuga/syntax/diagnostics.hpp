@@ -2,8 +2,8 @@
 ///@brief Errors and warnings reported by the compiler
 ///
 /// Every phase (lexer, parser, checks) reports problems through a
-/// DiagnosticsEngine instead of printing ot throwing. The driver decides how
-/// to show them. They are printed in clang style :
+/// DiagnosticEngine instead of printing or throwing. The driver decides how
+/// to show them. They are printed in clang style:
 ///
 /// file.fuga:10:22: error: invalid duration ':3' [syntax]
 
@@ -64,7 +64,7 @@ class DiagnosticEngine {
 ///@brief Prints a diagnostic in clang style
 ///@param out Stream to print to (usually stderr)
 ///@param file File name shown at the start of the line
-///@param daig The diagnostic
+///@param diag The diagnostic
 void print_diagnostic(std::FILE *out, std::string_view file, const Diagnostic &diag);
 
 } //namespace fuga

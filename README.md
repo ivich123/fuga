@@ -1,5 +1,7 @@
 # Fuga
 
+[![CI](https://github.com/ivich123/fuga/actions/workflows/ci.yml/badge.svg)](https://github.com/ivich123/fuga/actions/workflows/ci.yml)
+
 **Write music as text. Fuga's compiler checks your voice leading and compiles it to MIDI.**
 
 Fuga is a small music notation language with a compiler that understands harmony.
@@ -16,9 +18,9 @@ voice bass    { A2:4 G2 F2 G2 | C3:1 }
 ```
 
 ```console
-$ fugac quintas.fuga -o quintas.mid
-quintas.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
-quintas.fuga:10:25: warning: parallel fifths between 'soprano' and 'bass' (D5-G2 -> C5-F2) [parallel-fifths]
+$ fugac parallel_fifths.fuga -o parallel_fifths.mid
+parallel_fifths.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
+parallel_fifths.fuga:10:25: warning: parallel fifths between 'soprano' and 'bass' (D5-G2 -> C5-F2) [parallel-fifths]
 ```
 
 > **Status:** v0.1. The core pipeline works end to end (lexer, parser, semantic checks,

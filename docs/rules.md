@@ -3,7 +3,7 @@
 Every diagnostic carries an id in brackets, like clang warnings:
 
 ```
-quintas.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
+parallel_fifths.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
 ```
 
 Format: `<file>:<line>:<column>: <error|warning>: <message> [<rule-id>]`
@@ -41,7 +41,7 @@ of stopping at the first one. For example, after an invalid duration it keeps th
 previous duration and goes on parsing.
 
 ```
-duracion_invalida.fuga:8:24: error: invalid duration ':3' (expected 1, 2, 4, 8, 16 or 32) [syntax]
+invalid_duration.fuga:8:24: error: invalid duration ':3' (expected 1, 2, 4, 8, 16 or 32) [syntax]
 ```
 
 ## `duplicate-voice` (error)
@@ -51,7 +51,7 @@ in the MIDI tracks, so they must be unique. The first voice is kept and the seco
 one is discarded.
 
 ```
-voz_duplicada.fuga:9:1: error: voice 'soprano' is already declared at line 7 [duplicate-voice]
+duplicate_voice.fuga:9:1: error: voice 'soprano' is already declared at line 7 [duplicate-voice]
 ```
 
 ## `bar-length` (error)
@@ -64,7 +64,7 @@ bars in v0.1). Durations are exact fractions, so there are no rounding errors.
 The message gives the length in beats of the time signature:
 
 ```
-compas_mal.fuga:7:17: error: bar 1 of voice 'soprano' has 5 beats, but time 4/4 needs 4 [bar-length]
+bad_bar_length.fuga:7:17: error: bar 1 of voice 'soprano' has 5 beats, but time 4/4 needs 4 [bar-length]
 ```
 
 Voices of different total length are not reported: a voice that ends early is
@@ -86,7 +86,7 @@ Voices with any other name have no range and are not checked. Notes are compared
 how they sound, so B#3 counts as C4 and is within the soprano range.
 
 ```
-rango.fuga:7:19: warning: note C2 is below the range of voice 'bass' (E2 to D4) [range]
+out_of_range.fuga:7:19: warning: note C2 is below the range of voice 'bass' (E2 to D4) [range]
 ```
 
 ## `parallel-fifths` (warning)
@@ -109,7 +109,7 @@ Details:
   two voices, and shows both pairs of notes.
 
 ```
-quintas.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
+parallel_fifths.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass' (E5-A2 -> D5-G2) [parallel-fifths]
 ```
 
 ## `parallel-octaves` (warning)
@@ -122,7 +122,7 @@ Because the rule only asks that both voices move, octaves reached by contrary mo
 (C4–C5 → D5–D4) are reported too.
 
 ```
-octavas.fuga:4:22: warning: parallel octaves between 'soprano' and 'bass' (C5-C3 -> D5-D3) [parallel-octaves]
+parallel_octaves.fuga:4:22: warning: parallel octaves between 'soprano' and 'bass' (C5-C3 -> D5-D3) [parallel-octaves]
 ```
 
 ---

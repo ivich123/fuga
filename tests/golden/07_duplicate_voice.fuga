@@ -1,4 +1,4 @@
-// Dos voces con el mismo nombre. La segunda es un error y se descarta.
+// Two voices with the same name. The second one is an error and is discarded.
 // EXPECT: error duplicate-voice line 9
 
 key C major

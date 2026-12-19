@@ -1,4 +1,4 @@
-// Escala de do mayor en una sola voz.
+// C major scale in a single voice.
 // EXPECT: ok
 
 key C major
