@@ -39,6 +39,14 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags);
 /// slices, it is reported. A held or repeated note is not motion, and a rest breaks the line.
 void check_parallels(const ast::Score& score, DiagnosticEngine& diags);
 
+/// @brief Rule `voice-crossing` (warning): a voice must not sound above a
+///        higher one, such as the alto above the soprano.
+///
+/// Only `soprano`, `alto`, `tenor` and `bass` are checked, whatever order they
+/// are declared in. Each crossing is reported once, when it starts, at the note
+/// that causes it. A unison is not a crossing.
+void check_voice_crossing(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Rule `pickup` (error): a pickup must be shorter than a whole bar.
 ///
 /// `pickup 3/4` in `time 3/4` is a full bar, not a pickup. Scores without a
