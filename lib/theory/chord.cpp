@@ -3,6 +3,7 @@
 
 #include "fuga/theory/chord.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 
@@ -71,6 +72,14 @@ Pitch above(const Pitch& root, const Interval& interval) {
     return spell(p.alter < 0 ? steps - 1 : steps + 1, midi);  // three accidentals: next letter
 }
 
+/// @brief The same note in the octave where it sounds from @p lowest to the
+///        eleven semitones above.
+Pitch place(Pitch p, int lowest) {
+    while (p.midi() < lowest) ++p.octave;
+    while (p.midi() >= lowest + 12) --p.octave;
+    return p;
+}
+
 }  // namespace
 
 std::optional<Chord> parse_chord(std::string_view symbol) {
@@ -101,6 +110,18 @@ std::vector<Pitch> notes(const Chord& chord, int octave) {
     const Pitch root{chord.root, chord.alter, octave};
     std::vector<Pitch> result;
     for (const Interval& interval : chord.intervals) result.push_back(above(root, interval));
+    return result;
+}
+
+std::vector<Pitch> voicing(const Chord& chord) {
+    constexpr int kE2 = 40;
+    constexpr int kG3 = 55;
+    const std::vector<Pitch> all = notes(chord, 4);
+
+    std::vector<Pitch> result{place(all.front(), kE2)};
+    for (const Pitch& p : all) result.push_back(place(p, kG3));
+    std::sort(result.begin() + 1, result.end(),
+              [](const Pitch& a, const Pitch& b) { return a.midi() < b.midi(); });
     return result;
 }
 

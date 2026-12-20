@@ -36,6 +36,14 @@ std::optional<Chord> parse_chord(std::string_view symbol);
 /// @param octave Octave of the root.
 std::vector<Pitch> notes(const Chord& chord, int octave);
 
+/// @brief The notes of a chord placed to be played: the root in the bass and
+///        the whole chord around middle C.
+///
+/// Every note has one place between G3 and F#4, whatever the chord. So notes
+/// that two chords share do not move, and the others move as little as possible.
+/// @return The bass, from E2 to D#3, and then the other notes from low to high.
+std::vector<Pitch> voicing(const Chord& chord);
+
 /// @brief Writes the symbol of a chord: `Am7`.
 std::string to_string(const Chord& chord);
 
