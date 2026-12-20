@@ -112,7 +112,12 @@ private:
     /// @param what How to call it in the messages, e.g. `voice 'bass'`.
     /// @param loc  Where to report that it has no notes.
     void parse_bars(std::vector<ast::Bar>& bars, const std::string& what, SourceLoc loc);
-    /// @brief call = identifier. Adds a copy of the bars of the phrase to @p bars.
+    /// @brief transposition = "(" , ( "up" | "down" ) , integer , ")"
+    /// @return How many steps of the scale to move, negative for down: 7 for
+    ///         `(up 8)`, 0 if there is no "(", or std::nullopt after an error.
+    std::optional<int> parse_transposition();
+    /// @brief call = identifier , [ transposition ]. Adds a copy of the bars of
+    ///        the phrase to @p bars.
     void parse_call(std::vector<ast::Bar>& bars);
     /// @brief bar = event , { event }
     /// @param current Sticky note value of the voice, updated by explicit durations.
