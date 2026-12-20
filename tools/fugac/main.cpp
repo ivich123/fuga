@@ -22,6 +22,7 @@
 
 #include "fuga/backend/midi.hpp"
 #include "fuga/sema/checks.hpp"
+#include "fuga/sema/directives.hpp"
 #include "fuga/syntax/ast.hpp"
 #include "fuga/syntax/diagnostics.hpp"
 #include "fuga/syntax/lexer.hpp"
@@ -125,7 +126,10 @@ int compile(const Options& opt, std::string_view source) {
     if (opt.dump_ast) fuga::ast::dump(stdout, score);
 
     // The checks assume a complete tree, so they only run on valid syntax.
-    if (!diags.has_errors()) fuga::sema::run_all_checks(score, diags);
+    if (!diags.has_errors()) {
+        fuga::sema::read_directives(source, diags);
+        fuga::sema::run_all_checks(score, diags);
+    }
 
     for (const fuga::Diagnostic& d : diags.all()) {
         fuga::print_diagnostic(stderr, opt.input, d);

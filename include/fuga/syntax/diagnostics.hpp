@@ -12,8 +12,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "fuga/syntax/token.hpp"
@@ -43,11 +45,16 @@ public:
     ///@param rule Rule id. Defaults to syntax for lexer and parser errors
     void error(SourceLoc loc, std::string message, std::string rule = "syntax");
 
-    /// @brief Reports a warning.
+    /// @brief Reports a warning, unless its rule is allowed on that line.
     /// @param loc     Where the problem is.
     /// @param message Description of the problem.
     /// @param rule    Rule id, e.g. `parallel-fifths`.
     void warning(SourceLoc loc, std::string message, std::string rule);
+
+    /// @brief Silences the warnings of a rule on one line, from now on.
+    /// @param line Line number, starting at 1.
+    /// @param rule Rule id, e.g. `voice-crossing`. Errors are never silenced.
+    void allow(std::uint32_t line, std::string rule);
 
     ///@brief True if at least one error has been reported.
     [[nodiscard]] bool has_errors() const { return error_count_ > 0; }
@@ -56,8 +63,9 @@ public:
     [[nodiscard]] const std::vector<Diagnostic>& all() const { return diags_; }
 
 private:
-    std::vector<Diagnostic> diags_;  ///< Reported diagnostics
-    std::size_t error_count_ = 0;    ///< Number of errors
+    std::vector<Diagnostic> diags_;                            ///< Reported diagnostics
+    std::size_t error_count_ = 0;                              ///< Number of errors
+    std::set<std::pair<std::uint32_t, std::string>> allowed_;  ///< Silenced (line, rule) pairs
 };
 
 ///@brief Prints a diagnostic in clang style
