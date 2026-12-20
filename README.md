@@ -93,6 +93,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Notes           | `C4` (middle C), `F#3`, `Bb2`, `E##5`, `Dbb4`           |
 | Durations       | `:1` whole, `:2` half, `:4` quarter, `:8`, `:16`, `:32` |
 | Dotted values   | `:4.` (dotted quarter)                                  |
+| Triplets        | `C4:8t D4 E4` (three eighths in the time of two)        |
 | Sticky duration | `C4:8 D4 E4` is three eighth notes                      |
 | Default         | the first event of a voice is a quarter note            |
 | Rests           | `r:4`                                                   |
@@ -181,8 +182,9 @@ examples/      real pieces
 
 ## Roadmap
 
-- **v0.2 — Writing real music:** repeats and reusable sections, tuplets,
-  multi-bar rests. (Ties, pickup bars and the `tempo` line are done.)
+- **v0.2 — Writing real music:** repeats and reusable sections,
+  multi-bar rests. (Ties, triplets, pickup bars and the
+  `tempo` line are done.)
 - **v0.3 — Expression and texture:** dynamics, chords, percussion, style profiles
   (classical, jazz, free) to turn rules on and off.
 - **Later:** MusicXML export, LilyPond (sheet music), a language server for editor
