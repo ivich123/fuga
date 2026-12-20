@@ -17,6 +17,7 @@ add_executable(fuga_unittests
   test_theory.cpp
   test_chord.cpp
   test_chords.cpp
+  test_instruments.cpp
   test_sema.cpp
   test_directives.cpp
   test_midi.cpp

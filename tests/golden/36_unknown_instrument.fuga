@@ -1,0 +1,7 @@
+// The instrument after `on` must be one that Fuga knows.
+// EXPECT: error unknown-instrument line 7
+
+key C major
+time 4/4
+
+voice melody on kazoo { C4:1 }

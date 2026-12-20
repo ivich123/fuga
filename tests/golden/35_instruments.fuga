@@ -1,0 +1,12 @@
+// With an instrument, only its range is checked: in a band, parallel fifths
+// (here, power chords) and crossings are normal, and a bass goes down to E1.
+// EXPECT: ok
+
+key E minor
+time 4/4
+
+voice low  on electric_guitar { E2:2 G2 | A2 E2 }
+voice high on electric_guitar { B2:2 D3 | E3 B2 }
+voice bass on bass            { E1:2 G1 | A1 E1 }
+
+chords on organ { Em | Am Em }
