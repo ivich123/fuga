@@ -29,7 +29,9 @@ void check_parallels(const ast::Score& score, DiagnosticEngine& diags) {
         const Slice& after = timeline[s];
 
         for (std::size_t i = 0; i < n; ++i) {
+            if (!score.voices[i].is_choral()) continue;
             for (std::size_t j = i + 1; j < n; ++j) {
+                if (!score.voices[j].is_choral()) continue;
                 const auto& a1 = before.voices[i];
                 const auto& b1 = before.voices[j];
                 const auto& a2 = after.voices[i];

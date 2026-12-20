@@ -5,6 +5,7 @@ add_library(fuga_sema
   directives.cpp
   checks.cpp
   checks/chords.cpp
+  checks/instruments.cpp
   checks/pickup.cpp
   checks/bar_length.cpp
   checks/range.cpp
