@@ -97,6 +97,14 @@ TEST(Lexer, Tie) {
               (std::vector<TokenKind>{TokenKind::Note, TokenKind::Tie, TokenKind::Eof}));
 }
 
+TEST(Lexer, CallWithArguments) {
+    // "down" is a normal name: only its place in the call gives it a meaning.
+    EXPECT_EQ(
+        kinds("theme(down 8)"),
+        (std::vector<TokenKind>{TokenKind::Identifier, TokenKind::LParen, TokenKind::Identifier,
+                                TokenKind::Integer, TokenKind::RParen, TokenKind::Eof}));
+}
+
 TEST(Lexer, Punctuation) {
     EXPECT_EQ(kinds("{ | } 4/4"),
               (std::vector<TokenKind>{TokenKind::LBrace, TokenKind::Bar, TokenKind::RBrace,
