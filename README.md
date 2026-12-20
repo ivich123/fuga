@@ -104,6 +104,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Bar lines       | `\|` (a trailing one before `}` is allowed)             |
 | Voices          | `voice soprano { ... }`, one or more                    |
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
+| Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
 
 Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
@@ -122,6 +123,19 @@ It is declared before it is used, takes whole bars, and can call earlier phrases
 always sounds the same: durations are not inherited into a phrase or out of it. The rules
 check the expanded voices, joins between calls included, and a mistake inside a phrase is
 reported once, however many times it is called.
+
+A call can move the phrase up or down, by the intervals musicians use: 3 is a third, 8 an
+octave. Notes follow the key, so this is a second voice in thirds:
+
+```
+key D major
+time 4/4
+
+phrase theme { D4:4 E4 F#4 G4 | A4:2 D4 }
+
+voice soprano { theme(up 3) }   // F#4 G4 A4 B4 | C#5 F#4
+voice alto    { theme }
+```
 
 ## Rules
 
@@ -197,6 +211,7 @@ signature) plus one track per voice, each on its own channel, with the General M
   every syntax error, not just the first.
 - **Exact rational arithmetic** for musical time: durations are fractions of a whole
   note, never floating point, so bar lengths add up exactly.
+- **Transposition inside the key:** a third above D is F# in D major and F in C major.
 - **Spelled pitches and intervals** in a small music theory library (`fuga_theory`)
   that does not depend on the rest of the compiler.
 - **Clang-style diagnostics** with a rule id per check, one check per file, like LLVM passes.
