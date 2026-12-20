@@ -158,9 +158,9 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
     bool in_tie = false;         // the previous note was tied to this one
     for (const ast::Bar& bar : voice.bars) {
         for (const ast::Event& ev : bar.events) {
-            const std::uint32_t ticks =
-                to_ticks(theory::note_value(ev.value.denominator, ev.value.dotted),
-                         options.ticks_per_quarter);
+            const std::uint32_t ticks = to_ticks(
+                theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet),
+                options.ticks_per_quarter);
 
             if (ev.kind == ast::EventKind::Rest) {
                 pending += ticks;

@@ -5,7 +5,7 @@
      ("#" is not used for comments because it is the sharp sign: C#4.)
    - Whitespace (spaces, tabs, newlines) and comments may appear between any
      two tokens, so "time 4 / 4" and "C4 :4" are valid.
-   - A note ("F#3"), a pitch class ("Bb"), a duration (":4.") and an
+   - A note ("F#3"), a pitch class ("Bb"), a duration (":4.", ":8t") and an
      identifier are single tokens: no whitespace inside them. "C4: 4" and
      "C 4" are errors.
    - Anything glued to a note that cannot continue it makes the whole word a
@@ -35,10 +35,12 @@ event        = note , [ duration ] , [ "~" ]
 note         = pitch_class , octave ;
 rest         = "r" ;
 
+(* "." makes a note 3/2 as long and "t" (triplet) 2/3 as long: three ":8t"
+   fill one ":4". *)
 (* The duration is "sticky": if omitted, the previous one in the same voice
    is used, across bar lines too. The first event of a voice defaults to a
    quarter note. *)
-duration     = ":" , denominator , [ "." ] ;
+duration     = ":" , denominator , [ "." | "t" ] ;   (* dotted or triplet, not both *)
 denominator  = "1" | "2" | "4" | "8" | "16" | "32" ;
 
 pitch_class  = letter , [ accidental ] ;

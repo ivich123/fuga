@@ -27,7 +27,7 @@ std::vector<TimedEvent> layout(const ast::Voice& voice) {
     for (const ast::Bar& bar : voice.bars) {
         for (const ast::Event& ev : bar.events) {
             const theory::Rational end =
-                t + theory::note_value(ev.value.denominator, ev.value.dotted);
+                t + theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet);
             result.push_back({t, end, &ev});
             t = end;
         }

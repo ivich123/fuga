@@ -5,6 +5,7 @@
 
 #include <charconv>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -73,15 +74,23 @@ std::optional<ast::NoteValue> decode_duration(std::string_view text) {
     if (text.empty() || text.front() != ':') return std::nullopt;
     text.remove_prefix(1);
 
+    bool triplet = false;
+    if (!text.empty() && text.back() == 't') {
+        triplet = true;
+        text.remove_suffix(1);
+    }
+
     bool dotted = false;
     if (!text.empty() && text.back() == '.') {
         dotted = true;
         text.remove_suffix(1);
     }
 
+    if (dotted && triplet) return std::nullopt;
+
     const auto n = parse_unsigned(text);
     if (!n || !is_valid_denominator(*n)) return std::nullopt;
-    return ast::NoteValue{static_cast<std::uint8_t>(*n), dotted};
+    return ast::NoteValue{static_cast<std::uint8_t>(*n), dotted, triplet};
 }
 
 // --- Token handling ----------------------------------------------------------
@@ -361,7 +370,7 @@ void Parser::parse_event(ast::Event& event, ast::NoteValue& current) {
         } else {
             // Keep the previous duration and go on.
             error_here("invalid duration " + describe_current() +
-                       " (expected 1, 2, 4, 8, 16 or 32)");
+                       " (expected 1, 2, 4, 8, 16 or 32, with an optional '.' or 't')");
         }
         advance();
     }

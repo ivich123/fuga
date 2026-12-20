@@ -65,11 +65,12 @@ TEST(Rational, ToString) {
 
 TEST(Duration, NoteValues) {
     using fuga::theory::note_value;
-    EXPECT_EQ(note_value(1, false), Rational(1));
-    EXPECT_EQ(note_value(4, false), Rational(1, 4));
-    EXPECT_EQ(note_value(4, true), Rational(3, 8));  // dotted quarter
-    EXPECT_EQ(note_value(2, true), Rational(3, 4));  // dotted half
-    EXPECT_EQ(note_value(32, false), Rational(1, 32));
+    EXPECT_EQ(note_value(1, false, false), Rational(1));
+    EXPECT_EQ(note_value(4, false, false), Rational(1, 4));
+    EXPECT_EQ(note_value(4, true, false), Rational(3, 8));  // dotted quarter
+    EXPECT_EQ(note_value(2, true, false), Rational(3, 4));  // dotted half
+    EXPECT_EQ(note_value(32, false, false), Rational(1, 32));
+    EXPECT_EQ(note_value(8, false, true), Rational(1, 12));
 }
 
 TEST(Duration, BarLengths) {

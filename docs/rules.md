@@ -33,8 +33,8 @@ The semantic checks (`pickup`, `bar-length`, `tie`, `range`, parallels,
 The file does not follow the [grammar](grammar.ebnf). Some examples:
 
 - unexpected characters or malformed notes (`C44`, `Bb#3`, `Q`);
-- an invalid duration (`:3`; valid values are 1, 2, 4, 8, 16 and 32, optionally dotted,
-  written without leading zeros: `:04` is an error);
+- an invalid duration (`:3`; valid values are 1, 2, 4, 8, 16 and 32, optionally
+  followed by `.` (dotted) or `t` (triplet), but not both: `:8.t` is an error; written without leading zeros: `:04` is an error);
 - an invalid time signature (beats must be 1 to 64, the beat unit 1, 2, 4, 8, 16 or 32);
 - an invalid tempo (`tempo 500`; it must be 1 to 400) or a `tempo` line before `time`;
 - an invalid pickup (`pickup 1/5`; same numbers as `time`) or a `pickup` line after `tempo`;
@@ -47,7 +47,7 @@ of stopping at the first one. For example, after an invalid duration it keeps th
 previous duration and goes on parsing.
 
 ```
-invalid_duration.fuga:8:24: error: invalid duration ':3' (expected 1, 2, 4, 8, 16 or 32) [syntax]
+invalid_duration.fuga:8:24: error: invalid duration ':3' (expected 1, 2, 4, 8, 16 or 32, with an optional '.' or 't') [syntax]
 ```
 
 ## `duplicate-voice` (error)
@@ -90,6 +90,13 @@ The message gives the length in beats of the time signature:
 ```
 bad_bar_length.fuga:7:17: error: bar 1 of voice 'soprano' has 5 beats, but time 4/4 needs 4 [bar-length]
 pickup_bar_mismatch.fuga:9:17: error: bar 1 of voice 'soprano' has 2 beats, but pickup 1/4 needs 1 [bar-length]
+```
+
+There is no separate rule for triplets: one with a missing note leaves the bar short, so
+it is reported here.
+
+```
+incomplete_triplet.fuga:9:22: error: bar 2 of voice 'soprano' has 8/3 beats, but time 3/4 needs 3 [bar-length]
 ```
 
 Voices of different total length are not reported: a voice that ends early is
