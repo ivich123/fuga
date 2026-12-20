@@ -63,6 +63,13 @@ public:
     [[nodiscard]] const std::vector<Diagnostic>& all() const { return diags_; }
 
 private:
+    /// @brief Stores a diagnostic, unless an identical one is already there.
+    ///
+    /// The notes of a phrase are checked every time it is called, so the same
+    /// mistake can be found many times. It is enough to show it once.
+    /// @return True if it was stored.
+    bool add(Diagnostic diag);
+
     std::vector<Diagnostic> diags_;                            ///< Reported diagnostics
     std::size_t error_count_ = 0;                              ///< Number of errors
     std::set<std::pair<std::uint32_t, std::string>> allowed_;  ///< Silenced (line, rule) pairs
