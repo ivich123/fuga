@@ -1,0 +1,7 @@
+// Written durations must fill the bar, as in a voice.
+// EXPECT: error bar-length line 7
+
+key C major
+time 4/4
+
+chords { C | F:4 G7 }
