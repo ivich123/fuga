@@ -503,3 +503,68 @@ TEST(VoiceCrossing, UnknownVoicesAreNotChecked) {
     Checked c{"key C major\ntime 2/4\nvoice soprano { C4:2 }\nvoice flute { G5:2 }"};
     EXPECT_EQ(c.count("voice-crossing"), 0);
 }
+
+// --- phrases -------------------------------------------------------------------------------
+
+TEST(Phrases, MistakeIsReportedOnceAndNamesThePhrase) {
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "phrase ground { C3:1 | D3:2 }\n"
+        "voice bass { ground | ground | ground }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 2 of phrase 'ground' has 2 beats, but time 4/4 needs 4");
+    EXPECT_EQ(c.diags.all().front().loc.line, 3u);
+    EXPECT_TRUE(c.diags.has_errors());
+}
+
+TEST(Phrases, InnerPhraseIsNamed) {
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "phrase a { C4:2 }\nphrase b { D4:1 | a }\nvoice s { b | E4:1 }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 1 of phrase 'a' has 2 beats, but time 4/4 needs 4");
+}
+
+TEST(Phrases, BarsOfTheVoiceCountTheExpandedOnes) {
+    Checked c{"key C major\ntime 4/4\nphrase a { C4:1 | C4:1 }\nvoice s { a | D4:2 }"};
+    ASSERT_EQ(c.diags.all().size(), 1u);
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 3 of voice 's' has 2 beats, but time 4/4 needs 4");
+}
+
+TEST(Phrases, DifferentProblemsOnTheSameNoteAreKept) {
+    // The soprano makes fifths with the alto and with the bass, at the same two
+    // places: inside the phrase and at the join. Calling it again adds nothing.
+    const std::string phrases =
+        "key C major\ntime 4/4\n"
+        "phrase s { C5:2 D5 }\nphrase a { F4:2 G4 }\nphrase b { F3:2 G3 }\n";
+    const Checked twice(phrases +
+                        "voice soprano { s | s }\nvoice alto { a | a }\nvoice bass { b | b }");
+    EXPECT_EQ(twice.count("parallel-fifths"), 4);
+    EXPECT_EQ(twice.count("parallel-octaves"), 2);
+    const Checked more(
+        phrases +
+        "voice soprano { s | s | s }\nvoice alto { a | a | a }\nvoice bass { b | b | b }");
+    EXPECT_EQ(more.diags.all().size(), twice.diags.all().size());
+}
+
+TEST(Phrases, TheJoinBetweenCallsIsChecked) {
+    // Inside the phrases there are no parallels (a fifth, a sixth, a fifth). Going
+    // from the last fifth back to the first one makes them.
+    const std::string head =
+        "key C major\ntime 3/4\n"
+        "phrase top { G4 C5 A4 }\nphrase low { C4 E4 D4 }\n";
+    const Checked once(head + "voice soprano { top }\nvoice tenor { low }");
+    EXPECT_EQ(once.count("parallel-fifths"), 0);
+    const Checked twice(head + "voice soprano { top | top }\nvoice tenor { low | low }");
+    EXPECT_EQ(twice.count("parallel-fifths"), 1);
+}
+
+TEST(Phrases, PhraseCanBeThePickup) {
+    Checked c{
+        "key C major\ntime 3/4\npickup 1/4\n"
+        "phrase start { C4:4 | D4:2. }\nvoice s { start | E4:2 }"};
+    EXPECT_TRUE(c.diags.all().empty());
+}

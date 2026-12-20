@@ -324,3 +324,126 @@ TEST(Parser, PickupIsAReservedWord) {
     Parsed p(std::string(kHeader) + "voice pickup { C4 }");
     EXPECT_TRUE(p.diags.has_errors());
 }
+
+// --- Parser: phrases ----------------------------------------------------------------
+
+TEST(Parser, PhrasesAreDecoded) {
+    Parsed p(std::string(kHeader) +
+             "phrase ground { C3:2 G2 | A2 F2 | }\n"
+             "phrase ending { C3:1 }\n"
+             "voice s { C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_EQ(p.score.phrases.size(), 2u);
+    EXPECT_EQ(p.score.phrases[0].name, "ground");
+    EXPECT_EQ(p.score.phrases[0].bars.size(), 2u);
+    EXPECT_EQ(p.score.phrases[0].loc.line, 3u);
+    EXPECT_EQ(p.score.phrases[1].name, "ending");
+    EXPECT_EQ(p.score.voices.size(), 1u);  // a phrase is not a voice
+}
+
+TEST(Parser, PhrasesMayGoBetweenVoices) {
+    Parsed p(std::string(kHeader) + "voice a { C4 }\nphrase x { D4 }\nvoice b { E4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.phrases.size(), 1u);
+    EXPECT_EQ(p.score.voices.size(), 2u);
+}
+
+TEST(Parser, DuplicatePhraseIsAnError) {
+    Parsed p(std::string(kHeader) + "phrase x { C4 }\nphrase x { D4 }\nvoice s { C4 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].rule, "duplicate-phrase");
+    EXPECT_EQ(p.diags.all()[0].message, "phrase 'x' is already declared at line 3");
+    EXPECT_EQ(p.diags.all()[0].loc.line, 4u);
+}
+
+TEST(Parser, PhraseAndVoiceMayShareAName) {
+    Parsed p(std::string(kHeader) + "phrase bass { C4 }\nvoice bass { C4 }");
+    EXPECT_FALSE(p.diags.has_errors());
+}
+
+TEST(Parser, EmptyPhraseIsAnError) {
+    Parsed p(std::string(kHeader) + "phrase x { }\nvoice s { C4 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message, "phrase 'x' has no notes");
+}
+
+TEST(Parser, MissingCloseBraceRecoversAtNextPhrase) {
+    Parsed p(std::string(kHeader) + "voice a { C4\nphrase x { D4\nvoice b { E4 }");
+    EXPECT_EQ(p.diags.all().size(), 2u);
+    EXPECT_EQ(p.score.voices.size(), 2u);
+    EXPECT_EQ(p.score.phrases.size(), 1u);
+}
+
+TEST(Parser, HeaderErrorsDoNotSkipPhrases) {
+    for (const char* header : {"key H major\ntime 4/4\n", "key C major\ntime 4/5\n",
+                               "key C major\ntime 4/4\npickup 1/5\n",
+                               "key C major\ntime 4/4\ntempo 500\n", "key H major\n"}) {
+        Parsed p(std::string(header) + "phrase x { D4 }\nvoice s { C4 }");
+        EXPECT_TRUE(p.diags.has_errors()) << header;
+        EXPECT_EQ(p.score.phrases.size(), 1u) << header;
+    }
+}
+
+TEST(Parser, PhraseIsAReservedWord) {
+    Parsed p(std::string(kHeader) + "voice phrase { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}
+
+// --- Parser: phrase calls -----------------------------------------------------------
+
+TEST(Parser, CallIsReplacedByTheBarsOfThePhrase) {
+    Parsed p(std::string(kHeader) +
+             "phrase x { C4:1 | D4 }\n"
+             "voice s { x | E4:1 | x }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices.at(0).bars;
+    ASSERT_EQ(bars.size(), 5u);
+    const std::string letters = "CDECD";
+    for (std::size_t i = 0; i < bars.size(); ++i) {
+        EXPECT_EQ(bars[i].events.at(0).pitch.pc.letter, letters[i]) << i;
+    }
+    EXPECT_EQ(bars[0].loc.line, 3u);  // where the notes are written, not the call
+}
+
+TEST(Parser, PhrasesDoNotShareStickyDurations) {
+    // x starts with a quarter note, although the voice was in half notes; and
+    // after the call the voice is still in half notes, although x ended in eighths.
+    Parsed p(std::string(kHeader) + "phrase x { C4 D4:8 }\nvoice s { E4:2 | x | F4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices.at(0).bars;
+    ASSERT_EQ(bars.size(), 3u);
+    EXPECT_EQ(bars[1].events.at(0).value.denominator, 4);
+    EXPECT_EQ(bars[2].events.at(0).value.denominator, 2);
+}
+
+TEST(Parser, PhrasesMayCallEarlierPhrases) {
+    Parsed p(std::string(kHeader) + "phrase a { C4 }\nphrase b { a | D4 | a }\nvoice s { b | b }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.voices.at(0).bars.size(), 6u);
+}
+
+TEST(Parser, UnknownPhraseIsReportedOnce) {
+    // The last two: a phrase cannot call itself, nor one declared later.
+    for (const char* source :
+         {"voice s { x }", "voice s { C4 | x | D4 }", "phrase x { x }\nvoice s { C4 }",
+          "phrase y { x }\nphrase x { C4 }\nvoice s { C4 }"}) {
+        Parsed p(std::string(kHeader) + source);
+        ASSERT_EQ(p.diags.all().size(), 1u) << source;
+        EXPECT_EQ(p.diags.all()[0].rule, "unknown-phrase") << source;
+    }
+}
+
+TEST(Parser, LowercaseNoteIsASingleError) {
+    for (const char* body : {"c4 D4 E4", "D4 c4 E4", "D4 E4 c4"}) {
+        Parsed p(std::string(kHeader) + "voice s { " + body + " }");
+        EXPECT_EQ(p.diags.all().size(), 1u) << body;
+    }
+}
+
+TEST(Parser, CallsTakeWholeBars) {
+    for (const char* body : {"x C4", "C4 x", "x x"}) {
+        Parsed p(std::string(kHeader) + "phrase x { C4 }\nvoice s { " + body + " }");
+        ASSERT_EQ(p.diags.all().size(), 1u) << body;
+        EXPECT_EQ(p.diags.all()[0].message.substr(0, 12), "expected '|'") << body;
+    }
+}
