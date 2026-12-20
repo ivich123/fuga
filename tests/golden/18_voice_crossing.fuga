@@ -1,0 +1,8 @@
+// The alto goes above the soprano on the second beat, and comes back.
+// EXPECT: warning voice-crossing line 8
+
+key C major
+time 4/4
+
+voice soprano { C5:4 G4 A4 B4 | C5:1 }
+voice alto    { G4:4 B4 F4 G4 | E4:1 }
