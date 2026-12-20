@@ -486,7 +486,7 @@ TEST(Parser, UpAndDownAreNotReserved) {
 
 TEST(Parser, BadTranspositionIsASingleError) {
     for (const char* call : {"x(down 0)", "x(down)", "x(8)", "x(left 8)", "x()", "x(up 08)",
-                             "x(up 8", "x(up 8 8)", "y(up 8)"}) {
+                             "x(up 1)", "x(up 99)", "x(up 8", "x(up 8 8)", "y(up 8)"}) {
         Parsed p(std::string(kHeader) + "phrase x { C4 }\nvoice s { " + call + " | D4 }");
         EXPECT_EQ(p.diags.all().size(), 1u) << call;
         EXPECT_EQ(p.score.voices.size(), 1u) << call;
@@ -499,4 +499,15 @@ TEST(Parser, TranspositionMustStayInTheOctaves) {
     EXPECT_EQ(low.diags.all()[0].loc.line, 4u);  // the call
     Parsed high(std::string(kHeader) + "phrase x { C9 }\nvoice s { x(up 8) }");
     EXPECT_TRUE(high.diags.has_errors());
+}
+
+TEST(Parser, TranspositionUsesTheKeyOfTheScore) {
+    Parsed p("key D major\ntime 4/4\nphrase x { D4 E4 }\nvoice s { x(up 3) | x(down 2) }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices.at(0).bars;
+    EXPECT_EQ(bars.at(0).events.at(0).pitch.pc.letter, 'F');
+    EXPECT_EQ(bars.at(0).events.at(0).pitch.pc.alter, 1);
+    EXPECT_EQ(bars.at(0).events.at(1).pitch.pc.letter, 'G');
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.letter, 'C');
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.alter, 1);
 }

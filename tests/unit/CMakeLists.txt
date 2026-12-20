@@ -13,6 +13,7 @@ FetchContent_MakeAvailable(googletest)
 add_executable(fuga_unittests
   test_lexer.cpp
   test_parser.cpp
+  test_key.cpp
   test_theory.cpp
   test_sema.cpp
   test_directives.cpp
