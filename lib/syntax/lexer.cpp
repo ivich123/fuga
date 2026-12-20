@@ -142,12 +142,13 @@ Token Lexer::lex_integer(std::size_t start, SourceLoc loc) {
     return make(TokenKind::Integer, start, loc);
 }
 
-// ':' digits ['.] e.g :4. :16  :4.
+// ':' digits ['.'] ['t'], e.g. :16 :4. :8t (the parser rejects :8.t)
 Token Lexer::lex_duration(std::size_t start, SourceLoc loc) {
     advance();  // ':'
     if (!is_digit(peek())) return error("expected a number after ':'", start, loc);
     while (is_digit(peek())) advance();
     if (peek() == '.') advance();
+    if (peek() == 't') advance();
     return make(TokenKind::Duration, start, loc);
 }
 

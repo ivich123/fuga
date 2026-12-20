@@ -76,9 +76,9 @@ private:
     /// @brief Lexes an unsigned integer.
     Token lex_integer(std::size_t start, SourceLoc loc);
 
-    /// @brief Lexes a duration: `:`, one or more digits, optional `.`.
-    /// @note Only the shape is checked here. Whether the number is a valid
-    ///       note value (1, 2, 4, 8...) is decided by a later phase.
+    /// @brief Lexes a duration: `:`, one or more digits, optional `.`, optional `t`.
+    /// @note Only the shape is checked here. Whether it is a valid note
+    ///       value (1, 2, 4, 8...; not `:8.t`) is decided by the parser.
     Token lex_duration(std::size_t start, SourceLoc loc);
 
     std::string_view src_;  ///< The source text (not owned).

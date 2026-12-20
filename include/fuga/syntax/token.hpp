@@ -37,7 +37,7 @@ enum class TokenKind : std::uint8_t {
     PitchClass,  ///< Note without octave, used in `key` (e.g. `C`, `F#`, `Bb`).
     Note,        ///< Note with octave (e.g. `C4`, `F#3`, `Bb2`). C4 is middle C.
     Rest,        ///< `r`
-    Duration,    ///< Colon, denominator and optional dot (e.g. `:4`, `:8`, `:4.`).
+    Duration,    ///< Colon, denominator, optional `.` or `t` (e.g. `:4`, `:4.`, `:8t`).
     Integer,     ///< Unsigned integer, used in `time 4/4` and `tempo 80`.
 
     // Punctuation

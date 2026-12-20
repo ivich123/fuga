@@ -26,6 +26,9 @@ std::string to_text(const NoteValue& v) {
     if (v.dotted) {
         s += '.';
     }
+    if (v.triplet) {
+        s += 't';
+    }
     return s;
 }
 

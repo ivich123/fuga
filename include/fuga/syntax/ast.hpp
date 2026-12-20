@@ -36,6 +36,7 @@ struct Pitch {
 struct NoteValue {
     std::uint8_t denominator = 4;  ///< 1, 2, 4, 8, 16 or 32
     bool dotted = false;           ///< True if followed by `.` (1.5 times longer)
+    bool triplet = false;          ///< True if followed by `t` (2/3 as long)
 };
 
 ///@brief Major or minor mode.
