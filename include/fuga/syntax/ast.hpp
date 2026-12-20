@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <optional>
@@ -89,8 +90,10 @@ struct Event {
 
 ///@brief The events between two bar lines.
 struct Bar {
-    std::vector<Event> events;  ///< Never empty after a succesful parse.
-    SourceLoc loc;              ///< Location of the first event.
+    std::vector<Event> events;   ///< Never empty after a succesful parse.
+    SourceLoc loc;               ///< Location of the first event.
+    std::string phrase;          ///< The phrase it comes from. Empty if written in a voice.
+    std::size_t phrase_bar = 0;  ///< Its number in that phrase, starting at 1.
 };
 
 ///@brief A named voice: `voice soprano { ... }`.
@@ -100,12 +103,22 @@ struct Voice {
     SourceLoc loc;          ///< Location of the `voice`keyword.
 };
 
+/// @brief A named group of bars that voices can use: `phrase chorus { ... }`.
+///
+/// A phrase makes no sound by itself, only where a voice calls it.
+struct Phrase {
+    std::string name;       ///< phrase name e.g. `chorus`.
+    std::vector<Bar> bars;  ///< The bars, in order.
+    SourceLoc loc;          ///< Location of the `phrase` keyword.
+};
+
 /// @brief A whole `.fuga` file.
 struct Score {
     KeySig key;                    ///< Key signature.
     TimeSig time;                  ///< Time signature.
     std::optional<Tempo> tempo;    ///< Tempo, if the file declares one.
     std::vector<Voice> voices;     ///< One or more voices.
+    std::vector<Phrase> phrases;   ///< Zero or more phrases.
     std::optional<Pickup> pickup;  ///< Pickup, if the file declares one.
 };
 

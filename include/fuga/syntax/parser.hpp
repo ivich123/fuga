@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "fuga/syntax/ast.hpp"
 #include "fuga/syntax/diagnostics.hpp"
@@ -69,6 +70,14 @@ private:
     ///@brief Skips tokens until one of @p kinds (or Eof) is current.
     void skip_until(std::initializer_list<TokenKind> kinds);
 
+    /// @brief True if a new `phrase` or `voice` starts here.
+    [[nodiscard]] bool at_declaration() const {
+        return check(TokenKind::KwPhrase) || check(TokenKind::KwVoice);
+    }
+
+    /// @brief Skips tokens until the next `phrase` or `voice` (or Eof).
+    void skip_to_declaration();
+
     ///@brief Describes the current token for messages: `'C4'` or ènd of file``
     [[nodiscard]] std::string describe_current() const;
 
@@ -87,8 +96,24 @@ private:
     /// @brief pickup_decl = "pickup", integer, "/", denominator
     bool parse_pickup(ast::Pickup& pickup);
 
-    /// @brief voice = "voice" , identifier , "{" , bar , { "|" , bar } , [ "|" ] , "}"
+    /// @brief Adds a phrase or a voice to the score, or reports that its name is taken.
+    /// @param kind `phrase` or `voice`, for the message and the rule id.
+    template <typename T>
+    void add_declaration(std::vector<T>& declared, T&& item, const std::string& kind);
+
+    /// @brief phrase = "phrase" , identifier , body
+    bool parse_phrase(ast::Phrase& phrase);
+
+    /// @brief voice = "voice" , identifier , body
     bool parse_voice(ast::Voice& voice);
+    /// @brief The body of a voice or a phrase, after its "{":
+    ///        part , { "|" , part } , [ "|" ] , "}", where part = bar | call
+    /// @param bars Where the bars are added.
+    /// @param what How to call it in the messages, e.g. `voice 'bass'`.
+    /// @param loc  Where to report that it has no notes.
+    void parse_bars(std::vector<ast::Bar>& bars, const std::string& what, SourceLoc loc);
+    /// @brief call = identifier. Adds a copy of the bars of the phrase to @p bars.
+    void parse_call(std::vector<ast::Bar>& bars);
     /// @brief bar = event , { event }
     /// @param current Sticky note value of the voice, updated by explicit durations.
     void parse_bar(ast::Bar& bar, ast::NoteValue& current);
@@ -96,9 +121,10 @@ private:
     ///@param current Sticky note value of the voice, updated by explicit durations.
     void parse_event(ast::Event& event, ast::NoteValue& current);
 
-    Lexer lexer_;              ///< Token source.
-    DiagnosticEngine& diags_;  ///< Error sink
-    Token tok_;                ///< Current token (the lookahead)
+    Lexer lexer_;                       ///< Token source.
+    DiagnosticEngine& diags_;           ///< Error sink
+    Token tok_;                         ///< Current token (the lookahead)
+    std::vector<ast::Phrase> phrases_;  ///< Phrases declared so far.
 };
 
 ///@brief Decodes a pitch class token text such as `F#`of `Bb`.

@@ -19,6 +19,8 @@ std::string_view to_string(TokenKind kind) {
             return "KwMinor";
         case TokenKind::KwPickup:
             return "KwPickup";
+        case TokenKind::KwPhrase:
+            return "KwPhrase";
         case TokenKind::Identifier:
             return "Identifier";
         case TokenKind::PitchClass:
