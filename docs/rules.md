@@ -15,6 +15,8 @@ exit with code 1; **warnings** don't.
 |--------------------|----------|------------------------------------------------------------------------|
 | `syntax`           | error    | [`lib/syntax/`](../lib/syntax/) (lexer and parser)                     |
 | `duplicate-voice`  | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `duplicate-phrase` | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `unknown-phrase`   | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
@@ -40,6 +42,9 @@ The semantic checks (`pickup`, `bar-length`, `tie`, `range`, parallels,
 
 Only warnings can be allowed: `range`, `parallel-fifths`, `parallel-octaves` and
 `voice-crossing`. A warning that involves two voices is silenced on the line it points at.
+
+Warnings about the notes of a phrase point at the phrase, so allowing a rule there
+allows it in every call.
 
 ## `directive` (warning)
 
@@ -84,6 +89,20 @@ one is discarded.
 duplicate_voice.fuga:9:1: error: voice 'soprano' is already declared at line 7 [duplicate-voice]
 ```
 
+## `duplicate-phrase` (error)
+
+Two phrases have the same name. The first one is kept. A phrase and a voice may share a
+name.
+
+## `unknown-phrase` (error)
+
+A voice or a phrase calls a phrase that is not declared, or that is declared later in the
+file. For the same reason, a phrase cannot call itself.
+
+```
+unknown_phrase.fuga:9:39: error: unknown phrase 'chorus' (a phrase must be declared before it is used) [unknown-phrase]
+```
+
 ## `pickup` (error)
 
 A pickup (anacrusis) is a short first bar that leads into the first full one. It is
@@ -114,6 +133,13 @@ The message gives the length in beats of the time signature:
 ```
 bad_bar_length.fuga:7:17: error: bar 1 of voice 'soprano' has 5 beats, but time 4/4 needs 4 [bar-length]
 pickup_bar_mismatch.fuga:9:17: error: bar 1 of voice 'soprano' has 2 beats, but pickup 1/4 needs 1 [bar-length]
+```
+
+The bars of a phrase are checked where it is called, but the message names the phrase,
+and the same mistake is reported only once:
+
+```
+phrase_bad_bar.fuga:7:27: error: bar 2 of phrase 'ground' has 2 beats, but time 4/4 needs 4 [bar-length]
 ```
 
 There is no separate rule for triplets: one with a missing note leaves the bar short, so
