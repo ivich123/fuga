@@ -41,15 +41,6 @@ struct MidiOptions {
 /// @pre @p value fits in 28 bits (at most 0x0FFFFFFF).
 std::vector<std::uint8_t> encode_vlq(std::uint32_t value);
 
-/// @brief Key signature as MIDI expects it: number of sharps (positive) or
-///        flats (negative).
-///
-/// Examples: C major and A minor are 0, G major is 1, F major is -1,
-/// Bb minor is -5.
-/// @return The number of fifths, or std::nullopt if the key needs more than
-///         7 sharps or flats (e.g. G# major), which MIDI cannot represent.
-std::optional<int> key_signature_fifths(const ast::KeySig& key);
-
 /// @brief Compiles a score to the bytes of a MIDI file.
 ///
 /// Notes outside the MIDI range (above G9) are clamped to 127.

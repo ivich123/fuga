@@ -129,6 +129,7 @@ private:
     Lexer lexer_;                       ///< Token source.
     DiagnosticEngine& diags_;           ///< Error sink
     Token tok_;                         ///< Current token (the lookahead)
+    ast::KeySig key_;                   ///< Key of the score, to move phrases along its scale.
     std::vector<ast::Phrase> phrases_;  ///< Phrases declared so far.
 };
 

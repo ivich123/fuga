@@ -10,6 +10,8 @@
 #include <string>
 #include <utility>
 
+#include "fuga/syntax/key.hpp"
+
 namespace fuga {
 
 namespace {
@@ -30,15 +32,6 @@ std::optional<unsigned> parse_unsigned(std::string_view text) {
     const auto [ptr, ec] = std::from_chars(first, last, value);
     if (ec != std::errc{} || ptr != last) return std::nullopt;
     return value;
-}
-
-/// @brief Moves a note by @p steps of the scale. For now, only whole octaves (7 steps).
-/// @return False if it would leave the octaves 0 to 9. The note is not changed then.
-bool transpose(ast::Pitch& pitch, int steps) {
-    const int octave = pitch.octave + steps / 7;
-    if (octave < 0 || octave > 9) return false;
-    pitch.octave = static_cast<std::int8_t>(octave);
-    return true;
 }
 
 /// @brief The voice or phrase called @p name, or nullptr if there is none yet.
@@ -166,6 +159,7 @@ void Parser::add_declaration(std::vector<T>& declared, T&& item, const std::stri
 ast::Score Parser::parse() {
     ast::Score score;
     parse_header(score);
+    key_ = score.key;
 
     while (!check(TokenKind::Eof)) {
         if (check(TokenKind::KwPhrase)) {
@@ -385,8 +379,9 @@ std::optional<int> Parser::parse_transposition() {
         return fail();
     }
     const auto interval = parse_unsigned(tok_.text);
-    if (interval != 8u) {
-        error_here("invalid interval " + describe_current() + " (expected 8, an octave)");
+    if (!interval || *interval < 2 || *interval > 70) {
+        error_here("invalid interval " + describe_current() +
+                   " (expected 2 to 70; 8 is an octave)");
         return fail();
     }
     advance();
@@ -420,8 +415,10 @@ void Parser::parse_call(std::vector<ast::Bar>& bars) {
             bar.phrase_bar = i + 1;
         }
         for (ast::Event& ev : bar.events) {
-            if (ev.kind == ast::EventKind::Note && !transpose(ev.pitch, steps.value_or(0))) {
-                diags_.error(loc, "phrase '" + name + "' goes out of the octaves 0 to 9 here");
+            if (ev.kind == ast::EventKind::Note && !transpose(ev.pitch, steps.value_or(0), key_)) {
+                diags_.error(loc, "phrase '" + name +
+                                      "' cannot be moved that far (a note would leave the octaves "
+                                      "0 to 9, or need three sharps or flats)");
             }
         }
         bars.push_back(std::move(bar));

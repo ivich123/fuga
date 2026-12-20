@@ -9,6 +9,7 @@
 #include <fstream>
 
 #include "fuga/sema/convert.hpp"
+#include "fuga/syntax/key.hpp"
 #include "fuga/theory/duration.hpp"
 #include "fuga/theory/rational.hpp"
 
@@ -209,41 +210,6 @@ std::vector<std::uint8_t> encode_vlq(std::uint32_t value) {
     }
     std::reverse(out.begin(), out.end());
     return out;
-}
-
-std::optional<int> key_signature_fifths(const ast::KeySig& key) {
-    // Position of each natural major key on the circle of fifths.
-    int fifths = 0;
-    switch (key.tonic.letter) {
-        case 'F':
-            fifths = -1;
-            break;
-        case 'C':
-            fifths = 0;
-            break;
-        case 'G':
-            fifths = 1;
-            break;
-        case 'D':
-            fifths = 2;
-            break;
-        case 'A':
-            fifths = 3;
-            break;
-        case 'E':
-            fifths = 4;
-            break;
-        case 'B':
-            fifths = 5;
-            break;
-        default:
-            return std::nullopt;
-    }
-    fifths += 7 * key.tonic.alter;  // each sharp/flat on the tonic moves 7 fifths
-    if (key.mode == ast::Mode::Minor)
-        fifths -= 3;  // relative major is 3 fifths flatter (A minor = C major)
-    if (fifths < -7 || fifths > 7) return std::nullopt;
-    return fifths;
 }
 
 std::vector<std::uint8_t> to_midi(const ast::Score& score, const MidiOptions& options) {
