@@ -4,6 +4,7 @@
 #include "fuga/syntax/parser.hpp"
 
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -31,10 +32,11 @@ std::optional<unsigned> parse_unsigned(std::string_view text) {
     return value;
 }
 
-/// @brief The voice called @p name, or nullptr if there is none yet.
-const ast::Voice* find_voice(const ast::Score& score, std::string_view name) {
-    for (const ast::Voice& v : score.voices) {
-        if (v.name == name) return &v;
+/// @brief The voice or phrase called @p name, or nullptr if there is none yet.
+template <typename T>
+const T* find_by_name(const std::vector<T>& declared, std::string_view name) {
+    for (const T& d : declared) {
+        if (d.name == name) return &d;
     }
     return nullptr;
 }
@@ -131,6 +133,8 @@ void Parser::skip_until(std::initializer_list<TokenKind> kinds) {
     }
 }
 
+void Parser::skip_to_declaration() { skip_until({TokenKind::KwPhrase, TokenKind::KwVoice}); }
+
 std::string Parser::describe_current() const {
     if (check(TokenKind::Eof)) return "end of file";
     return "'" + std::string(tok_.text) + "'";
@@ -138,41 +142,56 @@ std::string Parser::describe_current() const {
 
 // --- Grammar rules -------------------------------------------------------------
 
+template <typename T>
+void Parser::add_declaration(std::vector<T>& declared, T&& item, const std::string& kind) {
+    if (const T* first = find_by_name(declared, item.name)) {
+        diags_.error(item.loc,
+                     kind + " '" + item.name + "' is already declared at line " +
+                         std::to_string(first->loc.line),
+                     "duplicate-" + kind);
+        return;
+    }
+    declared.push_back(std::move(item));
+}
+
 ast::Score Parser::parse() {
     ast::Score score;
     parse_header(score);
 
     while (!check(TokenKind::Eof)) {
-        if (!check(TokenKind::KwVoice)) {
-            error_here("expected 'voice', found " + describe_current());
-            skip_until({TokenKind::KwVoice});
-            continue;
-        }
-        ast::Voice voice;
-        if (parse_voice(voice)) {
-            if (const ast::Voice* first = find_voice(score, voice.name)) {
-                diags_.error(voice.loc,
-                             "voice '" + voice.name + "' is already declared at line " +
-                                 std::to_string(first->loc.line),
-                             "duplicate-voice");
+        if (check(TokenKind::KwPhrase)) {
+            ast::Phrase phrase;
+            if (parse_phrase(phrase)) {
+                add_declaration(phrases_, std::move(phrase), "phrase");
             } else {
-                score.voices.push_back(std::move(voice));
+                skip_to_declaration();
+            }
+        } else if (check(TokenKind::KwVoice)) {
+            ast::Voice voice;
+            if (parse_voice(voice)) {
+                add_declaration(score.voices, std::move(voice), "voice");
+            } else {
+                skip_to_declaration();
             }
         } else {
-            skip_until({TokenKind::KwVoice});
+            error_here("expected 'voice' or 'phrase', found " + describe_current());
+            skip_to_declaration();
         }
     }
 
     if (score.voices.empty() && !diags_.has_errors()) {
         error_here("expected at least one voice");
     }
+    score.phrases = std::move(phrases_);
     return score;
 }
 
 void Parser::parse_header(ast::Score& score) {
-    if (!parse_key(score.key)) skip_until({TokenKind::KwTime, TokenKind::KwVoice});
+    if (!parse_key(score.key))
+        skip_until({TokenKind::KwTime, TokenKind::KwPhrase, TokenKind::KwVoice});
     if (!parse_time(score.time)) {
-        skip_until({TokenKind::KwPickup, TokenKind::KwTempo, TokenKind::KwVoice});
+        skip_until(
+            {TokenKind::KwPickup, TokenKind::KwTempo, TokenKind::KwPhrase, TokenKind::KwVoice});
     }
 
     if (check(TokenKind::KwPickup)) {
@@ -180,7 +199,7 @@ void Parser::parse_header(ast::Score& score) {
         if (parse_pickup(pickup)) {
             score.pickup = pickup;
         } else {
-            skip_until({TokenKind::KwTempo, TokenKind::KwVoice});
+            skip_until({TokenKind::KwTempo, TokenKind::KwPhrase, TokenKind::KwVoice});
         }
     }
 
@@ -189,7 +208,7 @@ void Parser::parse_header(ast::Score& score) {
         if (parse_tempo(tempo)) {
             score.tempo = tempo;
         } else {
-            skip_until({TokenKind::KwVoice});
+            skip_to_declaration();
         }
     }
 }
@@ -299,6 +318,23 @@ bool Parser::parse_tempo(ast::Tempo& tempo) {
     return true;
 }
 
+bool Parser::parse_phrase(ast::Phrase& phrase) {
+    phrase.loc = tok_.loc;
+    if (!expect(TokenKind::KwPhrase, "'phrase'")) return false;
+
+    if (!check(TokenKind::Identifier)) {
+        error_here("expected a phrase name (e.g. chorus), found " + describe_current());
+        return false;
+    }
+    phrase.name = std::string(tok_.text);
+    advance();
+
+    if (!expect(TokenKind::LBrace, "'{'")) return false;
+
+    parse_bars(phrase.bars, "phrase '" + phrase.name + "'", phrase.loc);
+    return true;
+}
+
 bool Parser::parse_voice(ast::Voice& voice) {
     voice.loc = tok_.loc;
     if (!expect(TokenKind::KwVoice, "'voice'")) return false;
@@ -312,45 +348,82 @@ bool Parser::parse_voice(ast::Voice& voice) {
 
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 
-    ast::NoteValue current;  // sticky duration: starts as a quarter note
-    while (true) {
-        if (accept(TokenKind::RBrace)) {
-            if (voice.bars.empty()) {
-                diags_.error(voice.loc, "voice '" + voice.name + "' has no notes");
-            }
-            return true;
-        }
-        if (check(TokenKind::Eof) || check(TokenKind::KwVoice)) {
-            // Missing '}': report it and keep what we have.
-            error_here("expected '}' to close voice '" + voice.name + "', found " +
-                       describe_current());
-            return true;
-        }
-        if (check(TokenKind::Bar)) {
-            error_here("empty bar");
-            advance();
-            continue;
-        }
+    parse_bars(voice.bars, "voice '" + voice.name + "'", voice.loc);
+    return true;
+}
 
-        ast::Bar bar;
-        parse_bar(bar, current);
-        if (!bar.events.empty()) voice.bars.push_back(std::move(bar));
-        accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+void Parser::parse_call(std::vector<ast::Bar>& bars) {
+    const std::string name(tok_.text);
+    const ast::Phrase* phrase = find_by_name(phrases_, name);
+    if (!phrase) {
+        diags_.error(tok_.loc,
+                     "unknown phrase '" + name + "' (a phrase must be declared before it is used)",
+                     "unknown-phrase");
+        advance();
+        accept(TokenKind::Bar);
+        return;
+    }
+    for (std::size_t i = 0; i < phrase->bars.size(); ++i) {
+        ast::Bar bar = phrase->bars[i];  // a copy: the phrase may be called again
+        if (bar.phrase.empty()) {        // not empty if it comes from an inner phrase
+            bar.phrase = name;
+            bar.phrase_bar = i + 1;
+        }
+        bars.push_back(std::move(bar));
+    }
+    advance();
+
+    // A call takes whole bars, so only a bar line or the end may follow.
+    if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+        !at_declaration()) {
+        error_here("expected '|' after phrase '" + name + "', found " + describe_current());
     }
 }
 
 void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
     bar.loc = tok_.loc;
     while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
-           !check(TokenKind::KwVoice)) {
+           !at_declaration()) {
         if (check(TokenKind::Note) || check(TokenKind::Rest)) {
             ast::Event event;
             parse_event(event, current);
             bar.events.push_back(event);
+        } else if (check(TokenKind::Identifier) && find_by_name(phrases_, tok_.text)) {
+            error_here("expected '|' before phrase " + describe_current());
+            advance();
         } else {
             error_here("expected a note or a rest, found " + describe_current());
             advance();
         }
+    }
+}
+
+void Parser::parse_bars(std::vector<ast::Bar>& bars, const std::string& what, SourceLoc loc) {
+    ast::NoteValue current;  // sticky duration: starts as a quarter note
+    bool has_calls = false;
+    while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
+        if (check(TokenKind::Bar)) {
+            error_here("empty bar");
+            advance();
+            continue;
+        }
+        if (check(TokenKind::Identifier)) {
+            parse_call(bars);
+            has_calls = true;
+            continue;
+        }
+
+        ast::Bar bar;
+        parse_bar(bar, current);
+        if (!bar.events.empty()) bars.push_back(std::move(bar));
+        accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+    }
+
+    if (!accept(TokenKind::RBrace)) {
+        // Missing '}': report it and keep what we have.
+        error_here("expected '}' to close " + what + ", found " + describe_current());
+    } else if (bars.empty() && !has_calls) {  // an unknown phrase is already reported
+        diags_.error(loc, what + " has no notes");
     }
 }
 

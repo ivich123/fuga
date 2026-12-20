@@ -50,6 +50,9 @@ marked with [`// fuga: allow voice-crossing`](#allowing-a-warning).
 🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
 with FluidSynth and the GeneralUser GS soundfont.
 
+[`examples/canon_phrases.fuga`](examples/canon_phrases.fuga) is the same canon written with
+[phrases](#phrases), and compiles to the same MIDI file.
+
 There is also a chorale by Bach, *Christus, der ist mein Leben* (BWV 281), with a pickup
 and ties: [`examples/bach_bwv281.fuga`](examples/bach_bwv281.fuga)
 ([listen](examples/bach_bwv281.mp3)). It compiles without a single warning.
@@ -100,9 +103,25 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Ties            | `C4:2~ C4:4`, also across bar lines: `C4:1~ \| C4:2`   |
 | Bar lines       | `\|` (a trailing one before `}` is allowed)             |
 | Voices          | `voice soprano { ... }`, one or more                    |
+| Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
 
 Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
+
+### Phrases
+
+A phrase is a named group of bars, like a function. Voices call it by its name:
+
+```
+phrase ground { C3:2 G2 | A2 F2 }
+
+voice bass { ground | ground | C3:1 }
+```
+
+It is declared before it is used, takes whole bars, and can call earlier phrases. It
+always sounds the same: durations are not inherited into a phrase or out of it. The rules
+check the expanded voices, joins between calls included, and a mistake inside a phrase is
+reported once, however many times it is called.
 
 ## Rules
 
@@ -117,7 +136,8 @@ Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
 | `voice-crossing`   | warning  | no voice sounds above a higher one, like the alto over the soprano |
 
 Syntax errors are reported too, with the id `[syntax]`, and so are two voices with
-the same name (`[duplicate-voice]`).
+the same name (`[duplicate-voice]`), two phrases with the same name
+(`[duplicate-phrase]`) and calls to phrases that do not exist (`[unknown-phrase]`).
 
 - **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass D2–D4.
   Voices with other names are not range-checked. Notes are compared by sound, so
@@ -197,8 +217,8 @@ examples/      real pieces
 
 ## Roadmap
 
-- **v0.2 — Writing real music:** repeats and reusable sections,
-  multi-bar rests. (Ties, triplets, pickup bars and the
+- **v0.2 — Writing real music:** repeats,
+  multi-bar rests. (Phrases, ties, triplets, pickup bars and the
   `tempo` line are done.)
 - **v0.3 — Expression and texture:** dynamics, chords, percussion, style profiles
   (classical, jazz, free) to turn rules on and off.

@@ -3,6 +3,7 @@
 #include "fuga/syntax/ast.hpp"
 
 #include <string>
+#include <vector>
 
 namespace fuga::ast {
 
@@ -32,6 +33,29 @@ std::string to_text(const NoteValue& v) {
     return s;
 }
 
+/// @brief Prints the bars of a phrase or a voice. Bars that come from a call
+///        say which bar of which phrase they are.
+void dump_bars(std::FILE* out, const std::vector<Bar>& bars) {
+    for (std::size_t b = 0; b < bars.size(); ++b) {
+        const Bar& bar = bars[b];
+        std::fprintf(out, "    Bar %zu", b + 1);
+        if (!bar.phrase.empty()) {
+            std::fprintf(out, "  (bar %zu of %s)", bar.phrase_bar, bar.phrase.c_str());
+        }
+        std::fprintf(out, "\n");
+        for (const Event& ev : bar.events) {
+            if (ev.kind == EventKind::Rest) {
+                std::fprintf(out, "      Rest %s  <%u:%u>\n", to_text(ev.value).c_str(),
+                             ev.loc.line, ev.loc.column);
+            } else {
+                std::fprintf(out, "      Note %s%d %s%s  <%u:%u>\n", to_text(ev.pitch.pc).c_str(),
+                             ev.pitch.octave, to_text(ev.value).c_str(), ev.tied ? " ~" : "",
+                             ev.loc.line, ev.loc.column);
+            }
+        }
+    }
+}
+
 }  // namespace
 
 void dump(std::FILE* out, const Score& score) {
@@ -52,23 +76,16 @@ void dump(std::FILE* out, const Score& score) {
                      score.tempo->loc.column);
     }
 
+    for (const Phrase& phrase : score.phrases) {
+        std::fprintf(out, "  Phrase %s  <%u:%u>\n", phrase.name.c_str(), phrase.loc.line,
+                     phrase.loc.column);
+        dump_bars(out, phrase.bars);
+    }
     for (const Voice& voice : score.voices) {
         std::fprintf(out, "  Voice %s  <%u:%u>\n", voice.name.c_str(), voice.loc.line,
                      voice.loc.column);
-        for (std::size_t b = 0; b < voice.bars.size(); ++b) {
-            std::fprintf(out, "    Bar %zu\n", b + 1);
-            for (const Event& ev : voice.bars[b].events) {
-                if (ev.kind == EventKind::Rest) {
-                    std::fprintf(out, "      Rest %s  <%u:%u>\n", to_text(ev.value).c_str(),
-                                 ev.loc.line, ev.loc.column);
-                } else {
-                    std::fprintf(out, "      Note %s%d %s%s  <%u:%u>\n",
-                                 to_text(ev.pitch.pc).c_str(), ev.pitch.octave,
-                                 to_text(ev.value).c_str(), ev.tied ? " ~" : "", ev.loc.line,
-                                 ev.loc.column);
-                }
-            }
-        }
+        dump_bars(out, voice.bars);
     }
 }
+
 }  // namespace fuga::ast

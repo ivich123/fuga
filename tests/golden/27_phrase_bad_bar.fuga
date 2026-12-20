@@ -1,0 +1,9 @@
+// A mistake inside a phrase is reported once, where the phrase is written.
+// EXPECT: error bar-length line 7
+
+key C major
+time 4/4
+
+phrase ground { C3:2 G2 | A2 }
+
+voice bass { ground | F2:4 G2 A2 B2 | ground | C3:1 }

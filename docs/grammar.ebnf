@@ -13,10 +13,11 @@
      malformed note: "C44", "C4D4" and "Bb#3" are errors. Write "C4 D4".
    - Numbers (beats, beat units, durations) have no leading zeros: ":04"
      and "time 4/04" are errors.
-   - Keywords are reserved and cannot be voice names:
-     key, time, pickup, tempo, voice, major, minor, r. *)
+   - Keywords are reserved and cannot be voice or phrase names:
+     key, time, pickup, tempo, phrase, voice, major, minor, r. *)
 
-program      = header , voice , { voice } ;   (* voice names must be unique *)
+program      = header , { phrase } , voice , { phrase | voice } ;
+               (* voice names must be unique, and so must phrase names *)
 
 header       = key_decl , time_decl , [ pickup_decl ] , [ tempo_decl ] ;   (* in this order *)
 key_decl     = "key" , pitch_class , mode ;
@@ -26,7 +27,14 @@ pickup_decl  = "pickup" , beats , "/" , denominator ;   (* shorter than a bar *)
 tempo_decl   = "tempo" , integer ;               (* quarter notes per minute, 1 to 400 *)
 beats        = integer ;                        (* 1 to 64 *)
 
-voice        = "voice" , identifier , "{" , bar , { "|" , bar } , [ "|" ] , "}" ;
+voice        = "voice" , identifier , body ;
+phrase       = "phrase" , identifier , body ;
+body         = "{" , part , { "|" , part } , [ "|" ] , "}" ;
+part         = bar | call ;
+
+(* A call stands for all the bars of a phrase, which must be declared earlier
+   in the file. So a phrase can call others, but never itself. *)
+call         = identifier ;
 bar          = event , { event } ;              (* empty bars are errors: "| |" *)
 
 (* "~" ties the note to the next note of the same voice, also across a
@@ -40,7 +48,8 @@ rest         = "r" ;
    fill one ":4". *)
 (* The duration is "sticky": if omitted, the previous one in the same voice
    is used, across bar lines too. The first event of a voice defaults to a
-   quarter note. *)
+   quarter note. Phrases have their own: each one starts with a quarter note,
+   and a call does not change the duration of the voice. *)
 duration     = ":" , denominator , [ "." | "t" ] ;   (* dotted or triplet, not both *)
 denominator  = "1" | "2" | "4" | "8" | "16" | "32" ;
 

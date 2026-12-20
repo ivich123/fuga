@@ -1,0 +1,9 @@
+// Calling a phrase that does not exist is an error, where the call is written.
+// EXPECT: error unknown-phrase line 9
+
+key C major
+time 4/4
+
+phrase ground { C3:2 G2 | A2 F2 }
+
+voice bass { ground | F2:4 G2 A2 B2 | chorus | C3:1 }

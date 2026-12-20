@@ -24,6 +24,15 @@ theory::Rational bar_duration(const ast::Bar& bar) {
     return total;
 }
 
+/// @brief How to call a bar in the messages: `bar 2 of phrase 'ground'` if it
+///        was written in a phrase, or `bar 5 of voice 'bass'`.
+std::string name_of(const ast::Bar& bar, std::size_t index, const ast::Voice& voice) {
+    if (!bar.phrase.empty()) {
+        return "bar " + std::to_string(bar.phrase_bar) + " of phrase '" + bar.phrase + "'";
+    }
+    return "bar " + std::to_string(index + 1) + " of voice '" + voice.name + "'";
+}
+
 }  // namespace
 
 void check_bar_length(const ast::Score& score, DiagnosticEngine& diags) {
@@ -76,9 +85,9 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags) {
                               ", to complete the pickup)";
             }
             diags.error(bar.loc,
-                        "bar " + std::to_string(i + 1) + " of voice '" + voice.name + "' has " +
-                            theory::to_string(beats) + " beats, but " + source + " needs " +
-                            theory::to_string(needed) + alternative,
+                        name_of(bar, i, voice) + " has " + theory::to_string(beats) +
+                            " beats, but " + source + " needs " + theory::to_string(needed) +
+                            alternative,
                         "bar-length");
         }
     }

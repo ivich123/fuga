@@ -31,6 +31,7 @@ enum class TokenKind : std::uint8_t {
     KwMajor,   ///< `major`
     KwMinor,   ///< `minor`
     KwPickup,  ///< `pickup`
+    KwPhrase,  ///< `phrase`
 
     // Literals
     Identifier,  ///< Voice name: lowercase letters, digits and `_` (e.g. `soprano`).

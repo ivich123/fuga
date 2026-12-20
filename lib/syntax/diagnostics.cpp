@@ -1,17 +1,27 @@
 #include "fuga/syntax/diagnostics.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace fuga {
 
 void DiagnosticEngine::error(SourceLoc loc, std::string message, std::string rule) {
-    diags_.push_back({Severity::Error, loc, std::move(message), std::move(rule)});
-    ++error_count_;
+    if (add({Severity::Error, loc, std::move(message), std::move(rule)})) ++error_count_;
 }
 
 void DiagnosticEngine::warning(SourceLoc loc, std::string message, std::string rule) {
     if (allowed_.contains({loc.line, rule})) return;
-    diags_.push_back({Severity::Warning, loc, std::move(message), std::move(rule)});
+    add({Severity::Warning, loc, std::move(message), std::move(rule)});
+}
+
+bool DiagnosticEngine::add(Diagnostic diag) {
+    const bool repeated = std::any_of(diags_.begin(), diags_.end(), [&](const Diagnostic& d) {
+        return d.loc.line == diag.loc.line && d.loc.column == diag.loc.column &&
+               d.rule == diag.rule && d.message == diag.message;
+    });
+    if (repeated) return false;
+    diags_.push_back(std::move(diag));
+    return true;
 }
 
 void DiagnosticEngine::allow(std::uint32_t line, std::string rule) {

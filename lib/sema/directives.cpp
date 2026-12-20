@@ -20,8 +20,9 @@ constexpr std::array<std::string_view, 4> kWarnings{"range", "parallel-fifths", 
                                                     "voice-crossing"};
 
 /// @brief The rules that cannot be silenced, because they are errors.
-constexpr std::array<std::string_view, 5> kErrors{"syntax", "duplicate-voice", "pickup",
-                                                  "bar-length", "tie"};
+constexpr std::array<std::string_view, 7> kErrors{
+    "syntax", "duplicate-voice", "duplicate-phrase", "unknown-phrase", "pickup", "bar-length",
+    "tie"};
 
 constexpr std::string_view kSpaces = " \t\r";
 constexpr std::string_view kPrefix = "fuga:";
