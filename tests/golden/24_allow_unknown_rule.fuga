@@ -1,0 +1,8 @@
+// A typo in the rule is reported, and the warning is not silenced.
+// EXPECT: warning directive line 8
+// EXPECT: warning range line 8
+
+key C major
+time 4/4
+
+voice bass { C2:1 }  // fuga: allow rnage
