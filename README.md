@@ -61,6 +61,10 @@ And for chords, *When the Saints Go Marching In* for trumpet, guitar and walking
 [`examples/when_the_saints.fuga`](examples/when_the_saints.fuga)
 ([listen](examples/when_the_saints.mp3)).
 
+For richer harmony, *Last Metro* is an original soul ballad with ninths, borrowed dominants
+and a bridge of ii–V–I chains: [`examples/last_metro.fuga`](examples/last_metro.fuga)
+([listen](examples/last_metro.mp3)).
+
 ## Quick start
 
 Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
