@@ -44,8 +44,8 @@ canon.fuga:29:3: warning: parallel fifths between 'tenor' and 'bass' (E3-A2 -> A
 
 The first two were the same mistake, copied from voice to voice by the canon itself.
 The fixed arrangement, [`examples/canon.fuga`](examples/canon.fuga), has no parallels
-left. Its voices still cross a few times, which is normal in a canon, and `fugac` points
-it out with `voice-crossing` warnings.
+left. Its voices still cross a few times, which is normal in a canon, so those lines are
+marked with [`// fuga: allow voice-crossing`](#allowing-a-warning).
 
 🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
 with FluidSynth and the GeneralUser GS soundfont.
@@ -131,6 +131,21 @@ the same name (`[duplicate-voice]`).
   C–Abb is a diminished sixth, even though both span 7 semitones.
 
 Errors stop the MIDI output; warnings don't. Details: [`docs/rules.md`](docs/rules.md).
+
+### Allowing a warning
+
+Rules have exceptions. When you break one on purpose, say so in a comment and the warning
+goes away on that line only:
+
+```
+voice alto { G4:4 B4 F4 G4 }  // fuga: allow voice-crossing
+
+// fuga: allow range, parallel-fifths
+voice bass { C2:2 D2 }
+```
+
+At the end of a line it applies to that line; alone, to the next line of music. Errors
+cannot be allowed, and a misspelled rule is reported.
 
 ## Command line
 

@@ -22,9 +22,33 @@ exit with code 1; **warnings** don't.
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `voice-crossing`   | warning  | [`lib/sema/checks/voice_crossing.cpp`](../lib/sema/checks/voice_crossing.cpp) |
+| `directive`        | warning  | [`lib/sema/directives.cpp`](../lib/sema/directives.cpp)                |
 
 The semantic checks (`pickup`, `bar-length`, `tie`, `range`, parallels,
 `voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
+
+## Allowing a warning
+
+`// fuga: allow <rule>` silences a rule where breaking it is intended:
+
+- **At the end of a line of music**, it applies to that line. This is the line shown in
+  the warning.
+- **Alone on its line**, it applies to the next line of music, skipping blank lines and
+  other comments.
+- **Several rules** are separated by commas: `// fuga: allow range, voice-crossing`.
+- **A reason** can follow in a second comment: `// fuga: allow range // deep basses`.
+
+Only warnings can be allowed: `range`, `parallel-fifths`, `parallel-octaves` and
+`voice-crossing`. A warning that involves two voices is silenced on the line it points at.
+
+## `directive` (warning)
+
+A `// fuga:` comment has a mistake: an unknown rule, a rule that is an error, or a word
+other than `allow`. It is reported so that a typo does not go unnoticed.
+
+```
+allow_unknown_rule.fuga:8:37: warning: unknown rule 'rnage' [directive]
+```
 
 ---
 
