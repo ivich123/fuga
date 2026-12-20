@@ -1,0 +1,9 @@
+// The second chord does not exist. It is reported once, where it is written.
+// EXPECT: error unknown-chord line 7
+
+key C major
+time 4/4
+
+progression verse { C | Amin | F }
+
+chords { verse | verse }

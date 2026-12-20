@@ -1,0 +1,158 @@
+/// @file test_chords.cpp
+/// @brief Unit tests for the chords in the language: parser, checks, time and MIDI.
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "fuga/backend/midi.hpp"
+#include "fuga/sema/checks.hpp"
+#include "fuga/sema/chords.hpp"
+#include "fuga/syntax/parser.hpp"
+
+using fuga::theory::Rational;
+
+namespace {
+
+/// @brief A score in 4/4 with @p body after the header, parsed and checked.
+struct Checked {
+    explicit Checked(const std::string& body, const std::string& header = "time 4/4\n")
+        : text("key C major\n" + header + body) {
+        fuga::Parser parser(text, diags);
+        score = parser.parse();
+        if (!diags.has_errors()) fuga::sema::run_all_checks(score, diags);
+    }
+
+    /// @brief The only diagnostic, as `rule: message`, or how many there are.
+    [[nodiscard]] std::string only() const {
+        if (diags.all().size() != 1) return std::to_string(diags.all().size()) + " diagnostics";
+        return diags.all()[0].rule + ": " + diags.all()[0].message;
+    }
+
+    /// @brief The chords and the moments they start: `C@0 F@1 G7@3/2`.
+    [[nodiscard]] std::string timeline() const {
+        std::string out;
+        for (const auto& c : fuga::sema::chord_timeline(score)) {
+            out += (out.empty() ? "" : " ") + (c.chord ? to_string(*c.chord) : "r") + "@" +
+                   to_string(c.start);
+        }
+        return out;
+    }
+
+    std::string text;  ///< Owns the source.
+    fuga::DiagnosticEngine diags;
+    fuga::ast::Score score;
+};
+
+}  // namespace
+
+TEST(Chords, ABarIsSharedEqually) {
+    const Checked c("chords { C | F G7 | C F G | Am }");
+    ASSERT_TRUE(c.diags.all().empty());
+    EXPECT_EQ(c.timeline(), "C@0 F@1 G7@3/2 C@2 F@7/3 G@8/3 Am@3");
+}
+
+TEST(Chords, WrittenDurationsAreInheritedInsideTheBar) {
+    const Checked c("chords { C:4 F G C | F | r:2 G7 }");
+    ASSERT_TRUE(c.diags.all().empty());
+    EXPECT_EQ(c.timeline(), "C@0 F@1/4 G@1/2 C@3/4 F@1 r@2 G7@5/2");
+}
+
+TEST(Chords, ProgressionsAreExpanded) {
+    const Checked c("progression a { C | F }\nprogression b { a | G7 }\nchords { b | C | a }");
+    ASSERT_TRUE(c.diags.all().empty());
+    EXPECT_EQ(c.timeline(), "C@0 F@1 G7@2 C@3 C@4 F@5");
+}
+
+TEST(Chords, C7IsANoteInAVoiceAndAChordInTheChords) {
+    const Checked c("voice v { C7:1 }\nchords { C7 }\nvoice w { C6:1 }\nphrase p { C7:1 }");
+    ASSERT_TRUE(c.diags.all().empty());
+    EXPECT_EQ(c.score.voices.at(0).bars.at(0).events.at(0).pitch.octave, 7);
+    EXPECT_EQ(c.score.chords->bars.at(0).events.at(0).symbol, "C7");
+    EXPECT_EQ(c.score.voices.size(), 2u);
+}
+
+TEST(Chords, VoicesAreNotNeeded) {
+    EXPECT_TRUE(Checked("chords { C }").diags.all().empty());
+    EXPECT_TRUE(Checked("progression a { C }").diags.has_errors());
+}
+
+TEST(Chords, FollowThePickupAndTheShortLastBar) {
+    const Checked c("voice v { C4 | D4:2. | E4:2 }\nchords { r | C | F G }",
+                    "time 3/4\npickup 1/4\n");
+    ASSERT_TRUE(c.diags.all().empty());
+    EXPECT_EQ(c.timeline(), "r@0 C@1/4 F@1 G@5/4");  // the last bar is two quarters
+    EXPECT_EQ(fuga::sema::chord_timeline(c.score).back().end, Rational(3, 2));
+}
+
+TEST(Chords, SemanticMistakes) {
+    EXPECT_EQ(Checked("chords { C | Amin }").only(), "unknown-chord: unknown chord 'Amin'");
+    EXPECT_EQ(Checked("progression a { H7 C }\nchords { C }").diags.all()[0].rule, "syntax");
+    EXPECT_EQ(Checked("progression unused { Cx }\nchords { C }").only(),
+              "unknown-chord: unknown chord 'Cx'");
+    EXPECT_EQ(Checked("chords { C | F:4 G }").only(),
+              "bar-length: bar 2 of the chords has 2 beats, but time 4/4 needs 4");
+    EXPECT_EQ(Checked("progression a { C | F:2 }\nchords { a | a }").only(),
+              "bar-length: bar 2 of progression 'a' has 2 beats, but time 4/4 needs 4");
+}
+
+TEST(Chords, SyntaxMistakesAreReportedOnce) {
+    for (const char* body : {
+             "chords { }",
+             "chords { C | | F }",
+             "chords { C",
+             "chords C }",
+             "progression { C }",
+             "chords { C F:2 }",
+             "chords { C:3 }",
+             "chords { C/E | F }",
+             "chords { C ~ | F }",
+             "chords { verse }",
+             "progression a { a }",
+             "chords { C }\nchords { F }",
+             "progression a { C }\nprogression a { F }\nchords { a }",
+             "progression a { C }\nchords { a F }",
+             "progression a { C }\nchords { a(up 8) | C }",
+         }) {
+        EXPECT_EQ(Checked(body).diags.all().size(), 1u) << body;
+    }
+}
+
+TEST(Voicing, SharedNotesDoNotMove) {
+    const auto midi = [](const char* symbol) {
+        std::vector<int> out;
+        for (const auto& p : fuga::theory::voicing(*fuga::theory::parse_chord(symbol))) {
+            out.push_back(p.midi());
+        }
+        return out;
+    };
+    EXPECT_EQ(midi("C"), (std::vector<int>{48, 55, 60, 64}));       // C3, G3 C4 E4
+    EXPECT_EQ(midi("Am"), (std::vector<int>{45, 57, 60, 64}));      // A2, A3 C4 E4
+    EXPECT_EQ(midi("F"), (std::vector<int>{41, 57, 60, 65}));       // F2, A3 C4 F4
+    EXPECT_EQ(midi("G7"), (std::vector<int>{43, 55, 59, 62, 65}));  // G2, G3 B3 D4 F4
+}
+
+TEST(Midi, ChordTrack) {
+    const Checked c("chords { C r }");
+    ASSERT_TRUE(c.diags.all().empty());
+    const std::vector<std::uint8_t> file = fuga::backend::to_midi(c.score);
+    EXPECT_EQ(file.at(11), 2);  // two tracks: the conductor and the chords
+    const std::vector<std::uint8_t> expected{
+        0x00, 0xFF, 0x03, 0x06, 'c', 'h', 'o', 'r', 'd', 's',  // track name
+        0x00, 0xC0, 0,                                         // instrument: piano
+        0x00, 0x90, 48,   55,                                  // C3 G3 C4 E4 start together
+        0x00, 0x90, 55,   55,                                  //
+        0x00, 0x90, 60,   55,                                  //
+        0x00, 0x90, 64,   55,                                  //
+        0x87, 0x40, 0x80, 48,   64,                            // and end after 960 ticks, a half
+        0x00, 0x80, 55,   64,                                  //
+        0x00, 0x80, 60,   64,                                  //
+        0x00, 0x80, 64,   64,                                  //
+        0x00, 0xFF, 0x2F, 0x00,                                // end of track
+    };
+    EXPECT_NE(std::search(file.begin(), file.end(), expected.begin(), expected.end()), file.end());
+}

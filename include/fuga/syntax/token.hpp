@@ -24,20 +24,23 @@ struct SourceLoc {
 /// @brief The kind of a token.
 enum class TokenKind : std::uint8_t {
     // Keywords
-    KwKey,     ///< `key`
-    KwTime,    ///< `time`
-    KwTempo,   ///< `tempo`
-    KwVoice,   ///< `voice`
-    KwMajor,   ///< `major`
-    KwMinor,   ///< `minor`
-    KwPickup,  ///< `pickup`
-    KwPhrase,  ///< `phrase`
+    KwKey,          ///< `key`
+    KwTime,         ///< `time`
+    KwTempo,        ///< `tempo`
+    KwVoice,        ///< `voice`
+    KwMajor,        ///< `major`
+    KwMinor,        ///< `minor`
+    KwPickup,       ///< `pickup`
+    KwPhrase,       ///< `phrase`
+    KwChords,       ///< `chords`
+    KwProgression,  ///< `progression`
 
     // Literals
     Identifier,  ///< Voice name: lowercase letters, digits and `_` (e.g. `soprano`).
     PitchClass,  ///< Note without octave, used in `key` (e.g. `C`, `F#`, `Bb`).
     Note,        ///< Note with octave (e.g. `C4`, `F#3`, `Bb2`). C4 is middle C.
     Rest,        ///< `r`
+    Chord,       ///< Chord symbol (e.g. `C`, `Am7`). Only inside `chords` and `progression`.
     Duration,    ///< Colon, denominator, optional `.` or `t` (e.g. `:4`, `:4.`, `:8t`).
     Integer,     ///< Unsigned integer, used in `time 4/4` and `tempo 80`.
 

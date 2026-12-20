@@ -17,6 +17,9 @@ exit with code 1; **warnings** don't.
 | `duplicate-voice`  | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `duplicate-phrase` | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `unknown-phrase`   | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `duplicate-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                  |
+| `unknown-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `unknown-chord`    | error    | [`lib/sema/checks/chords.cpp`](../lib/sema/checks/chords.cpp)          |
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
@@ -26,7 +29,7 @@ exit with code 1; **warnings** don't.
 | `voice-crossing`   | warning  | [`lib/sema/checks/voice_crossing.cpp`](../lib/sema/checks/voice_crossing.cpp) |
 | `directive`        | warning  | [`lib/sema/directives.cpp`](../lib/sema/directives.cpp)                |
 
-The semantic checks (`pickup`, `bar-length`, `tie`, `range`, parallels,
+The semantic checks (`unknown-chord`, `pickup`, `bar-length`, `tie`, `range`, parallels,
 `voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
 
 ## Allowing a warning
@@ -106,6 +109,22 @@ file. For the same reason, a phrase cannot call itself.
 unknown_phrase.fuga:9:39: error: unknown phrase 'chorus' (a phrase must be declared before it is used) [unknown-phrase]
 ```
 
+## `duplicate-progression` and `unknown-progression` (errors)
+
+The same as `duplicate-phrase` and `unknown-phrase`, for the named lists of chords.
+
+## `unknown-chord` (error)
+
+The symbol is not a chord that Fuga knows: the types are listed in the
+[grammar](grammar.ebnf). Progressions are checked even if they are never used.
+
+```
+unknown_chord.fuga:7:25: error: unknown chord 'Amin' [unknown-chord]
+```
+
+The other rules about notes (`range`, parallels, `voice-crossing`) look only at the voices,
+not at the notes of the chords.
+
 ## `pickup` (error)
 
 A pickup (anacrusis) is a short first bar that leads into the first full one. It is
@@ -144,6 +163,9 @@ and the same mistake is reported only once:
 ```
 phrase_bad_bar.fuga:7:27: error: bar 2 of phrase 'ground' has 2 beats, but time 4/4 needs 4 [bar-length]
 ```
+
+Bars of `chords` are checked too, if their chords have durations. Without them, the chords
+share the bar and always fill it.
 
 There is no separate rule for triplets: one with a missing note leaves the bar short, so
 it is reported here.

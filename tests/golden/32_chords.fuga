@@ -1,0 +1,9 @@
+// A list of chords: a name, a bar shared by two chords, and written durations.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+progression verse { C | Am7 | F G7 }
+
+chords { verse | verse | C7:4 F C:2 | C:2. r:4 }

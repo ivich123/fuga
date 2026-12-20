@@ -56,6 +56,24 @@ void dump_bars(std::FILE* out, const std::vector<Bar>& bars) {
     }
 }
 
+/// @brief Prints the bars of a progression or of the chords.
+void dump_bars(std::FILE* out, const std::vector<ChordBar>& bars) {
+    for (std::size_t b = 0; b < bars.size(); ++b) {
+        const ChordBar& bar = bars[b];
+        std::fprintf(out, "    Bar %zu", b + 1);
+        if (!bar.progression.empty()) {
+            std::fprintf(out, "  (bar %zu of %s)", bar.progression_bar, bar.progression.c_str());
+        }
+        std::fprintf(out, "\n");
+        for (const ChordEvent& ev : bar.events) {
+            const std::string text = ev.symbol.empty() ? "Rest" : "Chord " + ev.symbol;
+            std::fprintf(out, "      %s%s  <%u:%u>\n", text.c_str(),
+                         ev.value ? (" " + to_text(*ev.value)).c_str() : "", ev.loc.line,
+                         ev.loc.column);
+        }
+    }
+}
+
 }  // namespace
 
 void dump(std::FILE* out, const Score& score) {
@@ -80,6 +98,15 @@ void dump(std::FILE* out, const Score& score) {
         std::fprintf(out, "  Phrase %s  <%u:%u>\n", phrase.name.c_str(), phrase.loc.line,
                      phrase.loc.column);
         dump_bars(out, phrase.bars);
+    }
+    for (const Progression& progression : score.progressions) {
+        std::fprintf(out, "  Progression %s  <%u:%u>\n", progression.name.c_str(),
+                     progression.loc.line, progression.loc.column);
+        dump_bars(out, progression.bars);
+    }
+    if (score.chords) {
+        std::fprintf(out, "  Chords  <%u:%u>\n", score.chords->loc.line, score.chords->loc.column);
+        dump_bars(out, score.chords->bars);
     }
     for (const Voice& voice : score.voices) {
         std::fprintf(out, "  Voice %s  <%u:%u>\n", voice.name.c_str(), voice.loc.line,

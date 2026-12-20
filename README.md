@@ -57,6 +57,10 @@ There is also a chorale by Bach, *Christus, der ist mein Leben* (BWV 281), with 
 and ties: [`examples/bach_bwv281.fuga`](examples/bach_bwv281.fuga)
 ([listen](examples/bach_bwv281.mp3)). It compiles without a single warning.
 
+And for chords, *When the Saints Go Marching In* with a walking bass:
+[`examples/when_the_saints.fuga`](examples/when_the_saints.fuga)
+([listen](examples/when_the_saints.mp3)).
+
 ## Quick start
 
 Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
@@ -105,6 +109,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Voices          | `voice soprano { ... }`, one or more                    |
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
 | Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
+| Chords          | `chords { C \| Am7 \| F G7 }`                            |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
 
 Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
@@ -137,6 +142,23 @@ voice soprano { theme(up 3) }   // F#4 G4 A4 B4 | C#5 F#4
 voice alto    { theme }
 ```
 
+### Chords
+
+`chords` is a list of chords that sounds under the voices, on a piano. Lists can have names,
+like phrases:
+
+```
+progression verse { C | Am7 | F G7 }
+
+chords { verse | verse | C:2. r:4 }
+```
+
+Chords share their bar equally, so `F G7` is half a bar each, unless they have a duration.
+`fugac` places the notes so that they move as little as possible from one chord to the next.
+
+Any root works, such as `F#` or `Bb`, with these types: major (nothing), `m`, `dim`, `aug`,
+`sus2`, `sus4`, `6`, `m6`, `7`, `maj7`, `m7`, `m7b5`, `dim7`, `add9`, `9`, `maj9` and `m9`.
+
 ## Rules
 
 | Rule id            | Severity | Checks that…                                                      |
@@ -151,7 +173,8 @@ voice alto    { theme }
 
 Syntax errors are reported too, with the id `[syntax]`, and so are two voices with
 the same name (`[duplicate-voice]`), two phrases with the same name
-(`[duplicate-phrase]`) and calls to phrases that do not exist (`[unknown-phrase]`).
+(`[duplicate-phrase]`) and calls to phrases that do not exist (`[unknown-phrase]`). Progressions have the same
+errors, and chords that do not exist are `[unknown-chord]`.
 
 - **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass D2–D4.
   Voices with other names are not range-checked. Notes are compared by sound, so
@@ -233,9 +256,9 @@ examples/      real pieces
 ## Roadmap
 
 - **v0.2 — Writing real music:** repeats,
-  multi-bar rests. (Phrases, ties, triplets, pickup bars and the
+  multi-bar rests. (Phrases, chords, ties, triplets, pickup bars and the
   `tempo` line are done.)
-- **v0.3 — Expression and texture:** dynamics, chords, percussion, style profiles
+- **v0.3 — Expression and texture:** dynamics, percussion, style profiles
   (classical, jazz, free) to turn rules on and off.
 - **Later:** MusicXML export, LilyPond (sheet music), a language server for editor
   integration, a web playground (WebAssembly).

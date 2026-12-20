@@ -1,0 +1,30 @@
+// When the Saints Go Marching In, traditional. Melody, walking bass and chords.
+//
+// The bass walks in quarter notes: it plays the notes of each chord and looks for
+// a near note to step into the next one (Ab2 -> G2, E2 -> F2).
+
+key C major
+time 4/4
+pickup 3/4
+tempo 160
+
+phrase saints { G4:1~ | G4:4 C4 E4 F4 }  // Oh when the saints
+
+progression verse { C | C | C | C | C | C | G7 | G7 }
+progression turn  { C | C7 | F | F | C | C G7 | C | C }
+
+chords { r | verse | turn }
+
+voice melody {
+  C4:4 E4 F4 |
+  saints | saints | G4:2 E4 | C4 E4 | D4:1~ | D4:4 E4 E4 D4 |
+  C4:2. C4:4 | E4:2 G4:4 G4 | F4:1~ | F4:4 r E4 F4 | G4:2 E4 | C4 D4 | C4:1~ | C4:4
+}
+
+voice bass {
+  r:2. |
+  C3:4 E3 G3 E3 | C3 G2 A2 B2 | C3 E3 G3 A3 | G3 E3 D3 B2 |
+  C3 D3 E3 G3 | C3 B2 A2 Ab2 | G2 B2 D3 F3 | G3 F3 D3 B2 |
+  C3 D3 E3 G3 | C3 Bb2 G2 E2 | F2 A2 C3 D3 | F3 D3 C3 A2 |
+  G2 C3 E3 G3 | C3 E3 G2 B2 | C3 G2 E2 G2 | C3
+}

@@ -15,6 +15,8 @@ add_executable(fuga_unittests
   test_parser.cpp
   test_key.cpp
   test_theory.cpp
+  test_chord.cpp
+  test_chords.cpp
   test_sema.cpp
   test_directives.cpp
   test_midi.cpp
