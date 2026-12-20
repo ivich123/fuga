@@ -47,6 +47,10 @@ void check_parallels(const ast::Score& score, DiagnosticEngine& diags);
 /// that causes it. A unison is not a crossing.
 void check_voice_crossing(const ast::Score& score, DiagnosticEngine& diags);
 
+/// @brief Rule `unknown-chord` (error): every chord symbol must be one of those
+///        listed in theory::parse_chord.
+void check_chords(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Rule `pickup` (error): a pickup must be shorter than a whole bar.
 ///
 /// `pickup 3/4` in `time 3/4` is a full bar, not a pickup. Scores without a

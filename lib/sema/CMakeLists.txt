@@ -1,8 +1,10 @@
 add_library(fuga_sema
   convert.cpp
   timeline.cpp
+  chords.cpp
   directives.cpp
   checks.cpp
+  checks/chords.cpp
   checks/pickup.cpp
   checks/bar_length.cpp
   checks/range.cpp
