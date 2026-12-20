@@ -34,7 +34,13 @@ part         = bar | call ;
 
 (* A call stands for all the bars of a phrase, which must be declared earlier
    in the file. So a phrase can call others, but never itself. *)
-call         = identifier ;
+call         = identifier , [ transposition ] ;
+
+(* "theme(down 8)" moves the notes along the scale of the key. Intervals are
+   counted as musicians do: 3 is a third, 8 an octave. "up" and "down" are not
+   reserved words. *)
+transposition = "(" , ( "up" | "down" ) , interval , ")" ;
+interval     = integer ;                        (* 2 to 70 *)
 bar          = event , { event } ;              (* empty bars are errors: "| |" *)
 
 (* "~" ties the note to the next note of the same voice, also across a

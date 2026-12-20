@@ -1,0 +1,10 @@
+// Any interval works, and follows the key: in D major, a third above D is F#.
+// EXPECT: ok
+
+key D major
+time 4/4
+
+phrase theme { D4:4 E4 F#4 G4 | A4:2 D4 }
+
+voice soprano { theme(up 3) }
+voice alto    { theme }

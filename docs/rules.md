@@ -44,7 +44,8 @@ Only warnings can be allowed: `range`, `parallel-fifths`, `parallel-octaves` and
 `voice-crossing`. A warning that involves two voices is silenced on the line it points at.
 
 Warnings about the notes of a phrase point at the phrase, so allowing a rule there
-allows it in every call.
+allows it in every call. If the call moves the phrase, the message shows the note that
+sounds, not the one that is written: `theme(down 8)` with a G4 is reported as G3.
 
 ## `directive` (warning)
 
@@ -69,6 +70,8 @@ The file does not follow the [grammar](grammar.ebnf). Some examples:
 - an invalid pickup (`pickup 1/5`; same numbers as `time`) or a `pickup` line after `tempo`;
 - a key note with an octave (`key C4 major`) or a mode other than `major`/`minor`;
 - a tied rest (`r:2~`);
+- an invalid transposition: `theme(down 0)`, `theme(8)`, or one that moves a note out of
+  the octaves 0 to 9;
 - an empty bar, a voice without notes, a missing `}`, or a file without voices.
 
 The parser recovers from errors, so a single run reports every syntax error instead

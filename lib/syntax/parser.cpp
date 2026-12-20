@@ -10,6 +10,8 @@
 #include <string>
 #include <utility>
 
+#include "fuga/syntax/key.hpp"
+
 namespace fuga {
 
 namespace {
@@ -157,6 +159,7 @@ void Parser::add_declaration(std::vector<T>& declared, T&& item, const std::stri
 ast::Score Parser::parse() {
     ast::Score score;
     parse_header(score);
+    key_ = score.key;
 
     while (!check(TokenKind::Eof)) {
         if (check(TokenKind::KwPhrase)) {
@@ -352,26 +355,74 @@ bool Parser::parse_voice(ast::Voice& voice) {
     return true;
 }
 
+std::optional<int> Parser::parse_transposition() {
+    if (!accept(TokenKind::LParen)) return 0;
+
+    // After a mistake, go on at the end of the call.
+    const auto fail = [&]() -> std::optional<int> {
+        skip_until({TokenKind::RParen, TokenKind::Bar, TokenKind::RBrace, TokenKind::KwPhrase,
+                    TokenKind::KwVoice});
+        accept(TokenKind::RParen);
+        return std::nullopt;
+    };
+
+    // Not keywords: they only have a meaning here, so phrases can use these names.
+    const bool up = tok_.text == "up";
+    if (!up && tok_.text != "down") {
+        error_here("expected 'up' or 'down', found " + describe_current());
+        return fail();
+    }
+    advance();
+
+    if (!check(TokenKind::Integer)) {
+        error_here("expected an interval (e.g. 8, an octave), found " + describe_current());
+        return fail();
+    }
+    const auto interval = parse_unsigned(tok_.text);
+    if (!interval || *interval < 2 || *interval > 70) {
+        error_here("invalid interval " + describe_current() +
+                   " (expected 2 to 70; 8 is an octave)");
+        return fail();
+    }
+    advance();
+
+    if (!expect(TokenKind::RParen, "')'")) return fail();
+
+    // Musicians count both ends: an octave is 8 notes, but 7 steps.
+    const int steps = static_cast<int>(*interval) - 1;
+    return up ? steps : -steps;
+}
+
 void Parser::parse_call(std::vector<ast::Bar>& bars) {
     const std::string name(tok_.text);
+    const SourceLoc loc = tok_.loc;
+    advance();
+    const auto steps = parse_transposition();
+
     const ast::Phrase* phrase = find_by_name(phrases_, name);
     if (!phrase) {
-        diags_.error(tok_.loc,
+        diags_.error(loc,
                      "unknown phrase '" + name + "' (a phrase must be declared before it is used)",
                      "unknown-phrase");
-        advance();
         accept(TokenKind::Bar);
         return;
     }
+
     for (std::size_t i = 0; i < phrase->bars.size(); ++i) {
         ast::Bar bar = phrase->bars[i];  // a copy: the phrase may be called again
         if (bar.phrase.empty()) {        // not empty if it comes from an inner phrase
             bar.phrase = name;
             bar.phrase_bar = i + 1;
         }
+        for (ast::Event& ev : bar.events) {
+            if (ev.kind == ast::EventKind::Note && !transpose(ev.pitch, steps.value_or(0), key_)) {
+                diags_.error(loc, "phrase '" + name +
+                                      "' cannot be moved that far (a note would leave the octaves "
+                                      "0 to 9, or need three sharps or flats)");
+            }
+        }
         bars.push_back(std::move(bar));
     }
-    advance();
 
     // A call takes whole bars, so only a bar line or the end may follow.
     if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&

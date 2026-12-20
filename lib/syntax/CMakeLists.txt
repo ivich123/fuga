@@ -3,6 +3,7 @@ add_library(fuga_syntax
   lexer.cpp
   diagnostics.cpp
   ast.cpp
+  key.cpp
   parser.cpp
 )
 target_include_directories(fuga_syntax PUBLIC ${PROJECT_SOURCE_DIR}/include)

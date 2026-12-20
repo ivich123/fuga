@@ -1,0 +1,9 @@
+// The phrase fits the soprano as written, but not an octave lower.
+// EXPECT: warning range line 7
+
+key C major
+time 4/4
+
+phrase theme { E5:2 C5 | G4:1 }
+
+voice soprano { theme | theme(down 8) }

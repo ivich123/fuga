@@ -1,0 +1,9 @@
+// Intervals are counted from 2, as musicians do: there is no interval 0.
+// EXPECT: error syntax line 9
+
+key C major
+time 4/4
+
+phrase theme { C5:4 D5 E5 C5 }
+
+voice soprano { theme(down 0) }

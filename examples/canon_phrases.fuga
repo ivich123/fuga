@@ -8,7 +8,7 @@
 //
 // The same music as canon.fuga, written with phrases. Every two bars are one, so
 // the canon can be seen in the voices at the end:
-// each one sings what another sang before, sometimes an octave lower (_low).
+// each one sings what another sang before, sometimes an octave lower: (down 8).
 
 key D major
 time 4/4
@@ -18,23 +18,15 @@ phrase silence { r:1 | r:1 }
 phrase ground  { D3:4 A2 B2 F#2 | G2 D3 G2 A2 }
 
 // The voices cross where one enters with the melody over another: it is intended.
-phrase theme       { F#5:4 E5 D5 C#5 | B4 A4 B4 C#5 }  // fuga: allow voice-crossing
-phrase theme_low   { F#4:4 E4 D4 C#4 | B3 A3 B3 C#4 }
-phrase descent     { D5:4 C#5 B4 A4 | G4 F#4 G4 E4 }
-phrase descent_low { D4:4 C#4 B3 A3 | G3 F#3 G3 E3 }
-phrase eighths     { D5:8 F#5 A5 G5 F#5 D5 F#5 E5 | B4 D5 B4 A4 G4 B4 A4 G4 }
-phrase eighths_low { D4:8 F#4 A4 G4 F#4 D4 F#4 E4 | B3 D4 B3 A3 G3 B3 A3 G3 }  // fuga: allow voice-crossing
-phrase dotted      { F#5:4. E5:8 D5:4. C#5:8 | B4:4. G4:8 B4:4. C#5:8 }
-phrase dotted_low  { F#4:4. E4:8 D4:4. C#4:8 | B3:4. G3:8 B3:4. C#4:8 }
-phrase halves      { A4:2 D5 | B4 A4 }
+phrase theme   { F#5:4 E5 D5 C#5 | B4 A4 B4 C#5 }  // fuga: allow voice-crossing
+phrase descent { D5:4 C#5 B4 A4 | G4 F#4 G4 E4 }
+phrase eighths { D5:8 F#5 A5 G5 F#5 D5 F#5 E5 | B4 D5 B4 A4 G4 B4 A4 G4 }  // fuga: allow voice-crossing
+phrase dotted  { F#5:4. E5:8 D5:4. C#5:8 | B4:4. G4:8 B4:4. C#5:8 }
+phrase halves  { A4:2 D5 | B4 A4 }
 
 phrase sixteenths {
   D5:16 C#5 D5 C#5 C#5 B4 C#5 B4 B4 A4 B4 A4 A4 G4 A4 G4 |  // fuga: allow voice-crossing
   G4 F#4 G4 F#4 F#4 E4 F#4 G4 G4 F#4 G4 F#4 G4 F#4 G4 A4
-}
-phrase sixteenths_low {
-  D4:16 C#4 D4 C#4 C#4 B3 C#4 B3 B3 A3 B3 A3 A3 G3 A3 G3 |
-  G3 F#3 G3 F#3 F#3 E3 F#3 G3 G3 F#3 G3 F#3 G3 F#3 G3 A3
 }
 
 voice soprano {
@@ -43,12 +35,14 @@ voice soprano {
 }
 
 voice alto {
-  silence | silence | theme_low | descent | eighths_low | dotted_low | sixteenths | halves |
+  silence | silence | theme(down 8) | descent | eighths(down 8) | dotted(down 8) |
+  sixteenths | halves |
   B4:2 A4 | F#4:1
 }
 
 voice tenor {
-  silence | silence | silence | theme_low | descent_low | eighths_low | dotted_low | sixteenths_low |
+  silence | silence | silence | theme(down 8) | descent(down 8) | eighths(down 8) |
+  dotted(down 8) | sixteenths(down 8) |
   D4:2 A3 | A3:1
 }
 

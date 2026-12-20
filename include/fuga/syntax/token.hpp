@@ -47,6 +47,8 @@ enum class TokenKind : std::uint8_t {
     RBrace,  ///< `}`
     Bar,     ///< `|` (bar line)
     Tie,     ///< `~` (ties a note to the next one)
+    LParen,  ///< `(`
+    RParen,  ///< `)`
 
     // Special
     Eof,    ///< End of input. The lexer returns it forever once reached.

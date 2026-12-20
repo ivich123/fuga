@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "fuga/backend/midi.hpp"
+#include "fuga/syntax/key.hpp"
 #include "fuga/syntax/parser.hpp"
 
 using Bytes = std::vector<std::uint8_t>;
@@ -53,7 +54,7 @@ struct Compiled {
 /// @brief Parses a key signature line and returns its MIDI fifths.
 std::optional<int> fifths(const std::string& key) {
     Compiled c{"key " + key + "\ntime 4/4\nvoice s { C4:1 }"};
-    return fuga::backend::key_signature_fifths(c.score.key);
+    return fuga::key_signature_fifths(c.score.key);
 }
 
 }  // namespace

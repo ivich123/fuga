@@ -1,0 +1,12 @@
+// A call can move a phrase an octave up or down. The tenor answers the soprano,
+// one bar later: together they would make parallel octaves.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+phrase theme { C5:4 D5 E5 C5 }
+phrase bell  { C4:1 }
+
+voice soprano { theme | bell(up 8) }
+voice tenor   { r:1 | theme(down 8) }

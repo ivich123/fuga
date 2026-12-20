@@ -94,6 +94,10 @@ Token Lexer::next() {
             return make(TokenKind::Bar, start, loc);
         case '~':
             return make(TokenKind::Tie, start, loc);
+        case '(':
+            return make(TokenKind::LParen, start, loc);
+        case ')':
+            return make(TokenKind::RParen, start, loc);
         default:
             return error("unexpected character", start, loc);
     }
