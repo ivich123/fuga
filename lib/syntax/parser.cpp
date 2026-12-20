@@ -355,6 +355,21 @@ bool Parser::parse_phrase(ast::Phrase& phrase) {
     return true;
 }
 
+bool Parser::parse_instrument(ast::InstrumentRef& instrument) {
+    // Not a keyword: "on" only has a meaning here.
+    if (!check(TokenKind::Identifier) || tok_.text != "on") return true;
+    advance();
+
+    if (!check(TokenKind::Identifier)) {
+        error_here("expected an instrument (e.g. piano), found " + describe_current());
+        return false;
+    }
+    instrument.name = std::string(tok_.text);
+    instrument.loc = tok_.loc;
+    advance();
+    return true;
+}
+
 bool Parser::parse_progression(ast::Progression& progression) {
     progression.loc = tok_.loc;
     if (!expect(TokenKind::KwProgression, "'progression'")) return false;
@@ -375,6 +390,7 @@ bool Parser::parse_progression(ast::Progression& progression) {
 bool Parser::parse_chords(ast::Chords& chords) {
     chords.loc = tok_.loc;
     if (!expect(TokenKind::KwChords, "'chords'")) return false;
+    if (!parse_instrument(chords.instrument)) return false;
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 
     parse_chord_bars(chords.bars, "'chords'", chords.loc);
@@ -488,6 +504,7 @@ bool Parser::parse_voice(ast::Voice& voice) {
     }
     voice.name = std::string(tok_.text);
     advance();
+    if (!parse_instrument(voice.instrument)) return false;
 
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 

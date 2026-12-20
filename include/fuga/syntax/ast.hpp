@@ -96,11 +96,22 @@ struct Bar {
     std::size_t phrase_bar = 0;  ///< Its number in that phrase, starting at 1.
 };
 
+/// @brief The instrument written after `on`, as in `voice melody on trumpet`.
+struct InstrumentRef {
+    std::string name;  ///< As written. Empty if there is no `on`.
+    SourceLoc loc;     ///< Location of the name.
+};
+
 ///@brief A named voice: `voice soprano { ... }`.
 struct Voice {
-    std::string name;       ///< voice name e.g. `soprano`.
-    std::vector<Bar> bars;  ///< The bars, in order.
-    SourceLoc loc;          ///< Location of the `voice`keyword.
+    std::string name;          ///< voice name e.g. `soprano`.
+    std::vector<Bar> bars;     ///< The bars, in order.
+    SourceLoc loc;             ///< Location of the `voice`keyword.
+    InstrumentRef instrument;  ///< What plays it. Empty for a choir voice.
+
+    /// @brief True for a voice without an instrument. Only these follow the rules
+    ///        of choral writing: parallels, crossings and the SATB ranges.
+    [[nodiscard]] bool is_choral() const { return instrument.name.empty(); }
 };
 
 /// @brief A named group of bars that voices can use: `phrase chorus { ... }`.
@@ -138,6 +149,7 @@ struct Progression {
 struct Chords {
     std::vector<ChordBar> bars;  ///< The bars, in order.
     SourceLoc loc;               ///< Location of the `chords` keyword.
+    InstrumentRef instrument;    ///< What plays them. Empty for a piano.
 };
 
 /// @brief A whole `.fuga` file.
