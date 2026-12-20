@@ -108,7 +108,7 @@ private:
     /// @brief progression = "progression" , identifier , chord_body
     bool parse_progression(ast::Progression& progression);
 
-    /// @brief chords = "chords" , chord_body
+    /// @brief chords = "chords" , instrument , chord_body
     bool parse_chords(ast::Chords& chords);
 
     /// @brief The body of a list of chords, after its "{":
@@ -123,7 +123,11 @@ private:
     /// @brief chord_bar = ( chord | rest ) , [ duration ] , { ... }
     void parse_chord_bar(ast::ChordBar& bar);
 
-    /// @brief voice = "voice" , identifier , body
+    /// @brief instrument = [ "on" , identifier ]
+    /// @return False after an error. True if there is no instrument.
+    bool parse_instrument(ast::InstrumentRef& instrument);
+
+    /// @brief voice = "voice" , identifier , instrument , body
     bool parse_voice(ast::Voice& voice);
     /// @brief The body of a voice or a phrase, after its "{":
     ///        part , { "|" , part } , [ "|" ] , "}", where part = bar | call

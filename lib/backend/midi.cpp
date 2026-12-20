@@ -13,6 +13,7 @@
 #include "fuga/syntax/key.hpp"
 #include "fuga/theory/chord.hpp"
 #include "fuga/theory/duration.hpp"
+#include "fuga/theory/instrument.hpp"
 #include "fuga/theory/rational.hpp"
 
 namespace fuga::backend {
@@ -135,6 +136,12 @@ Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
     return t;
 }
 
+/// @brief The General MIDI program of an instrument, or @p fallback if none is written.
+std::uint8_t program_for(const ast::InstrumentRef& ref, std::uint8_t fallback) {
+    const theory::Instrument* instrument = theory::find_instrument(ref.name);
+    return instrument ? instrument->program : fallback;
+}
+
 /// @brief Appends the start of a track: its name and its instrument.
 void put_track_start(Bytes& out, const std::string& name, std::uint8_t channel,
                      std::uint8_t program) {
@@ -154,7 +161,7 @@ void put_track_start(Bytes& out, const std::string& name, std::uint8_t channel,
 Bytes chord_track(const ast::Score& score, std::size_t index, const MidiOptions& options) {
     Bytes t;
     const std::uint8_t ch = channel_for(index);
-    put_track_start(t, "chords", ch, options.chord_program);
+    put_track_start(t, "chords", ch, program_for(score.chords->instrument, options.chord_program));
 
     // Appends the same event for every note. Only the first one takes time.
     const auto put_all = [&](std::uint8_t status, const std::vector<theory::Pitch>& notes,
@@ -196,7 +203,7 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
     Bytes t;
     const std::uint8_t ch = channel_for(index);
 
-    put_track_start(t, voice.name, ch, options.program);
+    put_track_start(t, voice.name, ch, program_for(voice.instrument, options.program));
 
     // Notes. Each MIDI event stores the time since the previous one, so rests
     // are just time that accumulates until the next note starts. Tied notes

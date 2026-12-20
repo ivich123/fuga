@@ -74,6 +74,9 @@ void dump_bars(std::FILE* out, const std::vector<ChordBar>& bars) {
     }
 }
 
+/// @brief ` on trumpet`, or nothing if there is no instrument.
+std::string to_text(const InstrumentRef& ref) { return ref.name.empty() ? "" : " on " + ref.name; }
+
 }  // namespace
 
 void dump(std::FILE* out, const Score& score) {
@@ -105,12 +108,13 @@ void dump(std::FILE* out, const Score& score) {
         dump_bars(out, progression.bars);
     }
     if (score.chords) {
-        std::fprintf(out, "  Chords  <%u:%u>\n", score.chords->loc.line, score.chords->loc.column);
+        std::fprintf(out, "  Chords%s  <%u:%u>\n", to_text(score.chords->instrument).c_str(),
+                     score.chords->loc.line, score.chords->loc.column);
         dump_bars(out, score.chords->bars);
     }
     for (const Voice& voice : score.voices) {
-        std::fprintf(out, "  Voice %s  <%u:%u>\n", voice.name.c_str(), voice.loc.line,
-                     voice.loc.column);
+        std::fprintf(out, "  Voice %s%s  <%u:%u>\n", voice.name.c_str(),
+                     to_text(voice.instrument).c_str(), voice.loc.line, voice.loc.column);
         dump_bars(out, voice.bars);
     }
 }

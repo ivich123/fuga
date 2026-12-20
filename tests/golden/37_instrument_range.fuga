@@ -1,0 +1,7 @@
+// The range is that of the instrument, not that of the choir voice of that name.
+// EXPECT: warning range line 7
+
+key C major
+time 4/4
+
+voice soprano on flute { C4:2 B3 }

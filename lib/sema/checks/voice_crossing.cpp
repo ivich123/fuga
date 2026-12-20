@@ -17,7 +17,9 @@ namespace {
 
 /// @brief Position of a voice in an SATB choir, from the highest (0) to the lowest (3).
 /// @return The position, or std::nullopt for voices without a known order.
-std::optional<int> position_of(std::string_view name) {
+std::optional<int> position_of(const ast::Voice& voice) {
+    if (!voice.is_choral()) return std::nullopt;
+    const std::string_view name = voice.name;
     if (name == "soprano") return 0;
     if (name == "alto") return 1;
     if (name == "tenor") return 2;
@@ -40,8 +42,8 @@ void check_voice_crossing(const ast::Score& score, DiagnosticEngine& diags) {
     for (std::size_t s = 0; s < timeline.size(); ++s) {
         for (std::size_t u = 0; u < n; ++u) {
             for (std::size_t l = 0; l < n; ++l) {
-                const auto upper_position = position_of(score.voices[u].name);
-                const auto lower_position = position_of(score.voices[l].name);
+                const auto upper_position = position_of(score.voices[u]);
+                const auto lower_position = position_of(score.voices[l]);
                 if (!upper_position || !lower_position) continue;
                 if (*upper_position >= *lower_position) continue;
 

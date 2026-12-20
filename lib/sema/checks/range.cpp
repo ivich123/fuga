@@ -7,6 +7,7 @@
 
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/convert.hpp"
+#include "fuga/theory/instrument.hpp"
 #include "fuga/theory/pitch.hpp"
 
 namespace fuga::sema {
@@ -19,10 +20,16 @@ struct VoiceRange {
     theory::Pitch high;  ///< Highest allowed pitch
 };
 
-/// @brief SATB choir ranges used by the v0 (see docs/rules.md).
-/// @param name Voice name as written in the score.
+/// @brief The range of the instrument of a voice, or that of the SATB choir
+///        voices if it has none (see docs/rules.md).
 /// @return the range, or std::nullopt for voices without a known range.
-std::optional<VoiceRange> range_for(std::string_view name) {
+std::optional<VoiceRange> range_for(const ast::Voice& voice) {
+    if (const auto* instrument = theory::find_instrument(voice.instrument.name)) {
+        return VoiceRange{instrument->low, instrument->high};
+    }
+    if (!voice.is_choral()) return std::nullopt;  // unknown: check_instruments reports it
+
+    const std::string_view name = voice.name;
     using theory::Letter;
     using theory::Pitch;
     if (name == "soprano") return VoiceRange{Pitch{Letter::C, 0, 4}, Pitch{Letter::A, 0, 5}};
@@ -35,13 +42,17 @@ std::optional<VoiceRange> range_for(std::string_view name) {
 
 void check_range(const ast::Score& score, DiagnosticEngine& diags) {
     for (const ast::Voice& voice : score.voices) {
-        const auto range = range_for(voice.name);
+        const auto range = range_for(voice);
         if (!range) continue;  // voices with other names are not checked
 
         // compare by sound (MIDI number): B#3 is as high as C4.
         const int low = range->low.midi();
         const int high = range->high.midi();
         const std::string limits = to_string(range->low) + " to " + to_string(range->high);
+
+        const std::string whose = voice.is_choral()
+                                      ? "voice '" + voice.name + "'"
+                                      : "the instrument '" + voice.instrument.name + "'";
 
         bool continues_tie = false;  // the previous note was tied to this one
         for (const ast::Bar& bar : voice.bars) {
@@ -56,8 +67,8 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags) {
 
                 const char* where = midi < low ? "below" : "above";
                 diags.warning(ev.loc,
-                              "note " + to_string(pitch) + " is " + where +
-                                  " the range of voice '" + voice.name + "' (" + limits + ")",
+                              "note " + to_string(pitch) + " is " + where + " the range of " +
+                                  whose + " (" + limits + ")",
                               "range");
             }
         }

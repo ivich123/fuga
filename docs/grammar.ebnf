@@ -33,7 +33,8 @@ pickup_decl  = "pickup" , beats , "/" , denominator ;   (* shorter than a bar *)
 tempo_decl   = "tempo" , integer ;               (* quarter notes per minute, 1 to 400 *)
 beats        = integer ;                        (* 1 to 64 *)
 
-voice        = "voice" , identifier , body ;
+voice        = "voice" , identifier , [ instrument ] , body ;
+instrument   = "on" , identifier ;             (* "on" is not a reserved word *)
 phrase       = "phrase" , identifier , body ;
 body         = "{" , part , { "|" , part } , [ "|" ] , "}" ;
 part         = bar | call ;
@@ -50,7 +51,7 @@ interval     = integer ;                        (* 2 to 70 *)
 bar          = event , { event } ;              (* empty bars are errors: "| |" *)
 
 (* Chords. A progression is to chords what a phrase is to notes. *)
-chords       = "chords" , chord_body ;
+chords       = "chords" , [ instrument ] , chord_body ;
 progression  = "progression" , identifier , chord_body ;
 chord_body   = "{" , chord_part , { "|" , chord_part } , [ "|" ] , "}" ;
 chord_part   = chord_bar | identifier ;

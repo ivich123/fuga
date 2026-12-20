@@ -25,7 +25,8 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags);
 /// its voice
 ///
 /// Ranges are known for `soprano`, `alto`, `tenor`, and `bass`(see
-/// docs/rules.md). Voices with other names are not checked. Notes are compared
+/// docs/rules.md), and for every instrument, which is used instead if the voice
+/// has one. Other voices are not checked. Notes are compared
 /// by how they sound, so B#3 counts as C4. The second note of a tie is the same
 /// sound as the first, so it is not reported again.
 void check_range(const ast::Score& score, DiagnosticEngine& diags);
@@ -37,15 +38,20 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags);
 /// voices, if both voices move in the same direction and the interval between
 /// them is a perfect fifth (or an octave or unison, compound included) in both
 /// slices, it is reported. A held or repeated note is not motion, and a rest breaks the line.
+/// Only voices without an instrument are checked: in a band, parallels are normal.
 void check_parallels(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rule `voice-crossing` (warning): a voice must not sound above a
 ///        higher one, such as the alto above the soprano.
 ///
-/// Only `soprano`, `alto`, `tenor` and `bass` are checked, whatever order they
-/// are declared in. Each crossing is reported once, when it starts, at the note
-/// that causes it. A unison is not a crossing.
+/// Only `soprano`, `alto`, `tenor` and `bass` are checked, without an instrument
+/// and whatever order they are declared in. Each crossing is reported once, when it starts, at the
+/// note that causes it. A unison is not a crossing.
 void check_voice_crossing(const ast::Score& score, DiagnosticEngine& diags);
+
+/// @brief Rule `unknown-instrument` (error): the name after `on` must be one of
+///        theory::instruments.
+void check_instruments(const ast::Score& score, DiagnosticEngine& diags);
 
 /// @brief Rule `unknown-chord` (error): every chord symbol must be one of those
 ///        listed in theory::parse_chord.
