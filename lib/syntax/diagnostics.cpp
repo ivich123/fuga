@@ -10,7 +10,12 @@ void DiagnosticEngine::error(SourceLoc loc, std::string message, std::string rul
 }
 
 void DiagnosticEngine::warning(SourceLoc loc, std::string message, std::string rule) {
+    if (allowed_.contains({loc.line, rule})) return;
     diags_.push_back({Severity::Warning, loc, std::move(message), std::move(rule)});
+}
+
+void DiagnosticEngine::allow(std::uint32_t line, std::string rule) {
+    allowed_.emplace(line, std::move(rule));
 }
 
 void print_diagnostic(std::FILE* out, std::string_view file, const Diagnostic& diag) {

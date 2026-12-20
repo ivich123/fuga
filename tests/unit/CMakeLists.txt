@@ -15,6 +15,7 @@ add_executable(fuga_unittests
   test_parser.cpp
   test_theory.cpp
   test_sema.cpp
+  test_directives.cpp
   test_midi.cpp
 )
 target_link_libraries(fuga_unittests PRIVATE fuga_backend GTest::gtest_main)

@@ -3,6 +3,7 @@
    Lexical conventions (implemented in lib/syntax/lexer.cpp):
    - Comments start with "//" and run to the end of the line.
      ("#" is not used for comments because it is the sharp sign: C#4.)
+     Comments like "// fuga: allow range" silence a warning: see rules.md.
    - Whitespace (spaces, tabs, newlines) and comments may appear between any
      two tokens, so "time 4 / 4" and "C4 :4" are valid.
    - A note ("F#3"), a pitch class ("Bb"), a duration (":4.", ":8t") and an
