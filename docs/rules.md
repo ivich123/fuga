@@ -21,9 +21,10 @@ exit with code 1; **warnings** don't.
 | `range`            | warning  | [`lib/sema/checks/range.cpp`](../lib/sema/checks/range.cpp)            |
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
+| `voice-crossing`   | warning  | [`lib/sema/checks/voice_crossing.cpp`](../lib/sema/checks/voice_crossing.cpp) |
 
-The semantic checks (`pickup`, `bar-length`, `tie`, `range`, parallels) only run when
-the parser reported no errors, because they assume a complete syntax tree.
+The semantic checks (`pickup`, `bar-length`, `tie`, `range`, parallels,
+`voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
 
 ---
 
@@ -173,6 +174,29 @@ As with fifths, octaves reached by contrary motion (C4–C5 → D5–D4) are not
 parallel_octaves.fuga:4:22: warning: parallel octaves between 'soprano' and 'bass' (C5-C3 -> D5-D3) [parallel-octaves]
 ```
 
+## `voice-crossing` (warning)
+
+A voice sounds above another one that should be higher: the order is `soprano`, `alto`,
+`tenor`, `bass`. The ear follows the highest note, so a crossing can hide the melody.
+
+Details:
+
+- **Only those four names are checked**, every pair of them, whatever order they are
+  declared in. Voices with other names have no known order.
+- **Each crossing is reported once**, when it starts, however long it lasts.
+- **The warning points at the note that causes it:** usually the lower voice, or the
+  higher one if it drops below a note that was already sounding.
+- **A unison is not a crossing.** Notes are compared by how they sound, so B#3 and C4
+  are a unison.
+- **A rest ends the crossing:** if the voices are still crossed after it, that is a new one.
+
+```
+voice_crossing.fuga:8:22: warning: 'alto' crosses above 'soprano' (B4 over G4) [voice-crossing]
+```
+
+Crossings are often intentional. They are common between the inner voices of Bach's
+chorales, and hard to avoid in a canon.
+
 ---
 
 ## How the voice checks work
@@ -196,6 +220,5 @@ steps and semitones, always from the lower note to the higher one.
 
 ## Ideas for later
 
-`hidden-octaves`, `hidden-fifths`, `voice-crossing`, `voice-overlap`, `spacing`
-(more than an octave between upper voices), `leading-tone` (the leading tone must
+`hidden-octaves`, `hidden-fifths`, `voice-overlap`, `spacing` (more than an octave between upper voices), `leading-tone` (the leading tone must
 resolve), `large-leap`, configurable ranges and rule profiles to turn rules on and off.
