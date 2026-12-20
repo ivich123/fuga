@@ -77,6 +77,8 @@ TEST(Lexer, Durations) {
     EXPECT_EQ(single(":4").text, ":4");
     EXPECT_EQ(single(":16").text, ":16");
     EXPECT_EQ(single(":4.").text, ":4.");
+    EXPECT_EQ(single(":8t").text, ":8t");
+    EXPECT_EQ(single(":8.t").text, ":8.t");
     // The lexer only checks the shape: ":3" is rejected later, by the parser.
     EXPECT_EQ(single(":3").kind, TokenKind::Duration);
 }

@@ -86,9 +86,15 @@ TEST(DecodeDuration, Dotted) {
     EXPECT_TRUE(v->dotted);
 }
 
+TEST(DecodeDuration, Triplet) {
+    auto v = fuga::decode_duration(":8t");
+    ASSERT_TRUE(v.has_value());
+    EXPECT_TRUE(v->triplet);
+}
+
 TEST(DecodeDuration, RejectsInvalidValues) {
-    for (std::string_view text :
-         {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999", ":04", ":008."}) {
+    for (std::string_view text : {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999", ":04",
+                                  ":008.", ":8.t", ":3t", ":t"}) {
         EXPECT_FALSE(fuga::decode_duration(text)) << text;
     }
 }
@@ -129,6 +135,19 @@ TEST(Parser, StickyDurationIsResolved) {
     EXPECT_EQ(events[3].value.denominator, 2);
     EXPECT_TRUE(events[3].value.dotted);
     EXPECT_TRUE(events[4].value.dotted);  // inherited, dot included
+}
+
+TEST(Parser, TripletIsInheritedUntilTheNextDuration) {
+    Parsed p(std::string(kHeader) + "voice s { C4:8t D4 E4 F4:4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& events = p.score.voices.at(0).bars.at(0).events;
+    ASSERT_EQ(events.size(), 4u);
+    for (std::size_t i = 0; i < 3; ++i) {
+        EXPECT_EQ(events[i].value.denominator, 8) << i;
+        EXPECT_TRUE(events[i].value.triplet) << i;
+    }
+    EXPECT_EQ(events[3].value.denominator, 4);
+    EXPECT_FALSE(events[3].value.triplet);  // ":4" ends the triplet
 }
 
 TEST(Parser, StickyDurationIsPerVoice) {

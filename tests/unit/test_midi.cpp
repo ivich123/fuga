@@ -133,6 +133,24 @@ TEST(Midi, DottedValues) {
     EXPECT_NE(std::search(track.begin(), track.end(), c4_off.begin(), c4_off.end()), track.end());
 }
 
+TEST(Midi, Triplets) {
+    Compiled c{"key C major\ntime 2/4\nvoice s { C4:8t D4 E4 F4:4 }"};
+    const Bytes expected{
+        0x00, 0xFF, 0x03, 0x01, 's',  // track name
+        0x00, 0xC0, 52,               // instrument
+        0x00, 0x90, 60,   80,         // C4 on
+        0x81, 0x20, 0x80, 60,   64,   // C4 off after 160 ticks (a third of a quarter)
+        0x00, 0x90, 62,   80,         // D4
+        0x81, 0x20, 0x80, 62,   64,   //
+        0x00, 0x90, 64,   80,         // E4
+        0x81, 0x20, 0x80, 64,   64,   //
+        0x00, 0x90, 65,   80,         // F4, right on the second beat
+        0x83, 0x60, 0x80, 65,   64,   // F4 off after a normal quarter
+        0x00, 0xFF, 0x2F, 0x00,       // end of track
+    };
+    EXPECT_EQ(c.chunk(2), expected);
+}
+
 TEST(Midi, TrailingRestDelaysTheEndOfTrack) {
     Compiled c{"key C major\ntime 4/4\nvoice s { C4:2 r:2 }"};
     const Bytes track = c.chunk(2);
