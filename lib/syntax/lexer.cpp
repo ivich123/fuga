@@ -22,6 +22,8 @@ TokenKind keyword_or_identifier(std::string_view word) {
     if (word == "minor") return TokenKind::KwMinor;
     if (word == "pickup") return TokenKind::KwPickup;
     if (word == "phrase") return TokenKind::KwPhrase;
+    if (word == "chords") return TokenKind::KwChords;
+    if (word == "progression") return TokenKind::KwProgression;
     if (word == "r") return TokenKind::Rest;
     return TokenKind::Identifier;
 }
@@ -66,6 +68,27 @@ Token Lexer::error(std::string_view message, std::size_t start, SourceLoc loc) c
 }
 
 Token Lexer::next() {
+    const Token tok = scan();
+    switch (tok.kind) {
+        case TokenKind::KwChords:
+        case TokenKind::KwProgression:
+            block_ = Block::ChordsAhead;
+            break;
+        case TokenKind::LBrace:
+            block_ = block_ == Block::ChordsAhead ? Block::Chords : Block::Notes;
+            break;
+        case TokenKind::KwVoice:
+        case TokenKind::KwPhrase:
+        case TokenKind::RBrace:
+            block_ = Block::Notes;
+            break;
+        default:
+            break;
+    }
+    return tok;
+}
+
+Token Lexer::scan() {
     skip_trivia();
 
     const std::size_t start = pos_;
@@ -77,7 +100,9 @@ Token Lexer::next() {
 
     const char c = peek();
 
-    if (is_note_letter(c)) return lex_pitch(start, loc);
+    if (is_note_letter(c)) {
+        return block_ == Block::Chords ? lex_chord(start, loc) : lex_pitch(start, loc);
+    }
     if (is_lower(c)) return lex_word(start, loc);
     if (is_digit(c)) return lex_integer(start, loc);
     if (c == ':') return lex_duration(start, loc);
@@ -129,6 +154,12 @@ Token Lexer::lex_pitch(std::size_t start, SourceLoc loc) {
     }
 
     return make(has_octave ? TokenKind::Note : TokenKind::PitchClass, start, loc);
+}
+
+// Everything glued to the letter: the checks decide whether the chord exists.
+Token Lexer::lex_chord(std::size_t start, SourceLoc loc) {
+    while (is_alnum(peek()) || peek() == '#') advance();
+    return make(TokenKind::Chord, start, loc);
 }
 
 Token Lexer::lex_word(std::size_t start, SourceLoc loc) {

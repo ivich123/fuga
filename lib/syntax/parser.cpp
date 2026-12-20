@@ -127,7 +127,7 @@ bool Parser::expect(TokenKind kind, std::string_view what) {
 void Parser::error_here(std::string message) { diags_.error(tok_.loc, std::move(message)); }
 
 void Parser::skip_until(std::initializer_list<TokenKind> kinds) {
-    while (!check(TokenKind::Eof)) {
+    while (!check(TokenKind::Eof) && !at_declaration()) {
         for (TokenKind k : kinds) {
             if (check(k)) return;
         }
@@ -135,7 +135,7 @@ void Parser::skip_until(std::initializer_list<TokenKind> kinds) {
     }
 }
 
-void Parser::skip_to_declaration() { skip_until({TokenKind::KwPhrase, TokenKind::KwVoice}); }
+void Parser::skip_to_declaration() { skip_until({}); }
 
 std::string Parser::describe_current() const {
     if (check(TokenKind::Eof)) return "end of file";
@@ -176,25 +176,42 @@ ast::Score Parser::parse() {
             } else {
                 skip_to_declaration();
             }
+        } else if (check(TokenKind::KwProgression)) {
+            ast::Progression progression;
+            if (parse_progression(progression)) {
+                add_declaration(progressions_, std::move(progression), "progression");
+            } else {
+                skip_to_declaration();
+            }
+        } else if (check(TokenKind::KwChords)) {
+            ast::Chords chords;
+            if (!parse_chords(chords)) {
+                skip_to_declaration();
+            } else if (score.chords) {
+                diags_.error(chords.loc, "the chords are already declared at line " +
+                                             std::to_string(score.chords->loc.line));
+            } else {
+                score.chords = std::move(chords);
+            }
         } else {
-            error_here("expected 'voice' or 'phrase', found " + describe_current());
+            error_here("expected 'voice', 'phrase', 'chords' or 'progression', found " +
+                       describe_current());
             skip_to_declaration();
         }
     }
 
-    if (score.voices.empty() && !diags_.has_errors()) {
-        error_here("expected at least one voice");
+    if (score.voices.empty() && !score.chords && !diags_.has_errors()) {
+        error_here("expected at least one voice, or chords");
     }
     score.phrases = std::move(phrases_);
+    score.progressions = std::move(progressions_);
     return score;
 }
 
 void Parser::parse_header(ast::Score& score) {
-    if (!parse_key(score.key))
-        skip_until({TokenKind::KwTime, TokenKind::KwPhrase, TokenKind::KwVoice});
+    if (!parse_key(score.key)) skip_until({TokenKind::KwTime});
     if (!parse_time(score.time)) {
-        skip_until(
-            {TokenKind::KwPickup, TokenKind::KwTempo, TokenKind::KwPhrase, TokenKind::KwVoice});
+        skip_until({TokenKind::KwPickup, TokenKind::KwTempo});
     }
 
     if (check(TokenKind::KwPickup)) {
@@ -202,7 +219,7 @@ void Parser::parse_header(ast::Score& score) {
         if (parse_pickup(pickup)) {
             score.pickup = pickup;
         } else {
-            skip_until({TokenKind::KwTempo, TokenKind::KwPhrase, TokenKind::KwVoice});
+            skip_until({TokenKind::KwTempo});
         }
     }
 
@@ -338,6 +355,129 @@ bool Parser::parse_phrase(ast::Phrase& phrase) {
     return true;
 }
 
+bool Parser::parse_progression(ast::Progression& progression) {
+    progression.loc = tok_.loc;
+    if (!expect(TokenKind::KwProgression, "'progression'")) return false;
+
+    if (!check(TokenKind::Identifier)) {
+        error_here("expected a progression name (e.g. verse), found " + describe_current());
+        return false;
+    }
+    progression.name = std::string(tok_.text);
+    advance();
+
+    if (!expect(TokenKind::LBrace, "'{'")) return false;
+
+    parse_chord_bars(progression.bars, "progression '" + progression.name + "'", progression.loc);
+    return true;
+}
+
+bool Parser::parse_chords(ast::Chords& chords) {
+    chords.loc = tok_.loc;
+    if (!expect(TokenKind::KwChords, "'chords'")) return false;
+    if (!expect(TokenKind::LBrace, "'{'")) return false;
+
+    parse_chord_bars(chords.bars, "'chords'", chords.loc);
+    return true;
+}
+
+void Parser::parse_chord_bars(std::vector<ast::ChordBar>& bars, const std::string& what,
+                              SourceLoc loc) {
+    bool has_calls = false;
+    while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
+        if (check(TokenKind::Bar)) {
+            error_here("empty bar");
+            advance();
+            continue;
+        }
+        if (check(TokenKind::Identifier)) {
+            parse_progression_call(bars);
+            has_calls = true;
+            continue;
+        }
+
+        ast::ChordBar bar;
+        parse_chord_bar(bar);
+        if (!bar.events.empty()) bars.push_back(std::move(bar));
+        accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+    }
+
+    if (!accept(TokenKind::RBrace)) {
+        error_here("expected '}' to close " + what + ", found " + describe_current());
+    } else if (bars.empty() && !has_calls) {
+        diags_.error(loc, what + " has no chords");
+    }
+}
+
+void Parser::parse_progression_call(std::vector<ast::ChordBar>& bars) {
+    const std::string name(tok_.text);
+    const ast::Progression* progression = find_by_name(progressions_, name);
+    if (!progression) {
+        diags_.error(
+            tok_.loc,
+            "unknown progression '" + name + "' (a progression must be declared before it is used)",
+            "unknown-progression");
+        advance();
+        accept(TokenKind::Bar);
+        return;
+    }
+    for (std::size_t i = 0; i < progression->bars.size(); ++i) {
+        ast::ChordBar bar = progression->bars[i];
+        if (bar.progression.empty()) {  // not empty if it comes from an inner one
+            bar.progression = name;
+            bar.progression_bar = i + 1;
+        }
+        bars.push_back(std::move(bar));
+    }
+    advance();
+
+    if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+        !at_declaration()) {
+        error_here("expected '|' after progression '" + name + "', found " + describe_current());
+        skip_until({TokenKind::Bar, TokenKind::RBrace});
+        accept(TokenKind::Bar);
+    }
+}
+
+void Parser::parse_chord_bar(ast::ChordBar& bar) {
+    bar.loc = tok_.loc;
+    std::optional<ast::NoteValue> current;  // inherited inside the bar only
+    while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+           !at_declaration()) {
+        if (check(TokenKind::Slash)) {
+            error_here("chords with another bass note, like C/E, are not supported yet");
+            advance();
+            if (check(TokenKind::Chord)) advance();
+            continue;
+        }
+        if (!check(TokenKind::Chord) && !check(TokenKind::Rest)) {
+            error_here("expected a chord or a rest, found " + describe_current());
+            advance();
+            continue;
+        }
+
+        ast::ChordEvent event;
+        event.loc = tok_.loc;
+        if (check(TokenKind::Chord)) event.symbol = std::string(tok_.text);
+        advance();
+
+        if (check(TokenKind::Duration)) {
+            const auto value = decode_duration(tok_.text);
+            if (!value) {
+                error_here("invalid duration " + describe_current() +
+                           " (expected 1, 2, 4, 8, 16 or 32, with an optional '.' or 't')");
+            } else if (!current && !bar.events.empty()) {
+                error_here("the first chord of the bar has no duration: write one, or none at all");
+            } else {
+                current = *value;
+            }
+            advance();
+        }
+        event.value = current;
+        bar.events.push_back(std::move(event));
+    }
+}
+
 bool Parser::parse_voice(ast::Voice& voice) {
     voice.loc = tok_.loc;
     if (!expect(TokenKind::KwVoice, "'voice'")) return false;
@@ -360,8 +500,7 @@ std::optional<int> Parser::parse_transposition() {
 
     // After a mistake, go on at the end of the call.
     const auto fail = [&]() -> std::optional<int> {
-        skip_until({TokenKind::RParen, TokenKind::Bar, TokenKind::RBrace, TokenKind::KwPhrase,
-                    TokenKind::KwVoice});
+        skip_until({TokenKind::RParen, TokenKind::Bar, TokenKind::RBrace});
         accept(TokenKind::RParen);
         return std::nullopt;
     };

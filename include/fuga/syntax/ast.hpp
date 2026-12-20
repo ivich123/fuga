@@ -112,14 +112,44 @@ struct Phrase {
     SourceLoc loc;          ///< Location of the `phrase` keyword.
 };
 
+/// @brief A chord, or a rest, in a list of chords.
+struct ChordEvent {
+    std::string symbol;              ///< As written, e.g. `Am7`. Empty for a rest.
+    std::optional<NoteValue> value;  ///< Duration, or nothing if the bar is shared equally.
+    SourceLoc loc;                   ///< Location of the chord or `r`.
+};
+
+/// @brief The chords between two bar lines. Either all have a duration or none.
+struct ChordBar {
+    std::vector<ChordEvent> events;   ///< Never empty after a successful parse.
+    SourceLoc loc;                    ///< Location of the first event.
+    std::string progression;          ///< The progression it comes from, if any.
+    std::size_t progression_bar = 0;  ///< Its number in that progression, starting at 1.
+};
+
+/// @brief A named list of chords: `progression verse { C | Am7 }`.
+struct Progression {
+    std::string name;            ///< Progression name, e.g. `verse`.
+    std::vector<ChordBar> bars;  ///< The bars, in order.
+    SourceLoc loc;               ///< Location of the `progression` keyword.
+};
+
+/// @brief The chords of the score: `chords { verse | F | G7 }`.
+struct Chords {
+    std::vector<ChordBar> bars;  ///< The bars, in order.
+    SourceLoc loc;               ///< Location of the `chords` keyword.
+};
+
 /// @brief A whole `.fuga` file.
 struct Score {
-    KeySig key;                    ///< Key signature.
-    TimeSig time;                  ///< Time signature.
-    std::optional<Tempo> tempo;    ///< Tempo, if the file declares one.
-    std::vector<Voice> voices;     ///< One or more voices.
-    std::vector<Phrase> phrases;   ///< Zero or more phrases.
-    std::optional<Pickup> pickup;  ///< Pickup, if the file declares one.
+    KeySig key;                             ///< Key signature.
+    TimeSig time;                           ///< Time signature.
+    std::optional<Tempo> tempo;             ///< Tempo, if the file declares one.
+    std::vector<Voice> voices;              ///< The voices. At least one, unless there are chords.
+    std::vector<Phrase> phrases;            ///< Zero or more phrases.
+    std::vector<Progression> progressions;  ///< Zero or more progressions.
+    std::optional<Chords> chords;           ///< The chords, if the file has them.
+    std::optional<Pickup> pickup;           ///< Pickup, if the file declares one.
 };
 
 /// @brief Prints the tree in a readable indented form (for `--dump-ast`).

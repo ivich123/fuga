@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
@@ -19,10 +20,13 @@ namespace fuga {
 /// reported in one run.
 ///
 /// The lexer decides what to read from the first character alone:
-/// - `A`-`G`: a note or pitch class (notes are always uppercase).
+/// - `A`-`G`: a note or pitch class (notes are always uppercase), or a chord.
 /// - `a`-`z`: a keyword, identifier or rest.
 /// - `0`-`9`: an integer.
 /// - `:`: a duration.
+///
+/// `C7` is a note in a voice and a chord in a list of chords, so the lexer
+/// remembers whether it is inside the braces of `chords` or `progression`.
 ///
 /// @note The source buffer is not copied. It must outlive the lexer and all
 ///       tokens it returns.
@@ -38,6 +42,16 @@ public:
     Token next();
 
 private:
+    /// @brief What the letters A-G mean at the current position.
+    enum class Block : std::uint8_t {
+        Notes,        ///< Notes: everywhere except in a list of chords.
+        ChordsAhead,  ///< After `chords` or `progression`, before the `{`.
+        Chords,       ///< Inside the braces of a list of chords.
+    };
+
+    /// @brief Reads the next token, without updating the kind of block.
+    Token scan();
+
     /// @brief Looks at a character without consuming it.
     /// @param ahead How many characters past the current one to look.
     /// @return The character, or `'\0'` past the end of the input.
@@ -70,6 +84,9 @@ private:
     /// `C44` or `Cx`, makes the whole run an error.
     Token lex_pitch(std::size_t start, SourceLoc loc);
 
+    /// @brief Lexes a chord symbol: a letter A-G and everything glued to it.
+    Token lex_chord(std::size_t start, SourceLoc loc);
+
     /// @brief Lexes a keyword, an identifier or the rest `r`.
     Token lex_word(std::size_t start, SourceLoc loc);
 
@@ -81,9 +98,10 @@ private:
     ///       value (1, 2, 4, 8...; not `:8.t`) is decided by the parser.
     Token lex_duration(std::size_t start, SourceLoc loc);
 
-    std::string_view src_;  ///< The source text (not owned).
-    std::size_t pos_ = 0;   ///< Offset of the next character to read.
-    SourceLoc loc_;         ///< Location of the next character to read.
+    std::string_view src_;        ///< The source text (not owned).
+    std::size_t pos_ = 0;         ///< Offset of the next character to read.
+    Block block_ = Block::Notes;  ///< Whether `C7` is a note or a chord.
+    SourceLoc loc_;               ///< Location of the next character to read.
 };
 
 /// @brief Lexes a whole buffer.

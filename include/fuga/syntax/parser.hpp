@@ -67,12 +67,13 @@ private:
     ///@brief Reports an error at the current token.
     void error_here(std::string message);
 
-    ///@brief Skips tokens until one of @p kinds (or Eof) is current.
+    ///@brief Skips tokens until one of @p kinds, a declaration (or Eof) is current.
     void skip_until(std::initializer_list<TokenKind> kinds);
 
     /// @brief True if a new `phrase` or `voice` starts here.
     [[nodiscard]] bool at_declaration() const {
-        return check(TokenKind::KwPhrase) || check(TokenKind::KwVoice);
+        return check(TokenKind::KwPhrase) || check(TokenKind::KwVoice) ||
+               check(TokenKind::KwProgression) || check(TokenKind::KwChords);
     }
 
     /// @brief Skips tokens until the next `phrase` or `voice` (or Eof).
@@ -104,6 +105,24 @@ private:
     /// @brief phrase = "phrase" , identifier , body
     bool parse_phrase(ast::Phrase& phrase);
 
+    /// @brief progression = "progression" , identifier , chord_body
+    bool parse_progression(ast::Progression& progression);
+
+    /// @brief chords = "chords" , chord_body
+    bool parse_chords(ast::Chords& chords);
+
+    /// @brief The body of a list of chords, after its "{":
+    ///        chord_part , { "|" , chord_part } , [ "|" ] , "}"
+    ///        where chord_part = chord_bar | identifier
+    /// @param bars Where the bars are added.
+    /// @param what How to call it in the messages, e.g. `progression 'verse'`.
+    /// @param loc  Where to report that it has no chords.
+    void parse_chord_bars(std::vector<ast::ChordBar>& bars, const std::string& what, SourceLoc loc);
+    /// @brief Adds a copy of the bars of a progression to @p bars.
+    void parse_progression_call(std::vector<ast::ChordBar>& bars);
+    /// @brief chord_bar = ( chord | rest ) , [ duration ] , { ... }
+    void parse_chord_bar(ast::ChordBar& bar);
+
     /// @brief voice = "voice" , identifier , body
     bool parse_voice(ast::Voice& voice);
     /// @brief The body of a voice or a phrase, after its "{":
@@ -126,11 +145,12 @@ private:
     ///@param current Sticky note value of the voice, updated by explicit durations.
     void parse_event(ast::Event& event, ast::NoteValue& current);
 
-    Lexer lexer_;                       ///< Token source.
-    DiagnosticEngine& diags_;           ///< Error sink
-    Token tok_;                         ///< Current token (the lookahead)
-    ast::KeySig key_;                   ///< Key of the score, to move phrases along its scale.
-    std::vector<ast::Phrase> phrases_;  ///< Phrases declared so far.
+    Lexer lexer_;              ///< Token source.
+    DiagnosticEngine& diags_;  ///< Error sink
+    Token tok_;                ///< Current token (the lookahead)
+    ast::KeySig key_;          ///< Key of the score, to move phrases along its scale.
+    std::vector<ast::Progression> progressions_;  ///< Progressions declared so far.
+    std::vector<ast::Phrase> phrases_;            ///< Phrases declared so far.
 };
 
 ///@brief Decodes a pitch class token text such as `F#`of `Bb`.
