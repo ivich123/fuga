@@ -11,6 +11,7 @@ void run_all_checks(const ast::Score& score, DiagnosticEngine& diags) {
     check_ties(score, diags);
     check_range(score, diags);
     check_parallels(score, diags);
+    check_voice_crossing(score, diags);
 }
 
 }  // namespace fuga::sema

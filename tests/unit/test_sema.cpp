@@ -433,3 +433,73 @@ TEST(BarLength, ShortLastBarNeedsAPickup) {
     Checked c{"key C major\ntime 3/4\nvoice s { C4:2. | D4:2 }"};
     EXPECT_EQ(c.count("bar-length"), 1);
 }
+
+// --- voice-crossing ------------------------------------------------------------------------
+
+TEST(VoiceCrossing, LowerVoiceAboveIsReported) {
+    Checked c{
+        "key C major\ntime 2/4\n"
+        "voice soprano { C5:4 G4 }\n"
+        "voice alto    { G4:4 B4 }"};
+    ASSERT_EQ(c.count("voice-crossing"), 1);
+    const auto& d = c.diags.all().front();
+    EXPECT_EQ(d.severity, fuga::Severity::Warning);
+    EXPECT_EQ(d.message, "'alto' crosses above 'soprano' (B4 over G4)");
+    EXPECT_EQ(d.loc.line, 4u);
+    EXPECT_EQ(d.loc.column, 22u);  // the B4
+}
+
+TEST(VoiceCrossing, PointsAtTheVoiceThatMoves) {
+    // The alto holds B4 and the soprano drops below it: the soprano is to blame.
+    Checked c{
+        "key C major\ntime 2/4\n"
+        "voice soprano { D5:4 G4 }\n"
+        "voice alto    { B4:2 }"};
+    ASSERT_EQ(c.count("voice-crossing"), 1);
+    EXPECT_EQ(c.diags.all().front().loc.line, 3u);
+}
+
+TEST(VoiceCrossing, CanStartOnTheFirstNote) {
+    Checked c{"key C major\ntime 2/4\nvoice soprano { C4:2 }\nvoice alto { G4:2 }"};
+    EXPECT_EQ(c.count("voice-crossing"), 1);
+}
+
+TEST(VoiceCrossing, EachCrossingIsReportedOnce) {
+    // Crossed on beats 1-2, back to normal on beat 3, crossed again on beat 4.
+    Checked c{
+        "key C major\ntime 4/4\n"
+        "voice soprano { E4:4 F4 C5 E4 }\n"
+        "voice alto    { G4:4 A4 A4 G4 }"};
+    EXPECT_EQ(c.count("voice-crossing"), 2);
+}
+
+TEST(VoiceCrossing, UnisonsAreFine) {
+    // B#3 sounds like C4.
+    Checked c{
+        "key C major\ntime 2/4\n"
+        "voice alto  { G3:4 B#3 }\n"
+        "voice tenor { G3:4 C4 }"};
+    EXPECT_EQ(c.count("voice-crossing"), 0);
+}
+
+TEST(VoiceCrossing, RestsAreNotCrossed) {
+    Checked c{"key C major\ntime 2/4\nvoice soprano { r:2 }\nvoice alto { G4:2 }"};
+    EXPECT_EQ(c.count("voice-crossing"), 0);
+}
+
+TEST(VoiceCrossing, NonAdjacentVoicesAreChecked) {
+    Checked c{"key C major\ntime 2/4\nvoice alto { A3:2 }\nvoice bass { C4:2 }"};
+    EXPECT_EQ(c.count("voice-crossing"), 1);
+}
+
+TEST(VoiceCrossing, DeclarationOrderDoesNotMatter) {
+    Checked good{"key C major\ntime 2/4\nvoice bass { C3:2 }\nvoice soprano { E4:2 }"};
+    EXPECT_EQ(good.count("voice-crossing"), 0);
+    Checked bad{"key C major\ntime 2/4\nvoice alto { G4:2 }\nvoice soprano { C4:2 }"};
+    EXPECT_EQ(bad.count("voice-crossing"), 1);
+}
+
+TEST(VoiceCrossing, UnknownVoicesAreNotChecked) {
+    Checked c{"key C major\ntime 2/4\nvoice soprano { C4:2 }\nvoice flute { G5:2 }"};
+    EXPECT_EQ(c.count("voice-crossing"), 0);
+}

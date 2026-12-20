@@ -43,8 +43,9 @@ canon.fuga:29:3: warning: parallel fifths between 'tenor' and 'bass' (E3-A2 -> A
 ```
 
 The first two were the same mistake, copied from voice to voice by the canon itself.
-The fixed arrangement, which compiles cleanly, is
-[`examples/canon.fuga`](examples/canon.fuga).
+The fixed arrangement, [`examples/canon.fuga`](examples/canon.fuga), has no parallels
+left. Its voices still cross a few times, which is normal in a canon, and `fugac` points
+it out with `voice-crossing` warnings.
 
 🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
 with FluidSynth and the GeneralUser GS soundfont.
@@ -112,6 +113,7 @@ Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
 | `range`            | warning  | notes stay within the range of `soprano`, `alto`, `tenor`, `bass` |
 | `parallel-fifths`  | warning  | two voices don't move from a perfect fifth to another             |
 | `parallel-octaves` | warning  | two voices don't move from an octave (or unison) to another       |
+| `voice-crossing`   | warning  | no voice sounds above a higher one, like the alto over the soprano |
 
 Syntax errors are reported too, with the id `[syntax]`, and so are two voices with
 the same name (`[duplicate-voice]`).
@@ -122,6 +124,8 @@ the same name (`[duplicate-voice]`).
 - **Parallels** count only when *both* voices move in the same direction. A held or
   repeated note is not motion, and a rest breaks the line. Compound intervals count
   (a twelfth is a fifth).
+- **Crossings** are checked between `soprano`, `alto`, `tenor` and `bass`, and reported
+  once, when they start. A unison is not a crossing.
 - **Intervals are spelled**, not just counted in semitones: C–G is a perfect fifth,
   C–Abb is a diminished sixth, even though both span 7 semitones.
 
