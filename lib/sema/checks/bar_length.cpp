@@ -19,7 +19,7 @@ namespace {
 theory::Rational bar_duration(const ast::Bar& bar) {
     theory::Rational total;
     for (const ast::Event& ev : bar.events) {
-        total += theory::note_value(ev.value.denominator, ev.value.dotted);
+        total += theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet);
     }
     return total;
 }
