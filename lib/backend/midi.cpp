@@ -8,8 +8,10 @@
 #include <cstddef>
 #include <fstream>
 
+#include "fuga/sema/chords.hpp"
 #include "fuga/sema/convert.hpp"
 #include "fuga/syntax/key.hpp"
+#include "fuga/theory/chord.hpp"
 #include "fuga/theory/duration.hpp"
 #include "fuga/theory/rational.hpp"
 
@@ -133,22 +135,68 @@ Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
     return t;
 }
 
+/// @brief Appends the start of a track: its name and its instrument.
+void put_track_start(Bytes& out, const std::string& name, std::uint8_t channel,
+                     std::uint8_t program) {
+    // Track name: FF 03 + length + text (shown by DAWs as the track name).
+    put_vlq(out, 0);
+    out.insert(out.end(), {0xFF, 0x03});
+    put_vlq(out, static_cast<std::uint32_t>(name.size()));
+    out.insert(out.end(), name.begin(), name.end());
+
+    // Instrument: program change on this channel.
+    put_vlq(out, 0);
+    out.push_back(static_cast<std::uint8_t>(0xC0 | channel));
+    out.push_back(program);
+}
+
+/// @brief One track with the chords of the score.
+Bytes chord_track(const ast::Score& score, std::size_t index, const MidiOptions& options) {
+    Bytes t;
+    const std::uint8_t ch = channel_for(index);
+    put_track_start(t, "chords", ch, options.chord_program);
+
+    // Appends the same event for every note. Only the first one takes time.
+    const auto put_all = [&](std::uint8_t status, const std::vector<theory::Pitch>& notes,
+                             std::uint32_t delta, std::uint8_t velocity) {
+        for (const theory::Pitch& p : notes) {
+            put_vlq(t, delta);
+            t.push_back(static_cast<std::uint8_t>(status | ch));
+            t.push_back(static_cast<std::uint8_t>(std::clamp(p.midi(), 0, 127)));
+            t.push_back(velocity);
+            delta = 0;
+        }
+    };
+
+    // Positions are rounded, not lengths: a bar shared by 7 chords has no exact
+    // length in ticks, but the next bar still starts on time.
+    const auto position = [&](theory::Rational whole_notes) {
+        const theory::Rational ticks =
+            whole_notes * theory::Rational(4 * options.ticks_per_quarter);
+        return static_cast<std::uint32_t>(ticks.num() / ticks.den());
+    };
+
+    std::uint32_t now = 0;
+    for (const sema::TimedChord& timed : sema::chord_timeline(score)) {
+        if (!timed.chord) continue;  // a rest: the next chord starts later
+        const std::vector<theory::Pitch> notes = theory::voicing(*timed.chord);
+        put_all(0x90, notes, position(timed.start) - now, options.chord_velocity);
+        put_all(0x80, notes, position(timed.end) - position(timed.start), 64);
+        now = position(timed.end);
+    }
+
+    put_vlq(t, 0);
+    t.insert(t.end(), {0xFF, 0x2F, 0x00});
+    return t;
+}
+
 /// @brief One track with the notes of a voice.
 /// @pre Ties join notes of the same pitch (the `tie` check passed).
 Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions& options) {
     Bytes t;
     const std::uint8_t ch = channel_for(index);
 
-    // Track name: FF 03 + length + text (shown by DAWs as the track name).
-    put_vlq(t, 0);
-    t.insert(t.end(), {0xFF, 0x03});
-    put_vlq(t, static_cast<std::uint32_t>(voice.name.size()));
-    t.insert(t.end(), voice.name.begin(), voice.name.end());
-
-    // Instrument: program change on this channel.
-    put_vlq(t, 0);
-    t.push_back(static_cast<std::uint8_t>(0xC0 | ch));
-    t.push_back(options.program);
+    put_track_start(t, voice.name, ch, options.program);
 
     // Notes. Each MIDI event stores the time since the previous one, so rests
     // are just time that accumulates until the next note starts. Tied notes
@@ -216,7 +264,7 @@ std::vector<std::uint8_t> to_midi(const ast::Score& score, const MidiOptions& op
     // Header: format 1 (several tracks played together), track count, resolution.
     Bytes header;
     put_u16(header, 1);
-    put_u16(header, static_cast<std::uint16_t>(score.voices.size() + 1));
+    put_u16(header, static_cast<std::uint16_t>(score.voices.size() + (score.chords ? 2 : 1)));
     put_u16(header, options.ticks_per_quarter);
 
     Bytes out = chunk("MThd", header);
@@ -226,6 +274,10 @@ std::vector<std::uint8_t> to_midi(const ast::Score& score, const MidiOptions& op
 
     for (std::size_t i = 0; i < score.voices.size(); ++i) {
         const Bytes track = chunk("MTrk", voice_track(score.voices[i], i, options));
+        out.insert(out.end(), track.begin(), track.end());
+    }
+    if (score.chords) {
+        const Bytes track = chunk("MTrk", chord_track(score, score.voices.size(), options));
         out.insert(out.end(), track.begin(), track.end());
     }
     return out;

@@ -31,7 +31,9 @@ struct MidiOptions {
     std::optional<std::uint32_t> tempo_bpm;
     std::uint8_t program =
         52;  ///< General MIDI instrument (0-based): 52 is "Choir Aahs", 0 is piano.
-    std::uint8_t velocity = 80;  ///< How hard every note is played (1-127).
+    std::uint8_t velocity = 80;        ///< How hard every note is played (1-127).
+    std::uint8_t chord_program = 0;    ///< General MIDI instrument of the chords: a piano.
+    std::uint8_t chord_velocity = 55;  ///< The chords are softer than the voices.
 };
 
 /// @brief Encodes a number as a MIDI variable-length quantity.
