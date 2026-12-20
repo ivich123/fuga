@@ -57,7 +57,7 @@ There is also a chorale by Bach, *Christus, der ist mein Leben* (BWV 281), with 
 and ties: [`examples/bach_bwv281.fuga`](examples/bach_bwv281.fuga)
 ([listen](examples/bach_bwv281.mp3)). It compiles without a single warning.
 
-And for chords, *When the Saints Go Marching In* with a walking bass:
+And for chords, *When the Saints Go Marching In* for trumpet, guitar and walking bass:
 [`examples/when_the_saints.fuga`](examples/when_the_saints.fuga)
 ([listen](examples/when_the_saints.mp3)).
 
@@ -107,6 +107,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Ties            | `C4:2~ C4:4`, also across bar lines: `C4:1~ \| C4:2`   |
 | Bar lines       | `\|` (a trailing one before `}` is allowed)             |
 | Voices          | `voice soprano { ... }`, one or more                    |
+| Instruments     | `voice melody on trumpet { ... }`, `chords on guitar`   |
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
 | Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
@@ -144,7 +145,8 @@ voice alto    { theme }
 
 ### Chords
 
-`chords` is a list of chords that sounds under the voices, on a piano. Lists can have names,
+`chords` is a list of chords that sounds under the voices, on a piano unless you choose
+[another instrument](#instruments). Lists can have names,
 like phrases:
 
 ```
@@ -158,6 +160,26 @@ Chords share their bar equally, so `F G7` is half a bar each, unless they have a
 
 Any root works, such as `F#` or `Bb`, with these types: major (nothing), `m`, `dim`, `aug`,
 `sus2`, `sus4`, `6`, `m6`, `7`, `maj7`, `m7`, `m7b5`, `dim7`, `add9`, `9`, `maj9` and `m9`.
+
+### Instruments
+
+Without an instrument, a voice is sung by a choir. With `on`, it is played:
+
+```
+voice melody on trumpet { G4:2 E4 }
+voice low    on bass    { C2:4 E2 G2 E2 }
+
+chords on guitar { C }
+```
+
+The instrument gives the sound in the MIDI file and the range of the voice. The rules of
+choral writing (parallels, crossings and the ranges of the choir) are only for voices
+without one: in a band, parallel fifths are normal.
+
+- **Keyboards:** `piano`, `electric_piano`, `organ`
+- **Guitars:** `guitar`, `electric_guitar`, `bass`, `double_bass`
+- **Strings:** `violin`, `viola`, `cello`, `strings`
+- **Winds:** `trumpet`, `trombone`, `horn`, `alto_sax`, `tenor_sax`, `oboe`, `clarinet`, `flute`
 
 ## Rules
 
@@ -174,10 +196,12 @@ Any root works, such as `F#` or `Bb`, with these types: major (nothing), `m`, `d
 Syntax errors are reported too, with the id `[syntax]`, and so are two voices with
 the same name (`[duplicate-voice]`), two phrases with the same name
 (`[duplicate-phrase]`) and calls to phrases that do not exist (`[unknown-phrase]`). Progressions have the same
-errors, and chords that do not exist are `[unknown-chord]`.
+errors, and chords that do not exist are `[unknown-chord]`. Instruments
+that do not exist are `[unknown-instrument]`.
 
 - **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass D2–D4.
-  Voices with other names are not range-checked. Notes are compared by sound, so
+  Voices with other names are not range-checked, and those with an instrument use its
+  range. Notes are compared by sound, so
   B#3 counts as C4.
 - **Parallels** count only when *both* voices move in the same direction. A held or
   repeated note is not motion, and a rest breaks the line. Compound intervals count
@@ -218,8 +242,8 @@ file's `tempo` line, and defaults to 90 BPM (1–400 allowed).
 Exit codes: `0` no errors, `1` errors reported, `2` bad usage or I/O error.
 
 The MIDI output is a format 1 file: a conductor track (tempo, time and key
-signature) plus one track per voice, each on its own channel, with the General MIDI
-"Choir Aahs" sound. Any player or DAW can change the instruments.
+signature) plus one track per voice and one for the chords, each on its own channel. Voices
+use the General MIDI "Choir Aahs" sound unless they have an instrument. Any player or DAW can change the instruments.
 
 ## How it works
 

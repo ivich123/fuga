@@ -20,6 +20,7 @@ exit with code 1; **warnings** don't.
 | `duplicate-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                  |
 | `unknown-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `unknown-chord`    | error    | [`lib/sema/checks/chords.cpp`](../lib/sema/checks/chords.cpp)          |
+| `unknown-instrument` | error  | [`lib/sema/checks/instruments.cpp`](../lib/sema/checks/instruments.cpp) |
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
@@ -29,7 +30,7 @@ exit with code 1; **warnings** don't.
 | `voice-crossing`   | warning  | [`lib/sema/checks/voice_crossing.cpp`](../lib/sema/checks/voice_crossing.cpp) |
 | `directive`        | warning  | [`lib/sema/directives.cpp`](../lib/sema/directives.cpp)                |
 
-The semantic checks (`unknown-chord`, `pickup`, `bar-length`, `tie`, `range`, parallels,
+The semantic checks (`unknown-instrument`, `unknown-chord`, `pickup`, `bar-length`, `tie`, `range`, parallels,
 `voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
 
 ## Allowing a warning
@@ -125,6 +126,11 @@ unknown_chord.fuga:7:25: error: unknown chord 'Amin' [unknown-chord]
 The other rules about notes (`range`, parallels, `voice-crossing`) look only at the voices,
 not at the notes of the chords.
 
+## `unknown-instrument` (error)
+
+The name after `on` is not an instrument that Fuga knows. The message lists them all; they
+are in [`lib/theory/instrument.cpp`](../lib/theory/instrument.cpp).
+
 ## `pickup` (error)
 
 A pickup (anacrusis) is a short first bar that leads into the first full one. It is
@@ -209,7 +215,11 @@ choir:
 | `tenor`   | C3 – A4 |
 | `bass`    | D2 – D4 |
 
-Voices with any other name have no range and are not checked. Notes are compared by
+A voice with an instrument uses the range of the instrument instead, whatever its name:
+`voice bass on bass` goes from E1 to G4. Those ranges are approximate, for a good player,
+and are written as the instrument sounds.
+
+Other voices have no range and are not checked. Notes are compared by
 how they sound, so B#3 counts as C4 and is within the soprano range. A tied note is
 reported once, not once per written note.
 
@@ -226,7 +236,8 @@ Example: bass A2 → G2 while the soprano goes E5 → D5.
 
 Details:
 
-- **Every pair of voices** is checked, not only adjacent ones.
+- **Every pair of voices** is checked, not only adjacent ones, if neither has an
+  instrument: in a band, parallel fifths are normal.
 - **Both voices must move.** If one of them holds, repeats or ties its note, it does
   not count.
 - **The direction must be the same**, up or down, even if the leaps are different. A
@@ -263,7 +274,7 @@ A voice sounds above another one that should be higher: the order is `soprano`, 
 
 Details:
 
-- **Only those four names are checked**, every pair of them, whatever order they are
+- **Only those four names are checked**, without an instrument, every pair of them, whatever order they are
   declared in. Voices with other names have no known order.
 - **Each crossing is reported once**, when it starts, however long it lasts.
 - **The warning points at the note that causes it:** usually the lower voice, or the
