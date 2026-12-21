@@ -129,7 +129,8 @@ phrase ground { C3:2 G2 | A2 F2 }
 voice bass { ground | ground | C3:1 }
 ```
 
-It is declared before it is used, takes whole bars, and can call earlier phrases. It
+It can be written anywhere in the file, takes whole bars, and can call other phrases, but
+not itself. It
 always sounds the same: durations are not inherited into a phrase or out of it. The rules
 check the expanded voices, joins between calls included, and a mistake inside a phrase is
 reported once, however many times it is called.
@@ -253,7 +254,7 @@ use the General MIDI "Choir Aahs" sound unless they have an instrument. Any play
 ## How it works
 
 ```
-.fuga text → lexer → parser → AST → semantic checks → MIDI backend → .mid
+.fuga text → lexer → parser → AST → expansion → semantic checks → MIDI backend → .mid
                                          │
                              timeline of vertical slices
                              (which note sounds in every voice, at every moment)

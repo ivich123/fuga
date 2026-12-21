@@ -39,8 +39,8 @@ phrase       = "phrase" , identifier , body ;
 body         = "{" , part , { "|" , part } , [ "|" ] , "}" ;
 part         = bar | call ;
 
-(* A call stands for all the bars of a phrase, which must be declared earlier
-   in the file. So a phrase can call others, but never itself. *)
+(* A call stands for all the bars of a phrase, declared anywhere in the file.
+   A phrase can call others, but never itself, not even through others. *)
 call         = identifier , [ transposition ] ;
 
 (* "theme(down 8)" moves the notes along the scale of the key. Intervals are
