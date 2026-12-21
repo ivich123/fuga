@@ -1,0 +1,10 @@
+// A phrase can be called before it is written: the whole file is read first.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice bass { verse | verse | C3:1 }
+
+phrase verse { ground | ground(up 3) }
+phrase ground { C3:2 G2 }

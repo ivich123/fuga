@@ -1,0 +1,10 @@
+// Two phrases that call each other would never end.
+// EXPECT: error recursive-phrase line 10
+
+key C major
+time 4/4
+
+voice bass { a }
+
+phrase a { C3:1 | b }
+phrase b { G2:1 | a }

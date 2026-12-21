@@ -423,14 +423,44 @@ TEST(Parser, PhrasesMayCallEarlierPhrases) {
 }
 
 TEST(Parser, UnknownPhraseIsReportedOnce) {
-    // The last two: a phrase cannot call itself, nor one declared later.
-    for (const char* source :
-         {"voice s { x }", "voice s { C4 | x | D4 }", "phrase x { x }\nvoice s { C4 }",
-          "phrase y { x }\nphrase x { C4 }\nvoice s { C4 }"}) {
+    for (const char* source : {"voice s { x }", "voice s { C4 | x | D4 }", "voice s { x(up 8) }"}) {
         Parsed p(std::string(kHeader) + source);
         ASSERT_EQ(p.diags.all().size(), 1u) << source;
         EXPECT_EQ(p.diags.all()[0].rule, "unknown-phrase") << source;
     }
+}
+
+TEST(Parser, PhrasesMayBeCalledBeforeTheyAreWritten) {
+    Parsed p(std::string(kHeader) + "voice s { y | x }\nphrase y { x | x }\nphrase x { C4:1 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.voices.at(0).bars.size(), 3u);
+}
+
+TEST(Parser, PhrasesCannotCallThemselves) {
+    for (const auto& [source, path] : {
+             std::pair{"phrase x { x }", "x -> x"},
+             std::pair{"phrase a { C4 | b }\nphrase b { a }", "a -> b -> a"},
+             std::pair{"phrase a { b }\nphrase b { c(up 8) }\nphrase c { D4 | b }", "b -> c -> b"},
+         }) {
+        Parsed p(std::string(kHeader) + source + "\nvoice s { C4 }");
+        ASSERT_EQ(p.diags.all().size(), 1u) << source;
+        EXPECT_EQ(p.diags.all()[0].rule, "recursive-phrase") << source;
+        EXPECT_NE(p.diags.all()[0].message.find(path), std::string::npos)
+            << p.diags.all()[0].message;
+    }
+}
+
+TEST(Parser, ExpansionHasALimit) {
+    // Each phrase calls the previous one twice: 2^20 bars.
+    std::string source = std::string(kHeader) + "phrase a0 { C4:1 }\n";
+    for (int i = 1; i <= 20; ++i) {
+        source += "phrase a" + std::to_string(i) + " { a" + std::to_string(i - 1) + " | a" +
+                  std::to_string(i - 1) + " }\n";
+    }
+    Parsed p(source + "voice s { a20 }");
+    ASSERT_FALSE(p.diags.all().empty());
+    EXPECT_EQ(p.diags.all()[0].rule, "too-many-bars");
+    EXPECT_LE(p.score.voices.at(0).bars.size(), 10'000u);
 }
 
 TEST(Parser, LowercaseNoteIsASingleError) {
@@ -438,6 +468,9 @@ TEST(Parser, LowercaseNoteIsASingleError) {
         Parsed p(std::string(kHeader) + "voice s { " + body + " }");
         EXPECT_EQ(p.diags.all().size(), 1u) << body;
     }
+    Parsed p(std::string(kHeader) + "voice s { bb3 D4 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message, "notes are written in uppercase: 'Bb3', not 'bb3'");
 }
 
 TEST(Parser, CallsTakeWholeBars) {
