@@ -42,8 +42,8 @@ public:
     ///@param file Number of the file, for the positions (see SourceManager).
     Parser(std::string_view source, DiagnosticEngine& diags, FileId file = 0);
 
-    //@brief Parses the whole input.
-    ///@return The tree. If errors were reported, so
+    /// @brief Parses the whole input, then expands the calls (see expand()).
+    ///@return The tree. If errors were reported, it may be incomplete, so
     /// check DiagnosticEngine::has_errors() before using it.
     ast::Score parse();
 
@@ -118,9 +118,10 @@ private:
     /// @param bars Where the bars are added.
     /// @param what How to call it in the messages, e.g. `progression 'verse'`.
     /// @param loc  Where to report that it has no chords.
-    void parse_chord_bars(std::vector<ast::ChordBar>& bars, const std::string& what, SourceLoc loc);
-    /// @brief Adds a copy of the bars of a progression to @p bars.
-    void parse_progression_call(std::vector<ast::ChordBar>& bars);
+    void parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, const std::string& what,
+                          SourceLoc loc);
+    /// @brief Adds a call to a progression to @p parts.
+    void parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts);
     /// @brief chord_bar = ( chord | rest ) , [ duration ] , { ... }
     void parse_chord_bar(ast::ChordBar& bar);
 
@@ -135,14 +136,14 @@ private:
     /// @param bars Where the bars are added.
     /// @param what How to call it in the messages, e.g. `voice 'bass'`.
     /// @param loc  Where to report that it has no notes.
-    void parse_bars(std::vector<ast::Bar>& bars, const std::string& what, SourceLoc loc);
+    void parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::string& what,
+                    SourceLoc loc);
     /// @brief transposition = "(" , ( "up" | "down" ) , integer , ")"
     /// @return How many steps of the scale to move, negative for down: 7 for
     ///         `(up 8)`, 0 if there is no "(", or std::nullopt after an error.
     std::optional<int> parse_transposition();
-    /// @brief call = identifier , [ transposition ]. Adds a copy of the bars of
-    ///        the phrase to @p bars.
-    void parse_call(std::vector<ast::Bar>& bars);
+    /// @brief call = identifier , [ transposition ]. Adds the call to @p parts.
+    void parse_call(std::vector<ast::Part<ast::Bar>>& parts);
     /// @brief bar = event , { event }
     /// @param current Sticky note value of the voice, updated by explicit durations.
     void parse_bar(ast::Bar& bar, ast::NoteValue& current);
@@ -150,10 +151,9 @@ private:
     ///@param current Sticky note value of the voice, updated by explicit durations.
     void parse_event(ast::Event& event, ast::NoteValue& current);
 
-    Lexer lexer_;              ///< Token source.
-    DiagnosticEngine& diags_;  ///< Error sink
-    Token tok_;                ///< Current token (the lookahead)
-    ast::KeySig key_;          ///< Key of the score, to move phrases along its scale.
+    Lexer lexer_;                                 ///< Token source.
+    DiagnosticEngine& diags_;                     ///< Error sink
+    Token tok_;                                   ///< Current token (the lookahead)
     std::vector<ast::Progression> progressions_;  ///< Progressions declared so far.
     std::vector<ast::Phrase> phrases_;            ///< Phrases declared so far.
 };

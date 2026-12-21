@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "fuga/syntax/token.hpp"
@@ -102,12 +103,28 @@ struct InstrumentRef {
     SourceLoc loc;     ///< Location of the name.
 };
 
+/// @brief A call to a phrase or a progression: `ground`, `theme(down 8)`.
+///
+/// The parser keeps calls as they are written. expand() replaces them with the
+/// bars they stand for, once every phrase of the file is known.
+struct Call {
+    std::string name;  ///< The phrase or progression called.
+    int steps = 0;     ///< How many steps of the scale to move it: 7 is `(up 8)`.
+    SourceLoc loc;     ///< Location of the name.
+};
+
+/// @brief What the body of a voice, phrase or list of chords is made of: bars
+///        written there, or calls. `BarT` is Bar for notes and ChordBar for chords.
+template <typename BarT>
+using Part = std::variant<BarT, Call>;
+
 ///@brief A named voice: `voice soprano { ... }`.
 struct Voice {
-    std::string name;          ///< voice name e.g. `soprano`.
-    std::vector<Bar> bars;     ///< The bars, in order.
-    SourceLoc loc;             ///< Location of the `voice`keyword.
-    InstrumentRef instrument;  ///< What plays it. Empty for a choir voice.
+    std::string name;              ///< voice name e.g. `soprano`.
+    std::vector<Part<Bar>> parts;  ///< As written: bars and calls.
+    std::vector<Bar> bars;         ///< The bars to play, calls expanded. Filled by expand().
+    SourceLoc loc;                 ///< Location of the `voice`keyword.
+    InstrumentRef instrument;      ///< What plays it. Empty for a choir voice.
 
     /// @brief True for a voice without an instrument. Only these follow the rules
     ///        of choral writing: parallels, crossings and the SATB ranges.
@@ -118,9 +135,10 @@ struct Voice {
 ///
 /// A phrase makes no sound by itself, only where a voice calls it.
 struct Phrase {
-    std::string name;       ///< phrase name e.g. `chorus`.
-    std::vector<Bar> bars;  ///< The bars, in order.
-    SourceLoc loc;          ///< Location of the `phrase` keyword.
+    std::string name;              ///< phrase name e.g. `chorus`.
+    std::vector<Part<Bar>> parts;  ///< As written: bars and calls.
+    std::vector<Bar> bars;         ///< Its bars, calls expanded. Filled by expand().
+    SourceLoc loc;                 ///< Location of the `phrase` keyword.
 };
 
 /// @brief A chord, or a rest, in a list of chords.
@@ -140,16 +158,18 @@ struct ChordBar {
 
 /// @brief A named list of chords: `progression verse { C | Am7 }`.
 struct Progression {
-    std::string name;            ///< Progression name, e.g. `verse`.
-    std::vector<ChordBar> bars;  ///< The bars, in order.
-    SourceLoc loc;               ///< Location of the `progression` keyword.
+    std::string name;                   ///< Progression name, e.g. `verse`.
+    std::vector<Part<ChordBar>> parts;  ///< As written: bars and calls.
+    std::vector<ChordBar> bars;         ///< Its bars, calls expanded. Filled by expand().
+    SourceLoc loc;                      ///< Location of the `progression` keyword.
 };
 
 /// @brief The chords of the score: `chords { verse | F | G7 }`.
 struct Chords {
-    std::vector<ChordBar> bars;  ///< The bars, in order.
-    SourceLoc loc;               ///< Location of the `chords` keyword.
-    InstrumentRef instrument;    ///< What plays them. Empty for a piano.
+    std::vector<Part<ChordBar>> parts;  ///< As written: bars and calls.
+    std::vector<ChordBar> bars;         ///< The bars to play, calls expanded. Filled by expand().
+    SourceLoc loc;                      ///< Location of the `chords` keyword.
+    InstrumentRef instrument;           ///< What plays them. Empty for a piano.
 };
 
 /// @brief A whole `.fuga` file.

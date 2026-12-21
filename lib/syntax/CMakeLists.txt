@@ -6,6 +6,7 @@ add_library(fuga_syntax
   ast.cpp
   key.cpp
   parser.cpp
+  expand.cpp
 )
 target_include_directories(fuga_syntax PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_options(fuga_syntax PRIVATE ${FUGA_WARNINGS})
