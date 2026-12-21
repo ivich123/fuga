@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "fuga/syntax/source.hpp"
 #include "fuga/syntax/token.hpp"
 
 namespace fuga {
@@ -75,10 +76,19 @@ private:
     std::set<std::pair<std::uint32_t, std::string>> allowed_;  ///< Silenced (line, rule) pairs
 };
 
-///@brief Prints a diagnostic in clang style
-///@param out Stream to print to (usually stderr)
-///@param file File name shown at the start of the line
-///@param diag The diagnostic
-void print_diagnostic(std::FILE* out, std::string_view file, const Diagnostic& diag);
+/// @brief Writes a diagnostic in clang style, with the line it points at:
+///
+///     canon.fuga:21:15: warning: 'alto' crosses above 'soprano' (D5 over C#5) [voice-crossing]
+///        21 |   D5:16 C#5 D5 C#5
+///           |               ^~~
+///
+/// @param color True to add the colors of a terminal (ANSI codes).
+/// @return The text, ending in a new line.
+std::string format_diagnostic(const Diagnostic& diag, const SourceManager& sources, bool color);
+
+/// @brief Prints every diagnostic, sorted by file, line and column.
+///
+/// Colors are used if @p out is a terminal and the variable NO_COLOR is not set.
+void print_diagnostics(std::FILE* out, const DiagnosticEngine& diags, const SourceManager& sources);
 
 }  // namespace fuga

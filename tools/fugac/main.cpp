@@ -14,9 +14,7 @@
 #include <charconv>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -27,6 +25,7 @@
 #include "fuga/syntax/diagnostics.hpp"
 #include "fuga/syntax/lexer.hpp"
 #include "fuga/syntax/parser.hpp"
+#include "fuga/syntax/source.hpp"
 
 namespace {
 
@@ -38,15 +37,18 @@ struct Options {
     bool check_only = false;                 ///< --check
     bool dump_tokens = false;                ///< --dump-tokens
     bool dump_ast = false;                   ///< --dump-ast
+    bool help = false;                       ///< --help or -h
+    bool version = false;                    ///< --version
 };
 
 /// @brief Prints the command line help to stderr.
-void usage() {
+void usage(std::FILE* out) {
     std::fputs(
         "usage: fugac <file.fuga> [-o <out.mid>] [--tempo <bpm>]\n"
         "       fugac --check <file.fuga>\n"
-        "       fugac --dump-tokens | --dump-ast <file.fuga>\n",
-        stderr);
+        "       fugac --dump-tokens | --dump-ast <file.fuga>\n"
+        "       fugac --help | --version\n",
+        out);
 }
 
 /// @brief Parses the command line.
@@ -55,7 +57,14 @@ std::optional<Options> parse_args(int argc, char** argv) {
     Options opt;
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
-        if (arg == "--check") {
+        if (arg == "--help" || arg == "-h") {
+            opt.help = true;
+        } else if (arg == "--version") {
+            opt.version = true;
+        } else if ((arg == "-o" || arg == "--tempo") && i + 1 == argc) {
+            std::fprintf(stderr, "fugac: missing value after '%s'\n", argv[i]);
+            return std::nullopt;
+        } else if (arg == "--check") {
             opt.check_only = true;
         } else if (arg == "--dump-tokens") {
             opt.dump_tokens = true;
@@ -75,25 +84,20 @@ std::optional<Options> parse_args(int argc, char** argv) {
         } else if (!arg.empty() && arg.front() == '-') {
             std::fprintf(stderr, "fugac: unknown option '%s'\n", argv[i]);
             return std::nullopt;
+        } else if (!opt.input.empty()) {
+            std::fprintf(stderr, "fugac: only one input file is allowed ('%s' and '%s')\n",
+                         opt.input.c_str(), argv[i]);
+            return std::nullopt;
         } else {
             opt.input = arg;
         }
     }
+    if (opt.help || opt.version) return opt;
     if (opt.input.empty()) {
-        usage();
+        usage(stderr);
         return std::nullopt;
     }
     return opt;
-}
-
-/// @brief Reads a whole file into memory.
-/// @return The file contents, or std::nullopt if it cannot be opened.
-std::optional<std::string> read_file(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) return std::nullopt;
-    std::ostringstream ss;
-    ss << in.rdbuf();
-    return ss.str();
 }
 
 /// @brief Prints every token of @p source, one per line.
@@ -118,7 +122,8 @@ int dump_tokens(const std::string& path, std::string_view source) {
 
 /// @brief Parses, checks and (if requested) compiles to MIDI.
 /// @return The process exit code.
-int compile(const Options& opt, std::string_view source) {
+int compile(const Options& opt, const fuga::SourceManager& sources) {
+    const std::string_view source = sources.text(0);
     fuga::DiagnosticEngine diags;
     fuga::Parser parser(source, diags);
     const fuga::ast::Score score = parser.parse();
@@ -131,9 +136,7 @@ int compile(const Options& opt, std::string_view source) {
         fuga::sema::run_all_checks(score, diags);
     }
 
-    for (const fuga::Diagnostic& d : diags.all()) {
-        fuga::print_diagnostic(stderr, opt.input, d);
-    }
+    fuga::print_diagnostics(stderr, diags, sources);
     if (diags.has_errors()) return 1;
 
     if (!opt.output.empty() && !opt.check_only && !opt.dump_ast) {
@@ -153,12 +156,21 @@ int main(int argc, char** argv) {
     const auto opt = parse_args(argc, argv);
     if (!opt) return 2;
 
-    const auto source = read_file(opt->input);
-    if (!source) {
+    if (opt->help) {
+        usage(stdout);
+        return 0;
+    }
+    if (opt->version) {
+        std::printf("fugac %s\n", FUGA_VERSION);
+        return 0;
+    }
+
+    fuga::SourceManager sources;
+    if (!sources.load(opt->input)) {
         std::fprintf(stderr, "fugac: cannot open '%s'\n", opt->input.c_str());
         return 2;
     }
 
-    if (opt->dump_tokens) return dump_tokens(opt->input, *source);
-    return compile(*opt, *source);
+    if (opt->dump_tokens) return dump_tokens(opt->input, sources.text(0));
+    return compile(*opt, sources);
 }
