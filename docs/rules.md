@@ -25,9 +25,12 @@ exit with code 1; **warnings** don't.
 | `syntax`           | error    | [`lib/syntax/`](../lib/syntax/) (lexer and parser)                     |
 | `duplicate-voice`  | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `duplicate-phrase` | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
-| `unknown-phrase`   | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `unknown-phrase`   | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
+| `recursive-phrase` | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
+| `too-many-bars`    | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
 | `duplicate-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                  |
-| `unknown-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `unknown-progression` | error | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
+| `recursive-progression` | error | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                |
 | `unknown-chord`    | error    | [`lib/sema/checks/chords.cpp`](../lib/sema/checks/chords.cpp)          |
 | `unknown-instrument` | error  | [`lib/sema/checks/instruments.cpp`](../lib/sema/checks/instruments.cpp) |
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
@@ -112,12 +115,25 @@ name.
 
 ## `unknown-phrase` (error)
 
-A voice or a phrase calls a phrase that is not declared, or that is declared later in the
-file. For the same reason, a phrase cannot call itself.
+A voice or a phrase calls a phrase that is not declared anywhere in the file.
 
 ```
-unknown_phrase.fuga:9:39: error: unknown phrase 'chorus' (a phrase must be declared before it is used) [unknown-phrase]
+unknown_phrase.fuga:9:39: error: unknown phrase 'chorus' [unknown-phrase]
 ```
+
+## `recursive-phrase` and `recursive-progression` (errors)
+
+A phrase calls itself, directly or through others, so it would never end. The message shows
+the calls that make the cycle:
+
+```
+recursive_phrase.fuga:10:19: error: phrase 'a' calls itself: a -> b -> a [recursive-phrase]
+```
+
+## `too-many-bars` (error)
+
+Once its calls are expanded, a voice, phrase or list of chords would have more than 10,000
+bars. A few phrases that each call the previous one twice are enough to ask for millions.
 
 ## `duplicate-progression` and `unknown-progression` (errors)
 

@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-#include "fuga/syntax/key.hpp"
+#include "fuga/syntax/expand.hpp"
 
 namespace fuga {
 
@@ -32,6 +32,22 @@ std::optional<unsigned> parse_unsigned(std::string_view text) {
     const auto [ptr, ec] = std::from_chars(first, last, value);
     if (ec != std::errc{} || ptr != last) return std::nullopt;
     return value;
+}
+
+/// @brief True for a word like `c4` or `bb3`: a note written in lowercase.
+bool looks_like_a_note(std::string_view word) {
+    if (word.size() < 2 || word.front() < 'a' || word.front() > 'g') return false;
+    for (std::size_t i = 1; i + 1 < word.size(); ++i) {
+        if (word[i] != 'b' && word[i] != '#') return false;
+    }
+    return word.back() >= '0' && word.back() <= '9';
+}
+
+/// @brief `c4` as it should be written: `C4`.
+std::string to_uppercase_note(std::string_view word) {
+    std::string note(word);
+    note.front() = static_cast<char>(note.front() - 'a' + 'A');
+    return note;
 }
 
 /// @brief The voice or phrase called @p name, or nullptr if there is none yet.
@@ -160,7 +176,6 @@ void Parser::add_declaration(std::vector<T>& declared, T&& item, const std::stri
 ast::Score Parser::parse() {
     ast::Score score;
     parse_header(score);
-    key_ = score.key;
 
     while (!check(TokenKind::Eof)) {
         if (check(TokenKind::KwPhrase)) {
@@ -201,11 +216,15 @@ ast::Score Parser::parse() {
         }
     }
 
+    score.phrases = std::move(phrases_);
+    score.progressions = std::move(progressions_);
+
+    // Second phase: replace every call with the bars it stands for.
+    expand(score, diags_);
+
     if (score.voices.empty() && !score.chords && !diags_.has_errors()) {
         error_here("expected at least one voice, or chords");
     }
-    score.phrases = std::move(phrases_);
-    score.progressions = std::move(progressions_);
     return score;
 }
 
@@ -352,7 +371,7 @@ bool Parser::parse_phrase(ast::Phrase& phrase) {
 
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 
-    parse_bars(phrase.bars, "phrase '" + phrase.name + "'", phrase.loc);
+    parse_bars(phrase.parts, "phrase '" + phrase.name + "'", phrase.loc);
     return true;
 }
 
@@ -384,7 +403,7 @@ bool Parser::parse_progression(ast::Progression& progression) {
 
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 
-    parse_chord_bars(progression.bars, "progression '" + progression.name + "'", progression.loc);
+    parse_chord_bars(progression.parts, "progression '" + progression.name + "'", progression.loc);
     return true;
 }
 
@@ -394,13 +413,12 @@ bool Parser::parse_chords(ast::Chords& chords) {
     if (!parse_instrument(chords.instrument)) return false;
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 
-    parse_chord_bars(chords.bars, "'chords'", chords.loc);
+    parse_chord_bars(chords.parts, "'chords'", chords.loc);
     return true;
 }
 
-void Parser::parse_chord_bars(std::vector<ast::ChordBar>& bars, const std::string& what,
+void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, const std::string& what,
                               SourceLoc loc) {
-    bool has_calls = false;
     while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
         if (check(TokenKind::Bar)) {
             error_here("empty bar");
@@ -408,44 +426,26 @@ void Parser::parse_chord_bars(std::vector<ast::ChordBar>& bars, const std::strin
             continue;
         }
         if (check(TokenKind::Identifier)) {
-            parse_progression_call(bars);
-            has_calls = true;
+            parse_progression_call(parts);
             continue;
         }
 
         ast::ChordBar bar;
         parse_chord_bar(bar);
-        if (!bar.events.empty()) bars.push_back(std::move(bar));
+        if (!bar.events.empty()) parts.emplace_back(std::move(bar));
         accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
     }
 
     if (!accept(TokenKind::RBrace)) {
         error_here("expected '}' to close " + what + ", found " + describe_current());
-    } else if (bars.empty() && !has_calls) {
+    } else if (parts.empty()) {
         diags_.error(loc, what + " has no chords");
     }
 }
 
-void Parser::parse_progression_call(std::vector<ast::ChordBar>& bars) {
+void Parser::parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts) {
     const std::string name(tok_.text);
-    const ast::Progression* progression = find_by_name(progressions_, name);
-    if (!progression) {
-        diags_.error(
-            tok_.loc,
-            "unknown progression '" + name + "' (a progression must be declared before it is used)",
-            "unknown-progression");
-        advance();
-        accept(TokenKind::Bar);
-        return;
-    }
-    for (std::size_t i = 0; i < progression->bars.size(); ++i) {
-        ast::ChordBar bar = progression->bars[i];
-        if (bar.progression.empty()) {  // not empty if it comes from an inner one
-            bar.progression = name;
-            bar.progression_bar = i + 1;
-        }
-        bars.push_back(std::move(bar));
-    }
+    parts.emplace_back(ast::Call{name, 0, tok_.loc});
     advance();
 
     if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
@@ -509,7 +509,7 @@ bool Parser::parse_voice(ast::Voice& voice) {
 
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 
-    parse_bars(voice.bars, "voice '" + voice.name + "'", voice.loc);
+    parse_bars(voice.parts, "voice '" + voice.name + "'", voice.loc);
     return true;
 }
 
@@ -550,41 +550,29 @@ std::optional<int> Parser::parse_transposition() {
     return up ? steps : -steps;
 }
 
-void Parser::parse_call(std::vector<ast::Bar>& bars) {
-    const std::string name(tok_.text);
-    const SourceLoc loc = tok_.loc;
-    advance();
-    const auto steps = parse_transposition();
+void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
+    ast::Call call{std::string(tok_.text), 0, tok_.loc};
 
-    const ast::Phrase* phrase = find_by_name(phrases_, name);
-    if (!phrase) {
-        diags_.error(loc,
-                     "unknown phrase '" + name + "' (a phrase must be declared before it is used)",
-                     "unknown-phrase");
-        accept(TokenKind::Bar);
+    // A note right after a name that is not a phrase written above is most
+    // likely a note in lowercase, not a call.
+    const Token name = tok_;
+    advance();
+    if ((check(TokenKind::Note) || check(TokenKind::Rest)) && !find_by_name(phrases_, name.text)) {
+        diags_.error(name.loc,
+                     looks_like_a_note(name.text)
+                         ? "notes are written in uppercase: '" + to_uppercase_note(name.text) +
+                               "', not '" + std::string(name.text) + "'"
+                         : "expected a note or a rest, found '" + std::string(name.text) + "'");
         return;
     }
-
-    for (std::size_t i = 0; i < phrase->bars.size(); ++i) {
-        ast::Bar bar = phrase->bars[i];  // a copy: the phrase may be called again
-        if (bar.phrase.empty()) {        // not empty if it comes from an inner phrase
-            bar.phrase = name;
-            bar.phrase_bar = i + 1;
-        }
-        for (ast::Event& ev : bar.events) {
-            if (ev.kind == ast::EventKind::Note && !transpose(ev.pitch, steps.value_or(0), key_)) {
-                diags_.error(loc, "phrase '" + name +
-                                      "' cannot be moved that far (a note would leave the octaves "
-                                      "0 to 9, or need three sharps or flats)");
-            }
-        }
-        bars.push_back(std::move(bar));
-    }
+    call.steps = parse_transposition().value_or(0);
+    parts.emplace_back(std::move(call));
 
     // A call takes whole bars, so only a bar line or the end may follow.
     if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
         !at_declaration()) {
-        error_here("expected '|' after phrase '" + name + "', found " + describe_current());
+        error_here("expected '|' after phrase '" + std::get<ast::Call>(parts.back()).name +
+                   "', found " + describe_current());
     }
 }
 
@@ -606,9 +594,9 @@ void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
     }
 }
 
-void Parser::parse_bars(std::vector<ast::Bar>& bars, const std::string& what, SourceLoc loc) {
+void Parser::parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::string& what,
+                        SourceLoc loc) {
     ast::NoteValue current;  // sticky duration: starts as a quarter note
-    bool has_calls = false;
     while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
         if (check(TokenKind::Bar)) {
             error_here("empty bar");
@@ -616,21 +604,20 @@ void Parser::parse_bars(std::vector<ast::Bar>& bars, const std::string& what, So
             continue;
         }
         if (check(TokenKind::Identifier)) {
-            parse_call(bars);
-            has_calls = true;
+            parse_call(parts);
             continue;
         }
 
         ast::Bar bar;
         parse_bar(bar, current);
-        if (!bar.events.empty()) bars.push_back(std::move(bar));
+        if (!bar.events.empty()) parts.emplace_back(std::move(bar));
         accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
     }
 
     if (!accept(TokenKind::RBrace)) {
         // Missing '}': report it and keep what we have.
         error_here("expected '}' to close " + what + ", found " + describe_current());
-    } else if (bars.empty() && !has_calls) {  // an unknown phrase is already reported
+    } else if (parts.empty()) {
         diags_.error(loc, what + " has no notes");
     }
 }
