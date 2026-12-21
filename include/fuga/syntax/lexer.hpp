@@ -34,7 +34,8 @@ class Lexer {
 public:
     /// @brief Creates a lexer positioned at the start of @p source.
     /// @param source The whole text of a `.fuga` file.
-    explicit Lexer(std::string_view source) : src_(source) {}
+    /// @param file   Its number, stored in every SourceLoc.
+    explicit Lexer(std::string_view source, FileId file = 0) : src_(source) { loc_.file = file; }
 
     /// @brief Lexes and returns the next token.
     /// @return The next token. Once the input is exhausted, every call returns

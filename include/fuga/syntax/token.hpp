@@ -12,6 +12,9 @@
 
 namespace fuga {
 
+/// @brief Number of a file in a compilation: 0 for the first one (see SourceManager).
+using FileId = std::uint32_t;
+
 /// @brief A position in a source file.
 ///
 /// Both fields start at 1. Columns are counted in bytes, so a multi-byte
@@ -19,6 +22,7 @@ namespace fuga {
 struct SourceLoc {
     std::uint32_t line = 1;    ///< Line number, starting at 1.
     std::uint32_t column = 1;  ///< Column in bytes, starting at 1.
+    FileId file = 0;           ///< Which file. 0 when there is only one.
 };
 
 /// @brief The kind of a token.

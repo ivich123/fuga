@@ -239,6 +239,7 @@ fugac <file.fuga> [-o <out.mid>] [--tempo <bpm>]   check and compile to MIDI
 fugac --check <file.fuga>                           diagnostics only
 fugac --dump-tokens <file.fuga>                     print the tokens
 fugac --dump-ast <file.fuga>                        print the syntax tree
+fugac --help | --version
 ```
 
 Without `-o`, `fugac` only checks. The tempo comes from `--tempo`, then from the

@@ -33,6 +33,16 @@ if(Python3_Interpreter_FOUND)
                    $<TARGET_FILE:fugac> ${CMAKE_SOURCE_DIR}/tests/golden)
 endif()
 
+# The command line itself: help, version and wrong arguments.
+add_test(NAME cli.version COMMAND fugac --version)
+set_tests_properties(cli.version PROPERTIES PASS_REGULAR_EXPRESSION "^fugac ${PROJECT_VERSION}")
+add_test(NAME cli.help COMMAND fugac --help)
+set_tests_properties(cli.help PROPERTIES PASS_REGULAR_EXPRESSION "usage: fugac")
+add_test(NAME cli.two_files COMMAND fugac a.fuga b.fuga)
+set_tests_properties(cli.two_files PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli.missing_value COMMAND fugac a.fuga -o)
+set_tests_properties(cli.missing_value PROPERTIES WILL_FAIL TRUE)
+
 option(FUGA_BUILD_UNITTESTS "Build the unit tests (downloads GoogleTest)" ON)
 if(FUGA_BUILD_UNITTESTS)
   add_subdirectory(tests/unit)
