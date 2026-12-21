@@ -8,7 +8,16 @@ parallel_fifths.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass
 
 Format: `<file>:<line>:<column>: <error|warning>: <message> [<rule-id>]`
 
-Diagnostics are printed to stderr. **Errors** stop the MIDI output and make `fugac`
+Each one is followed by the line it points at, with the token marked, as Clang does:
+
+```
+canon.fuga:20:15: warning: 'alto' crosses above 'soprano' (D5 over C#5) [voice-crossing]
+   20 |   F#5:4 E5 D5 C#5 | B4 A4 B4 C#5 |
+      |               ^~~
+```
+
+Diagnostics are sorted by line, and printed to stderr, in color if it is a terminal (set
+`NO_COLOR` to turn colors off). **Errors** stop the MIDI output and make `fugac`
 exit with code 1; **warnings** don't.
 
 | Rule id            | Severity | Implemented in                                                         |
