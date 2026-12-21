@@ -2,6 +2,7 @@ add_library(fuga_syntax
   token.cpp
   lexer.cpp
   diagnostics.cpp
+  source.cpp
   ast.cpp
   key.cpp
   parser.cpp

@@ -39,7 +39,8 @@ public:
     ///@brief Creates a parser and reads the first token.
     ///@param source Text of a `.fuga`file.
     ///@param diags Where errors are reported.
-    Parser(std::string_view source, DiagnosticEngine& diags);
+    ///@param file Number of the file, for the positions (see SourceManager).
+    Parser(std::string_view source, DiagnosticEngine& diags, FileId file = 0);
 
     //@brief Parses the whole input.
     ///@return The tree. If errors were reported, so

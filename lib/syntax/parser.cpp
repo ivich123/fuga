@@ -99,7 +99,8 @@ std::optional<ast::NoteValue> decode_duration(std::string_view text) {
 
 // --- Token handling ----------------------------------------------------------
 
-Parser::Parser(std::string_view source, DiagnosticEngine& diags) : lexer_(source), diags_(diags) {
+Parser::Parser(std::string_view source, DiagnosticEngine& diags, FileId file)
+    : lexer_(source, file), diags_(diags) {
     advance();
 }
 
