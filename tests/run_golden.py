@@ -10,6 +10,9 @@ fugac is expected to print diagnostics in clang style (to stdout or stderr):
 
     file.fuga:10:15: warning: parallel fifths between soprano and bass [parallel-fifths]
 
+Tests can be grouped in subdirectories. Directories named `lib` hold files
+that tests use, so they are not run as tests.
+
 Expected and actual diagnostics are compared as multisets of
 (severity, rule-id, line). Columns are not checked yet.
 fugac must exit with 0 (no errors) or 1 (errors reported); any other exit
@@ -63,17 +66,18 @@ def main():
         print(__doc__)
         return 2
     fugac, test_dir = sys.argv[1], pathlib.Path(sys.argv[2])
-    files = sorted(test_dir.glob("*.fuga"))
+    files = sorted(f for f in test_dir.rglob("*.fuga")
+                   if "lib" not in f.relative_to(test_dir).parts[:-1])
     failures = 0
     for f in files:
         want = expected(f)
         got, proc = actual(fugac, f)
         # Exit codes: 0 = no errors, 1 = errors reported. Anything else is a crash.
         if want == got and proc.returncode in (0, 1):
-            print(f"PASS  {f.name}")
+            print(f"PASS  {f.relative_to(test_dir)}")
             continue
         failures += 1
-        print(f"FAIL  {f.name}")
+        print(f"FAIL  {f.relative_to(test_dir)}")
         for d in sorted((want - got).elements()):
             print(f"      missing:    {d}")
         for d in sorted((got - want).elements()):
