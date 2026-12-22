@@ -136,6 +136,20 @@ TEST(Voicing, SharedNotesDoNotMove) {
     EXPECT_EQ(midi("G7"), (std::vector<int>{43, 55, 59, 62, 65}));  // G2, G3 B3 D4 F4
 }
 
+TEST(Voicing, NotesStayInsideTheirWindows) {
+    // The bass goes from E2 (40) to D#3 (51), the other notes from G3 (55) to F#4 (66).
+    const auto midi = [](const char* symbol) {
+        std::vector<int> out;
+        for (const auto& p : fuga::theory::voicing(*fuga::theory::parse_chord(symbol))) {
+            out.push_back(p.midi());
+        }
+        return out;
+    };
+    EXPECT_EQ(midi("E"), (std::vector<int>{40, 56, 59, 64}));   // E2, G#3 B3 E4
+    EXPECT_EQ(midi("Eb"), (std::vector<int>{51, 55, 58, 63}));  // Eb3, G3 Bb3 Eb4
+    EXPECT_EQ(midi("F#"), (std::vector<int>{42, 58, 61, 66}));  // F#2, A#3 C#4 F#4
+}
+
 TEST(Midi, ChordTrack) {
     const Checked c("chords { C r }");
     ASSERT_TRUE(c.diags.all().empty());

@@ -326,6 +326,17 @@ TEST(Tie, EnharmonicNoteIsAnError) {
     EXPECT_EQ(c.count("tie"), 1);
 }
 
+TEST(Tie, AccidentalMakesADifferentNote) {
+    Checked c{"key C major\ntime 4/4\nvoice s { C4:2~ C#4:2 }"};
+    ASSERT_EQ(c.count("tie"), 1);
+    EXPECT_EQ(c.diags.all().front().message, "note C4 is tied to a different note, C#4");
+}
+
+TEST(Tie, OctaveMakesADifferentNote) {
+    Checked c{"key C major\ntime 4/4\nvoice s { C4:2~ C5:2 }"};
+    EXPECT_EQ(c.count("tie"), 1);
+}
+
 TEST(Tie, TiedToARestIsAnError) {
     Checked c{"key C major\ntime 4/4\nvoice s { C4:2~ r:2 }"};
     ASSERT_EQ(c.count("tie"), 1);
