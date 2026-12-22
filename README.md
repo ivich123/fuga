@@ -279,7 +279,7 @@ include/fuga/  public headers: theory, syntax, sema, backend
 lib/           implementation, one library per folder
 tools/fugac/   compiler driver
 tests/unit/    GoogleTest unit tests
-tests/golden/  .fuga files with the diagnostics they must produce
+tests/golden/  .fuga files with the diagnostics they must produce, one folder per feature
 examples/      real pieces
 ```
 
