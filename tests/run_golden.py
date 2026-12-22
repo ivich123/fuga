@@ -5,6 +5,11 @@ Each .fuga file declares what the compiler should report in comment lines:
 
     // EXPECT: ok                              -> no diagnostics at all
     // EXPECT: warning parallel-fifths line 10 -> one diagnostic of that kind
+    // EXPECT: error tie lib/riffs.fuga line 3 -> one in another file
+
+A diagnostic without a file is expected in the test itself. Other files are
+named relative to the test, such as the libraries it uses in a `lib` folder
+next to it.
 
 fugac is expected to print diagnostics in clang style (to stdout or stderr):
 
@@ -14,7 +19,7 @@ Tests can be grouped in subdirectories. Directories named `lib` hold files
 that tests use, so they are not run as tests.
 
 Expected and actual diagnostics are compared as multisets of
-(severity, rule-id, line). Columns are not checked yet.
+(severity, rule-id, file, line). Columns are not checked yet.
 fugac must exit with 0 (no errors) or 1 (errors reported); any other exit
 code counts as a crash and fails the test.
 
@@ -27,8 +32,13 @@ import subprocess
 import sys
 
 EXPECT_RE = re.compile(r"//\s*EXPECT:\s*(.+)")
-EXPECT_DIAG_RE = re.compile(r"(error|warning)\s+([\w-]+)\s+line\s+(\d+)")
-DIAG_RE = re.compile(r":(\d+):\d+:\s*(error|warning):.*\[([\w-]+)\]\s*$")
+EXPECT_DIAG_RE = re.compile(r"(error|warning)\s+([\w-]+)\s+(?:(\S+)\s+)?line\s+(\d+)")
+DIAG_RE = re.compile(r"^(.+?):(\d+):\d+:\s*(error|warning):.*\[([\w-]+)\]\s*$")
+
+
+def same_file(path):
+    """A path that names a file the same way wherever it was written."""
+    return str(pathlib.Path(path).resolve())
 
 
 def expected(path):
@@ -44,7 +54,8 @@ def expected(path):
         d = EXPECT_DIAG_RE.fullmatch(body)
         if not d:
             raise ValueError(f"{path.name}: malformed EXPECT line: {body!r}")
-        diags.append((d.group(1), d.group(2), int(d.group(3))))
+        file = path.parent / d.group(3) if d.group(3) else path
+        diags.append((d.group(1), d.group(2), same_file(file), int(d.group(4))))
     if ok and diags:
         raise ValueError(f"{path.name}: 'ok' mixed with expected diagnostics")
     return collections.Counter(diags)
@@ -57,8 +68,18 @@ def actual(fugac, path):
     for line in (proc.stdout + proc.stderr).splitlines():
         m = DIAG_RE.search(line)
         if m:
-            diags.append((m.group(2), m.group(3), int(m.group(1))))
+            diags.append((m.group(3), m.group(4), same_file(m.group(1)), int(m.group(2))))
     return collections.Counter(diags), proc
+
+
+def describe(diag, test_dir):
+    """`error tie lib/riffs.fuga line 3`, with the file relative to the tests."""
+    severity, rule, file, line = diag
+    try:
+        file = pathlib.Path(file).relative_to(test_dir.resolve())
+    except ValueError:
+        pass
+    return f"{severity} {rule} {file} line {line}"
 
 
 def main():
@@ -79,9 +100,9 @@ def main():
         failures += 1
         print(f"FAIL  {f.relative_to(test_dir)}")
         for d in sorted((want - got).elements()):
-            print(f"      missing:    {d}")
+            print(f"      missing:    {describe(d, test_dir)}")
         for d in sorted((got - want).elements()):
-            print(f"      unexpected: {d}")
+            print(f"      unexpected: {describe(d, test_dir)}")
         if proc.returncode not in (0, 1):
             print(f"      fugac exited with {proc.returncode}: "
                   f"{(proc.stderr or proc.stdout).strip()[:200]}")
