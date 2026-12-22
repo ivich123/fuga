@@ -1,0 +1,5 @@
+// Used by 04_use_nested.fuga. It uses lib/nested_inner.fuga, next to it.
+
+use "nested_inner.fuga"
+
+phrase ground { C3:2 G2 | ending }

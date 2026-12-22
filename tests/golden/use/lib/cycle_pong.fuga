@@ -1,0 +1,6 @@
+// Used by lib/cycle_ping.fuga. Using it back closes the circle.
+// Its phrase is plain notes, so the only mistake is the circle of files.
+
+use "cycle_ping.fuga"
+
+phrase pong { C2 E2 G2 E2 }

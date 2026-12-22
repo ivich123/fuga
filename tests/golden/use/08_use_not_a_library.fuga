@@ -1,0 +1,10 @@
+// A used file is a library: it can only declare phrases and progressions. A voice in it
+// is an error, where the voice is written, and the voice is left out of the piece.
+// EXPECT: error not-a-library lib/not_a_library.fuga line 5
+
+use "lib/not_a_library.fuga"
+
+key C major
+time 4/4
+
+voice bass { ground | C3:1 }

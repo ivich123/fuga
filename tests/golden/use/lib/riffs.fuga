@@ -1,0 +1,6 @@
+// Used by 01, 02, 07 and 10. A library has only phrases and progressions,
+// with no key or time of its own.
+
+phrase ground { C3:2 G2 | A2 F2 }
+progression verse { C | Am7 | F G7 }
+

@@ -1,0 +1,8 @@
+// Used by 08_use_not_a_library.fuga. Its phrase is fine, but a library cannot have a voice.
+
+phrase ground { C3:2 G2 | A2 F2 }
+
+voice tenor {
+  F#4:4 E4 D4 C#4 | B3 A3 B3 C#4 |
+  D4:2 A3
+}

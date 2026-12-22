@@ -1,0 +1,5 @@
+// The bottom of the diamond in 05_use_diamond.fuga: used by lib/diamond_right.fuga
+// and lib/diamond_left.fuga.
+
+phrase common_right { C2 G1 A1 B1 }
+phrase common_left { C2 D2 E2 G2 }

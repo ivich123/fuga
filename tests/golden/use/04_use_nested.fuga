@@ -1,0 +1,10 @@
+// A library can use another one. Its path is relative to the library, not to this file:
+// lib/nested_outer.fuga writes `use "nested_inner.fuga"` for lib/nested_inner.fuga.
+// EXPECT: ok
+
+use "lib/nested_outer.fuga"
+
+key C major
+time 4/4
+
+voice bass { ground | F2:4 G2 A2 B2 | ground | C3:1 }

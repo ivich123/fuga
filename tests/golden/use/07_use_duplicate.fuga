@@ -1,0 +1,12 @@
+// A phrase from a used file cannot be declared again. lib/riffs.fuga already declares
+// `ground`, and the `use` lines are read first, so the duplicate is the one here.
+// EXPECT: error duplicate-phrase line 10
+
+use "lib/riffs.fuga"
+
+key C major
+time 4/4
+
+phrase ground { C3:2 G2 | A2 F2 }
+
+voice bass { ground | F2:4 G2 A2 B2 | ground | C3:1 }
