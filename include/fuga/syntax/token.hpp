@@ -38,6 +38,7 @@ enum class TokenKind : std::uint8_t {
     KwPhrase,       ///< `phrase`
     KwChords,       ///< `chords`
     KwProgression,  ///< `progression`
+    KwUse,          ///< `use`
 
     // Literals
     Identifier,  ///< Voice name: lowercase letters, digits and `_` (e.g. `soprano`).
@@ -47,6 +48,7 @@ enum class TokenKind : std::uint8_t {
     Chord,       ///< Chord symbol (e.g. `C`, `Am7`). Only inside `chords` and `progression`.
     Duration,    ///< Colon, denominator, optional `.` or `t` (e.g. `:4`, `:4.`, `:8t`).
     Integer,     ///< Unsigned integer, used in `time 4/4` and `tempo 80`.
+    String,      ///< File path in double quotes (e.g. `"lib/riffs.fuga"`). Keeps the quotes.
 
     // Punctuation
     Slash,   ///< `/`
