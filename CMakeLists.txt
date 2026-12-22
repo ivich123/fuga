@@ -42,6 +42,26 @@ add_test(NAME cli.two_files COMMAND fugac a.fuga b.fuga)
 set_tests_properties(cli.two_files PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli.missing_value COMMAND fugac a.fuga -o)
 set_tests_properties(cli.missing_value PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli.unknown_option COMMAND fugac --loud a.fuga)
+set_tests_properties(cli.unknown_option PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli.bad_tempo COMMAND fugac ${CMAKE_SOURCE_DIR}/tests/golden/01_scale.fuga --tempo 0)
+set_tests_properties(cli.bad_tempo PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli.cannot_write COMMAND fugac ${CMAKE_SOURCE_DIR}/tests/golden/01_scale.fuga
+                                       -o ${CMAKE_BINARY_DIR}/no/such/dir/out.mid)
+set_tests_properties(cli.cannot_write PROPERTIES WILL_FAIL TRUE)
+
+# What the options print and write.
+add_test(NAME cli.dump_tokens
+         COMMAND fugac --dump-tokens ${CMAKE_SOURCE_DIR}/tests/golden/01_scale.fuga)
+set_tests_properties(cli.dump_tokens PROPERTIES PASS_REGULAR_EXPRESSION "4:1 +KwKey +'key'")
+add_test(NAME cli.dump_ast COMMAND fugac --dump-ast ${CMAKE_SOURCE_DIR}/tests/golden/01_scale.fuga)
+set_tests_properties(cli.dump_ast PROPERTIES PASS_REGULAR_EXPRESSION
+                                             "Voice soprano  <7:1>\n +Bar 1\n +Note C4 :4")
+add_test(NAME cli.compile
+         COMMAND ${CMAKE_COMMAND} -DFUGAC=$<TARGET_FILE:fugac>
+                 -DINPUT=${CMAKE_SOURCE_DIR}/tests/golden/01_scale.fuga
+                 -DOUTPUT=${CMAKE_BINARY_DIR}/cli_compile.mid
+                 -P ${CMAKE_SOURCE_DIR}/tests/cli/compile_midi.cmake)
 
 option(FUGA_BUILD_UNITTESTS "Build the unit tests (downloads GoogleTest)" ON)
 if(FUGA_BUILD_UNITTESTS)
