@@ -172,8 +172,15 @@ struct Chords {
     InstrumentRef instrument;           ///< What plays them. Empty for a piano.
 };
 
+/// @brief `use "lib/riffs.fuga"`: a library this file needs.
+struct Use {
+    std::string path;  ///< As written, without the quotes. Relative to this file.
+    SourceLoc loc;     ///< Location of the `use` keyword, for errors such as use-not-found.
+};
+
 /// @brief A whole `.fuga` file.
 struct Score {
+    std::vector<Use> uses;                  ///< The libraries it uses, in order. Empty if none.
     KeySig key;                             ///< Key signature.
     TimeSig time;                           ///< Time signature.
     std::optional<Tempo> tempo;             ///< Tempo, if the file declares one.

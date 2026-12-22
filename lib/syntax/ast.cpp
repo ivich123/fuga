@@ -81,6 +81,11 @@ std::string to_text(const InstrumentRef& ref) { return ref.name.empty() ? "" : "
 
 void dump(std::FILE* out, const Score& score) {
     std::fprintf(out, "Score\n");
+    for (const Use& use : score.uses) {
+        std::fprintf(out, "  Use \"%s\"  <%u:%u>\n", use.path.c_str(), use.loc.line,
+                     use.loc.column);
+    }
+
     std::fprintf(out, "  Key %s %s  <%u:%u>\n", to_text(score.key.tonic).c_str(),
                  score.key.mode == Mode::Major ? "major" : "minor", score.key.loc.line,
                  score.key.loc.column);
