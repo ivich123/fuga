@@ -50,6 +50,7 @@ TEST(Lexer, Keywords) {
     EXPECT_EQ(single("minor").kind, TokenKind::KwMinor);
     EXPECT_EQ(single("pickup").kind, TokenKind::KwPickup);
     EXPECT_EQ(single("phrase").kind, TokenKind::KwPhrase);
+    EXPECT_EQ(single("use").kind, TokenKind::KwUse);
 }
 
 TEST(Lexer, IdentifiersAndRest) {
@@ -82,6 +83,21 @@ TEST(Lexer, Durations) {
     EXPECT_EQ(single(":8.t").text, ":8.t");
     // The lexer only checks the shape: ":3" is rejected later, by the parser.
     EXPECT_EQ(single(":3").kind, TokenKind::Duration);
+}
+
+TEST(Lexer, Strings) {
+    const Token path = single(R"("lib/riffs.fuga")");
+    EXPECT_EQ(path.kind, TokenKind::String);
+    EXPECT_EQ(path.text, R"("lib/riffs.fuga")");  // the quotes are part of the text
+
+    const Token empty = single(R"("")");
+    EXPECT_EQ(empty.kind, TokenKind::String);  // empty is fine here: the parser decides
+    EXPECT_EQ(empty.text, R"("")");
+}
+
+TEST(Lexer, UseLine) {
+    EXPECT_EQ(kinds(R"(use "lib/riffs.fuga")"),
+              (std::vector<TokenKind>{TokenKind::KwUse, TokenKind::String, TokenKind::Eof}));
 }
 
 TEST(Lexer, NoteFollowedByDuration) {
@@ -147,6 +163,25 @@ TEST(Lexer, DurationWithoutNumber) {
     ASSERT_GE(tokens.size(), 1u);
     EXPECT_EQ(tokens[0].kind, TokenKind::Error);
     EXPECT_EQ(tokens[0].message, "expected a number after ':'");
+}
+
+TEST(Lexer, UnterminatedString) {
+    const Token tok = single(R"("lib/riffs.fuga)");
+    EXPECT_EQ(tok.kind, TokenKind::Error);
+    EXPECT_EQ(tok.message, "unterminated string");
+    EXPECT_EQ(tok.text, R"("lib/riffs.fuga)");  // everything up to the end of the file
+}
+
+TEST(Lexer, StringEndsAtTheNewline) {
+    // An unclosed string stops before the newline, so the next line is lexed normally.
+    const std::vector<Token> tokens = fuga::tokenize("\"lib/riffs\nkey");
+    ASSERT_EQ(tokens.size(), 3u);
+    EXPECT_EQ(tokens[0].kind, TokenKind::Error);
+    EXPECT_EQ(tokens[0].message, "unterminated string");
+    EXPECT_EQ(tokens[0].text, "\"lib/riffs");  // the newline is not part of it
+    EXPECT_EQ(tokens[1].kind, TokenKind::KwKey);
+    EXPECT_EQ(tokens[1].loc.line, 2u);
+    EXPECT_EQ(tokens[1].loc.column, 1u);
 }
 
 TEST(Lexer, KeepsGoingAfterAnError) {
