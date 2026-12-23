@@ -1,0 +1,104 @@
+name: Release
+
+# Runs when a version tag is pushed: git tag v0.2.0 && git push origin v0.2.0
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  # The tag and the version in CMakeLists.txt must agree, or `fugac --version` would lie.
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare the tag with CMakeLists.txt
+        id: check
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          cmake_version=$(sed -n 's/^project(fuga VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          if [ "$tag" != "$cmake_version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $cmake_version in CMakeLists.txt"
+            exit 1
+          fi
+          if ! grep -q "^## $tag " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $tag"
+            exit 1
+          fi
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x86_64
+            # Static C++ runtime, so the binary runs on older distributions too.
+            flags: -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+          - os: macos-latest
+            name: macos-arm64
+            flags: -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.flags }}
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          dir="fugac-${{ needs.version.outputs.version }}-${{ matrix.name }}"
+          mkdir "$dir"
+          cp build/tools/fugac/fugac LICENSE README.md CHANGELOG.md "$dir"/
+          tar -czf "$dir.tar.gz" "$dir"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: fugac-*.tar.gz
+
+  release:
+    name: Publish the release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # to create the release and attach the files
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Notes from CHANGELOG.md
+        run: |
+          # The section of this version: from its heading to the next one.
+          awk -v v="${{ needs.version.outputs.version }}" '
+            $0 ~ "^## " v " " { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum fugac-*.tar.gz > SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Fuga ${{ needs.version.outputs.version }}" \
+            --notes-file notes.md
