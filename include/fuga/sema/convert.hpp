@@ -14,7 +14,7 @@
 namespace fuga::sema {
 
 /// @brief Converts a written pitch (e.g. `Bb3` in th e AST) into a theory::Pitch.
-/// @pre the pitch comes from a succesful parse, so its letter is `A`-`G`.
+/// @pre the pitch comes from a successful parse, so its letter is `A`-`G`.
 theory::Pitch to_theory(const ast::Pitch& pitch);
 
 }  // namespace fuga::sema

@@ -5,7 +5,11 @@ add_library(fuga_syntax
   source.cpp
   ast.cpp
   key.cpp
+  decode.cpp
   parser.cpp
+  parse_header.cpp
+  parse_notes.cpp
+  parse_chords.cpp
   expand.cpp
   loader.cpp
 )

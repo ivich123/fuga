@@ -6,8 +6,8 @@
 #include <string>
 #include <string_view>
 
+#include "fuga/syntax/decode.hpp"
 #include "fuga/syntax/key.hpp"
-#include "fuga/syntax/parser.hpp"
 
 namespace {
 

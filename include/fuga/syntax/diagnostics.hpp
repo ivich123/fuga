@@ -1,5 +1,5 @@
-///@file diagnostics.hpp
-///@brief Errors and warnings reported by the compiler
+/// @file diagnostics.hpp
+/// @brief Errors and warnings reported by the compiler
 ///
 /// Every phase (lexer, parser, checks) reports problems through a
 /// DiagnosticEngine instead of printing or throwing. The driver decides how
@@ -24,13 +24,13 @@
 
 namespace fuga {
 
-///@brief How serious a diagnostic is.
+/// @brief How serious a diagnostic is.
 enum class Severity : std::uint8_t {
     Error,    /// <The input is invalid. no output is produced
     Warning,  /// <the input is valid but breaks a style rule
 };
 
-///@brief One error or warning, attached to a source location.
+/// @brief One error or warning, attached to a source location.
 struct Diagnostic {
     Severity severity = Severity::Error;  ///< Error or warning
     SourceLoc loc;                        ///< Where the problem is
@@ -38,13 +38,13 @@ struct Diagnostic {
     std::string rule;                     ///< Rule id
 };
 
-///@brief Collects the diagnostics of one compilation.
+/// @brief Collects the diagnostics of one compilation.
 class DiagnosticEngine {
 public:
-    ///@brief Reports an error.
-    ///@param loc where the problem is.
-    ///@param message Description of the problem
-    ///@param rule Rule id. Defaults to syntax for lexer and parser errors
+    /// @brief Reports an error.
+    /// @param loc where the problem is.
+    /// @param message Description of the problem
+    /// @param rule Rule id. Defaults to syntax for lexer and parser errors
     void error(SourceLoc loc, std::string message, std::string rule = "syntax");
 
     /// @brief Reports a warning, unless its rule is allowed on that line of that file.
@@ -59,10 +59,10 @@ public:
     /// @param rule Rule id, e.g. `voice-crossing`. Errors are never silenced.
     void allow(FileId file, std::uint32_t line, std::string rule);
 
-    ///@brief True if at least one error has been reported.
+    /// @brief True if at least one error has been reported.
     [[nodiscard]] bool has_errors() const { return error_count_ > 0; }
 
-    ///@brief All diagnostics, in the order they were reported
+    /// @brief All diagnostics, in the order they were reported
     [[nodiscard]] const std::vector<Diagnostic>& all() const { return diags_; }
 
 private:

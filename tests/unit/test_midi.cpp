@@ -14,20 +14,17 @@
 #include "fuga/backend/midi.hpp"
 #include "fuga/syntax/key.hpp"
 #include "fuga/syntax/parser.hpp"
+#include "helpers.hpp"
 
 using Bytes = std::vector<std::uint8_t>;
 
 namespace {
 
-/// @brief Parses @p source (which must be valid) and compiles it to MIDI.
-struct Compiled {
+/// @brief Parses @p source (valid syntax) and compiles it to MIDI.
+struct Compiled : fuga::test::Parsed {
     explicit Compiled(std::string source, const fuga::backend::MidiOptions& options = {})
-        : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-        EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        bytes = fuga::backend::to_midi(score, options);
-    }
+        : Parsed(std::move(source), fuga::test::Syntax::Valid),
+          bytes(fuga::backend::to_midi(score, options)) {}
 
     /// @brief Splits the file into chunks and returns the data of chunk @p n
     ///        (0 is the header, 1 the conductor track, 2 the first voice...).
@@ -45,9 +42,6 @@ struct Compiled {
         return {};
     }
 
-    std::string text;
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
     Bytes bytes;
 };
 

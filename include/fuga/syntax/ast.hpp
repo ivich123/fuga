@@ -1,5 +1,5 @@
-///@file ast.hpp
-///@brief Abstract syntax tree of fuga score.
+/// @file ast.hpp
+/// @brief Abstract syntax tree of fuga score.
 ///
 /// The AST mirrors what the user wrote, already decoded into numbers:
 /// `Bb3:8.` becomes a Pitch {letter 'B', alter -1, octave 3} with a
@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -22,65 +23,65 @@
 
 namespace fuga::ast {
 
-///@brief A note name without octvae, as written: `C`, `F#`, `Bb`, `E##`.
+/// @brief A note name without octave, as written: `C`, `F#`, `Bb`, `E##`.
 struct PitchClass {
     char letter = 'C';      ///< `A` to `G``
     std::int8_t alter = 0;  ///< Accidental: -2 (bb), -1 (b), 0, +1 (#), +2 (##)
 };
 
-///@brief A note name with octave, as written: `C4`, `Bb2`.
+/// @brief A note name with octave, as written: `C4`, `Bb2`.
 struct Pitch {
     PitchClass pc;           ///< Letter and accidental.
     std::int8_t octave = 4;  ///< Scientific octave: C4 is middle C
 };
 
-///@brief A written note value, such as `:4` (quarter) or `:8.` (dotted eight).
+/// @brief A written note value, such as `:4` (quarter) or `:8.` (dotted eighth).
 struct NoteValue {
     std::uint8_t denominator = 4;  ///< 1, 2, 4, 8, 16 or 32
     bool dotted = false;           ///< True if followed by `.` (1.5 times longer)
     bool triplet = false;          ///< True if followed by `t` (2/3 as long)
 };
 
-///@brief Major or minor mode.
+/// @brief Major or minor mode.
 enum class Mode : std::uint8_t {
     Major,
     Minor,
 };
 
-///@brief Key signature: `Key C major`.
+/// @brief Key signature: `key C major`.
 struct KeySig {
     PitchClass tonic;         ///< The tonic, e.g. C.
     Mode mode = Mode::Major;  ///< Major or minor.
-    SourceLoc loc;            ///< Location of the `key`keyword.
+    SourceLoc loc;            ///< Location of the `key` keyword.
 };
 
-///@brief Time signature: `time 4/4`.
+/// @brief Time signature: `time 4/4`.
 struct TimeSig {
     std::uint32_t beats = 4;     ///< Numerator: beats per bar.
     std::uint8_t beat_unit = 4;  ///< Denominator: note value of one beat.
-    SourceLoc loc;               ///< Location of the `time`keyword
+    SourceLoc loc;               ///< Location of the `time` keyword
 };
 
-///@brief Tempo: `tempo 80`.
+/// @brief Tempo: `tempo 80`.
 struct Tempo {
     std::uint32_t bpm = 90;  ///< Quarter notes per minute, 1 to 400.
     SourceLoc loc;           ///< Location of the `tempo` keyword.
 };
 
-///@brief Pickup: `pickup 1/4`.
+/// @brief Pickup: `pickup 1/4`.
 struct Pickup {
     std::uint32_t beats = 1;     ///< Numerator: how many beat units the pickup lasts.
     std::uint8_t beat_unit = 4;  ///< Denominator: note value of one beat unit.
     SourceLoc loc;               ///< Location of the `pickup` keyword.
 };
 
-///@brief Whether an event sounds.
+/// @brief Whether an event sounds.
 enum class EventKind : std::uint8_t {
     Note,
     Rest,
 };
 
-///@brief A note or a rest with its duration.
+/// @brief A note or a rest with its duration.
 struct Event {
     EventKind kind = EventKind::Note;  ///< Note or rest.
     Pitch pitch;                       ///< Only meaningful then kind is note
@@ -89,9 +90,9 @@ struct Event {
     SourceLoc loc;                     ///< Location of the note or `r`.
 };
 
-///@brief The events between two bar lines.
+/// @brief The events between two bar lines.
 struct Bar {
-    std::vector<Event> events;   ///< Never empty after a succesful parse.
+    std::vector<Event> events;   ///< Never empty after a successful parse.
     SourceLoc loc;               ///< Location of the first event.
     std::string phrase;          ///< The phrase it comes from. Empty if written in a voice.
     std::size_t phrase_bar = 0;  ///< Its number in that phrase, starting at 1.
@@ -118,12 +119,12 @@ struct Call {
 template <typename BarT>
 using Part = std::variant<BarT, Call>;
 
-///@brief A named voice: `voice soprano { ... }`.
+/// @brief A named voice: `voice soprano { ... }`.
 struct Voice {
     std::string name;              ///< voice name e.g. `soprano`.
     std::vector<Part<Bar>> parts;  ///< As written: bars and calls.
     std::vector<Bar> bars;         ///< The bars to play, calls expanded. Filled by expand().
-    SourceLoc loc;                 ///< Location of the `voice`keyword.
+    SourceLoc loc;                 ///< Location of the `voice` keyword.
     InstrumentRef instrument;      ///< What plays it. Empty for a choir voice.
 
     /// @brief True for a voice without an instrument. Only these follow the rules
@@ -190,6 +191,16 @@ struct Score {
     std::optional<Chords> chords;           ///< The chords, if the file has them.
     std::optional<Pickup> pickup;           ///< Pickup, if the file declares one.
 };
+
+/// @brief The declaration called @p name in @p declared (voices, phrases, progressions),
+///        or nullptr if there is none.
+template <typename T>
+const T* find_by_name(const std::vector<T>& declared, std::string_view name) {
+    for (const T& d : declared) {
+        if (d.name == name) return &d;
+    }
+    return nullptr;
+}
 
 /// @brief Prints the tree in a readable indented form (for `--dump-ast`).
 /// @param out   Stream to print to.

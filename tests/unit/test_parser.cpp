@@ -9,6 +9,7 @@
 #include <variant>
 
 #include "fuga/syntax/parser.hpp"
+#include "helpers.hpp"
 
 using fuga::ast::EventKind;
 using fuga::ast::Mode;
@@ -18,87 +19,9 @@ namespace {
 /// @brief A minimal valid header, to prepend to voice-only test inputs.
 constexpr std::string_view kHeader = "key C major\ntime 4/4\n";
 
-/// @brief Parses @p source and keeps the result and the diagnostics together.
-struct Parsed {
-    explicit Parsed(std::string source) : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-    }
-    std::string text;  ///< Owns the source: tokens and the parser point into it.
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
-};
+using fuga::test::Parsed;
 
 }  // namespace
-
-// --- Decoders -----------------------------------------------------------------
-
-TEST(DecodePitchClass, NaturalsAndAccidentals) {
-    auto c = fuga::decode_pitch_class("C");
-    ASSERT_TRUE(c.has_value());
-    EXPECT_EQ(c->letter, 'C');
-    EXPECT_EQ(c->alter, 0);
-
-    EXPECT_EQ(fuga::decode_pitch_class("F#")->alter, 1);
-    EXPECT_EQ(fuga::decode_pitch_class("Bb")->alter, -1);
-    EXPECT_EQ(fuga::decode_pitch_class("E##")->alter, 2);
-    EXPECT_EQ(fuga::decode_pitch_class("Dbb")->alter, -2);
-}
-
-TEST(DecodePitchClass, RejectsMalformed) {
-    EXPECT_FALSE(fuga::decode_pitch_class(""));
-    EXPECT_FALSE(fuga::decode_pitch_class("H"));
-    EXPECT_FALSE(fuga::decode_pitch_class("c"));
-    EXPECT_FALSE(fuga::decode_pitch_class("C###"));
-    EXPECT_FALSE(fuga::decode_pitch_class("Cx"));
-}
-
-TEST(DecodeNote, LetterAccidentalOctave) {
-    auto n = fuga::decode_note("Bb3");
-    ASSERT_TRUE(n.has_value());
-    EXPECT_EQ(n->pc.letter, 'B');
-    EXPECT_EQ(n->pc.alter, -1);
-    EXPECT_EQ(n->octave, 3);
-
-    EXPECT_EQ(fuga::decode_note("C4")->octave, 4);
-    EXPECT_EQ(fuga::decode_note("F##0")->pc.alter, 2);
-}
-
-TEST(DecodeNote, RejectsMalformed) {
-    EXPECT_FALSE(fuga::decode_note("C"));  // no octave
-    EXPECT_FALSE(fuga::decode_note("4"));  // no letter
-    EXPECT_FALSE(fuga::decode_note("Cx4"));
-}
-
-TEST(DecodeDuration, ValidValues) {
-    for (unsigned d : {1u, 2u, 4u, 8u, 16u, 32u}) {
-        const std::string text = ":" + std::to_string(d);
-        auto v = fuga::decode_duration(text);
-        ASSERT_TRUE(v.has_value()) << text;
-        EXPECT_EQ(v->denominator, d);
-        EXPECT_FALSE(v->dotted);
-    }
-}
-
-TEST(DecodeDuration, Dotted) {
-    auto v = fuga::decode_duration(":4.");
-    ASSERT_TRUE(v.has_value());
-    EXPECT_EQ(v->denominator, 4);
-    EXPECT_TRUE(v->dotted);
-}
-
-TEST(DecodeDuration, Triplet) {
-    auto v = fuga::decode_duration(":8t");
-    ASSERT_TRUE(v.has_value());
-    EXPECT_TRUE(v->triplet);
-}
-
-TEST(DecodeDuration, RejectsInvalidValues) {
-    for (std::string_view text : {":3", ":0", ":64", ":", ":.", "4", ":4..", ":99999999999", ":04",
-                                  ":008.", ":8.t", ":3t", ":t"}) {
-        EXPECT_FALSE(fuga::decode_duration(text)) << text;
-    }
-}
 
 // --- Parser: valid input --------------------------------------------------------
 

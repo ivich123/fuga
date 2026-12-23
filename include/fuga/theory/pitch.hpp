@@ -13,7 +13,7 @@
 
 namespace fuga::theory {
 
-///@brief The seven note letters, in scale order starting from C
+/// @brief The seven note letters, in scale order starting from C
 enum class Letter : std::uint8_t { C, D, E, F, G, A, B };
 
 /// @brief Converts `'A'`..`'G'` to a Letter.

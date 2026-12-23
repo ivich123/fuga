@@ -13,25 +13,16 @@
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/chords.hpp"
 #include "fuga/syntax/parser.hpp"
+#include "helpers.hpp"
 
 using fuga::theory::Rational;
 
 namespace {
 
-/// @brief A score in 4/4 with @p body after the header, parsed and checked.
-struct Checked {
+/// @brief Checks @p body after a C major header and @p header. It may have errors.
+struct Checked : fuga::test::Checked {
     explicit Checked(const std::string& body, const std::string& header = "time 4/4\n")
-        : text("key C major\n" + header + body) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-        if (!diags.has_errors()) fuga::sema::run_all_checks(score, diags);
-    }
-
-    /// @brief The only diagnostic, as `rule: message`, or how many there are.
-    [[nodiscard]] std::string only() const {
-        if (diags.all().size() != 1) return std::to_string(diags.all().size()) + " diagnostics";
-        return diags.all()[0].rule + ": " + diags.all()[0].message;
-    }
+        : fuga::test::Checked("key C major\n" + header + body, fuga::test::Syntax::MayFail) {}
 
     /// @brief The chords and the moments they start: `C@0 F@1 G7@3/2`.
     [[nodiscard]] std::string timeline() const {
@@ -42,10 +33,6 @@ struct Checked {
         }
         return out;
     }
-
-    std::string text;  ///< Owns the source.
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
 };
 
 }  // namespace

@@ -1,0 +1,212 @@
+/// @file parse_notes.cpp
+/// @brief Parser rules for voices and phrases: bars, notes, calls and transpositions.
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <utility>
+
+#include "fuga/syntax/decode.hpp"
+#include "fuga/syntax/parser.hpp"
+
+namespace fuga {
+
+namespace {
+
+/// @brief True for a word like `c4` or `bb3`: a note written in lowercase.
+bool looks_like_a_note(std::string_view word) {
+    if (word.size() < 2 || word.front() < 'a' || word.front() > 'g') return false;
+    for (std::size_t i = 1; i + 1 < word.size(); ++i) {
+        if (word[i] != 'b' && word[i] != '#') return false;
+    }
+    return word.back() >= '0' && word.back() <= '9';
+}
+
+/// @brief `c4` as it should be written: `C4`.
+std::string to_uppercase_note(std::string_view word) {
+    std::string note(word);
+    note.front() = static_cast<char>(note.front() - 'a' + 'A');
+    return note;
+}
+
+}  // namespace
+
+bool Parser::parse_phrase(ast::Phrase& phrase) {
+    phrase.loc = tok_.loc;
+    if (!expect(TokenKind::KwPhrase, "'phrase'")) return false;
+
+    if (!check(TokenKind::Identifier)) {
+        error_here("expected a phrase name (e.g. chorus), found " + describe_current());
+        return false;
+    }
+    phrase.name = std::string(tok_.text);
+    advance();
+
+    if (!expect(TokenKind::LBrace, "'{'")) return false;
+
+    parse_bars(phrase.parts, "phrase '" + phrase.name + "'", phrase.loc);
+    return true;
+}
+
+bool Parser::parse_voice(ast::Voice& voice) {
+    voice.loc = tok_.loc;
+    if (!expect(TokenKind::KwVoice, "'voice'")) return false;
+
+    if (!check(TokenKind::Identifier)) {
+        error_here("expected a voice name (e.g. soprano), found " + describe_current());
+        return false;
+    }
+    voice.name = std::string(tok_.text);
+    advance();
+    if (!parse_instrument(voice.instrument)) return false;
+
+    if (!expect(TokenKind::LBrace, "'{'")) return false;
+
+    parse_bars(voice.parts, "voice '" + voice.name + "'", voice.loc);
+    return true;
+}
+
+std::optional<int> Parser::parse_transposition() {
+    if (!accept(TokenKind::LParen)) return 0;
+
+    // After a mistake, go on at the end of the call.
+    const auto fail = [&]() -> std::optional<int> {
+        skip_until({TokenKind::RParen, TokenKind::Bar, TokenKind::RBrace});
+        accept(TokenKind::RParen);
+        return std::nullopt;
+    };
+
+    // Not keywords: they only have a meaning here, so phrases can use these names.
+    const bool up = tok_.text == "up";
+    if (!up && tok_.text != "down") {
+        error_here("expected 'up' or 'down', found " + describe_current());
+        return fail();
+    }
+    advance();
+
+    if (!check(TokenKind::Integer)) {
+        error_here("expected an interval (e.g. 8, an octave), found " + describe_current());
+        return fail();
+    }
+    const auto interval = decode_unsigned(tok_.text);
+    if (!interval || *interval < 2 || *interval > 70) {
+        error_here("invalid interval " + describe_current() +
+                   " (expected 2 to 70; 8 is an octave)");
+        return fail();
+    }
+    advance();
+
+    if (!expect(TokenKind::RParen, "')'")) return fail();
+
+    // Musicians count both ends: an octave is 8 notes, but 7 steps.
+    const int steps = static_cast<int>(*interval) - 1;
+    return up ? steps : -steps;
+}
+
+void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
+    ast::Call call{std::string(tok_.text), 0, tok_.loc};
+
+    // A note right after a name that is not a phrase written above is most
+    // likely a note in lowercase, not a call.
+    const Token name = tok_;
+    advance();
+    if ((check(TokenKind::Note) || check(TokenKind::Rest)) &&
+        !ast::find_by_name(phrases_, name.text)) {
+        diags_.error(name.loc,
+                     looks_like_a_note(name.text)
+                         ? "notes are written in uppercase: '" + to_uppercase_note(name.text) +
+                               "', not '" + std::string(name.text) + "'"
+                         : "expected a note or a rest, found '" + std::string(name.text) + "'");
+        return;
+    }
+    call.steps = parse_transposition().value_or(0);
+    parts.emplace_back(std::move(call));
+
+    // A call takes whole bars, so only a bar line or the end may follow.
+    if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+        !at_declaration()) {
+        error_here("expected '|' after phrase '" + std::get<ast::Call>(parts.back()).name +
+                   "', found " + describe_current());
+    }
+}
+
+void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
+    bar.loc = tok_.loc;
+    while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+           !at_declaration()) {
+        if (check(TokenKind::Note) || check(TokenKind::Rest)) {
+            ast::Event event;
+            parse_event(event, current);
+            bar.events.push_back(event);
+        } else if (check(TokenKind::Identifier) && ast::find_by_name(phrases_, tok_.text)) {
+            error_here("expected '|' before phrase " + describe_current());
+            advance();
+        } else {
+            error_here("expected a note or a rest, found " + describe_current());
+            advance();
+        }
+    }
+}
+
+void Parser::parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::string& what,
+                        SourceLoc loc) {
+    ast::NoteValue current;  // sticky duration: starts as a quarter note
+    while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
+        if (check(TokenKind::Bar)) {
+            error_here("empty bar");
+            advance();
+            continue;
+        }
+        if (check(TokenKind::Identifier)) {
+            parse_call(parts);
+            continue;
+        }
+
+        ast::Bar bar;
+        parse_bar(bar, current);
+        if (!bar.events.empty()) parts.emplace_back(std::move(bar));
+        accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+    }
+
+    if (!accept(TokenKind::RBrace)) {
+        // Missing '}': report it and keep what we have.
+        error_here("expected '}' to close " + what + ", found " + describe_current());
+    } else if (parts.empty()) {
+        diags_.error(loc, what + " has no notes");
+    }
+}
+
+void Parser::parse_event(ast::Event& event, ast::NoteValue& current) {
+    event.loc = tok_.loc;
+    if (check(TokenKind::Rest)) {
+        event.kind = ast::EventKind::Rest;
+    } else {
+        event.kind = ast::EventKind::Note;
+        event.pitch = *decode_note(tok_.text);  // the lexer guarantees the shape
+    }
+    advance();
+
+    if (check(TokenKind::Duration)) {
+        if (const auto value = decode_duration(tok_.text)) {
+            current = *value;
+        } else {
+            // Keep the previous duration and go on.
+            error_here("invalid duration " + describe_current() +
+                       " (expected 1, 2, 4, 8, 16 or 32, with an optional '.' or 't')");
+        }
+        advance();
+    }
+    event.value = current;
+
+    if (check(TokenKind::Tie)) {
+        if (event.kind == ast::EventKind::Rest) {
+            error_here("a rest cannot be tied");
+        } else {
+            event.tied = true;
+        }
+        advance();
+    }
+}
+
+}  // namespace fuga

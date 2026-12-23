@@ -11,29 +11,11 @@
 #include "fuga/sema/convert.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/parser.hpp"
+#include "helpers.hpp"
 
 namespace {
 
-/// @brief Parses @p source (which must be valid syntax) and runs the checks.
-struct Checked {
-    explicit Checked(std::string source) : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-        EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        fuga::sema::run_all_checks(score, diags);
-    }
-
-    /// @brief Number of diagnostics with rule id @p rule.
-    [[nodiscard]] int count(const std::string& rule) const {
-        int n = 0;
-        for (const auto& d : diags.all()) n += d.rule == rule ? 1 : 0;
-        return n;
-    }
-
-    std::string text;  ///< Owns the source.
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
-};
+using fuga::test::Checked;
 
 }  // namespace
 
@@ -163,17 +145,11 @@ TEST(Range, PointsAtTheNote) {
 
 namespace {
 
-/// @brief Parses @p source and builds its timeline (no checks are run).
-struct Timed {
-    explicit Timed(std::string source) : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-        EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        timeline = fuga::sema::build_timeline(score);
-    }
-    std::string text;
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
+/// @brief Parses @p source (valid syntax) and builds its timeline.
+struct Timed : fuga::test::Parsed {
+    explicit Timed(std::string source)
+        : Parsed(std::move(source), fuga::test::Syntax::Valid),
+          timeline(fuga::sema::build_timeline(score)) {}
     std::vector<fuga::sema::Slice> timeline;
 };
 
@@ -578,4 +554,22 @@ TEST(Phrases, PhraseCanBeThePickup) {
         "key C major\ntime 3/4\npickup 1/4\n"
         "phrase start { C4:4 | D4:2. }\nvoice s { start | E4:2 }"};
     EXPECT_TRUE(c.diags.all().empty());
+}
+
+// --- bars ----------------------------------------------------------------------
+
+TEST(Bars, CountIsThatOfTheLongestPart) {
+    const fuga::test::Parsed p(
+        "key C major\ntime 4/4\nvoice a { C4:1 | D4:1 }\nvoice b { C3:1 }\nchords { C | F | G }",
+        fuga::test::Syntax::Valid);
+    EXPECT_EQ(fuga::sema::bar_count(p.score), 3u);  // the chords are the longest
+}
+
+TEST(Bars, DurationAddsDottedAndTripletNotes) {
+    // 3/8 + 1/8 + three triplet halves (1/3 each): 3/2, longer than the bar, which
+    // the parser does not mind: bar-length is a check.
+    const fuga::test::Parsed p("key C major\ntime 4/4\nvoice a { C4:4. D4:8 E4:2t F4 G4 }",
+                               fuga::test::Syntax::Valid);
+    EXPECT_EQ(fuga::sema::duration_of(p.score.voices.at(0).bars.at(0)),
+              fuga::theory::Rational(3, 2));
 }

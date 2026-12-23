@@ -1,4 +1,4 @@
-///@file rational.hpp
+/// @file rational.hpp
 /// Exact fractions, used for durations and positions in time.
 ///
 /// Musical time is always a fraction of a whole note: a quarter is 1/4, a
@@ -16,32 +16,32 @@
 
 namespace fuga::theory {
 
-///@brief An exact fraxction num/den, always klept in lowest terms with den > 0
+/// @brief An exact fraction num/den, always kept in lowest terms with den > 0
 ///
-///@code
+/// @code
 /// Rational a{1, 4};    // a quarter note
 /// Rational b{1, 8};    // an eight note
 /// assert(a+b == Rational(3, 8));
-///@endcode
+/// @endcode
 
 class Rational {
 public:
-    ///@brief zero.
+    /// @brief zero.
     constexpr Rational() = default;
 
-    ///@brief A whole number e.g. Rational(2) is 2/1
+    /// @brief A whole number e.g. Rational(2) is 2/1
     constexpr Rational(std::int64_t whole) : num_(whole) {}  // NOLINT: implicit on purpose
 
-    ///@brief The fraction @p num / @p den, reduced to lowest terms
-    ///@pre @p den is not zero
+    /// @brief The fraction @p num / @p den, reduced to lowest terms
+    /// @pre @p den is not zero
     constexpr Rational(std::int64_t num, std::int64_t den) : num_(num), den_(den) {
         assert(den != 0 && "Rational with zero denominator");
         normalize();
     }
 
-    ///@brief Numerator (carries the sign)
+    /// @brief Numerator (carries the sign)
     [[nodiscard]] constexpr std::int64_t num() const { return num_; }
-    ///@brief Denominator alway positive
+    /// @brief Denominator always positive
     [[nodiscard]] constexpr std::int64_t den() const { return den_; }
 
     /// @brief True if the value is a whole number (denominator 1).

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "fuga/sema/timeline.hpp"
 #include "fuga/theory/duration.hpp"
 
 namespace fuga::sema {
@@ -27,20 +28,6 @@ theory::Rational shared_length(const ast::Score& score, std::size_t index) {
 }
 
 }  // namespace
-
-std::size_t bar_count(const ast::Score& score) {
-    std::size_t count = score.chords ? score.chords->bars.size() : 0;
-    for (const ast::Voice& voice : score.voices) count = std::max(count, voice.bars.size());
-    return count;
-}
-
-theory::Rational duration_of(const ast::Bar& bar) {
-    theory::Rational total;
-    for (const ast::Event& ev : bar.events) {
-        total += theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet);
-    }
-    return total;
-}
 
 std::vector<TimedChord> chord_timeline(const ast::Score& score) {
     std::vector<TimedChord> result;

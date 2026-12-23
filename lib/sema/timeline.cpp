@@ -3,6 +3,7 @@
 
 #include "fuga/sema/timeline.hpp"
 
+#include <algorithm>
 #include <set>
 #include <utility>
 
@@ -36,6 +37,20 @@ std::vector<TimedEvent> layout(const ast::Voice& voice) {
 }
 
 }  // namespace
+
+std::size_t bar_count(const ast::Score& score) {
+    std::size_t count = score.chords ? score.chords->bars.size() : 0;
+    for (const ast::Voice& voice : score.voices) count = std::max(count, voice.bars.size());
+    return count;
+}
+
+theory::Rational duration_of(const ast::Bar& bar) {
+    theory::Rational total;
+    for (const ast::Event& ev : bar.events) {
+        total += theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet);
+    }
+    return total;
+}
 
 std::vector<Slice> build_timeline(const ast::Score& score) {
     // 1. Place every event in time, voice by voice.

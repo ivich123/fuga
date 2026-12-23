@@ -9,7 +9,7 @@ namespace fuga::ast {
 
 namespace {
 
-///@brief Writes a pitch class back in source form: `C`, `F#`, `Bb`.
+/// @brief Writes a pitch class back in source form: `C`, `F#`, `Bb`.
 std::string to_text(const PitchClass& pc) {
     std::string s(1, pc.letter);
     if (pc.alter > 0) {
@@ -21,7 +21,7 @@ std::string to_text(const PitchClass& pc) {
     return s;
 }
 
-///@brief Writes a note value back in source form: `:4`, `:8`.
+/// @brief Writes a note value back in source form: `:4`, `:8`.
 std::string to_text(const NoteValue& v) {
     std::string s = ":" + std::to_string(v.denominator);
     if (v.dotted) {
