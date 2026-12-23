@@ -1,0 +1,7 @@
+// A bar played four times is written once, so its mistake is reported once, there.
+// EXPECT: error bar-length line 7
+
+key C major
+time 4/4
+
+voice v { C4:2 D4:4 * 4 }

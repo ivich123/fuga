@@ -46,7 +46,12 @@ voice        = "voice" , identifier , [ instrument ] , body ;
 instrument   = "on" , identifier ;             (* "on" is not a reserved word *)
 phrase       = "phrase" , identifier , body ;
 body         = "{" , part , { "|" , part } , [ "|" ] , "}" ;
-part         = bar | call ;
+part         = ( bar | call ) , [ repeat ] ;
+
+(* "ground * 8" plays the call eight times, "r:1 * 4" is four bars of silence.
+   It repeats the whole part, never a single note: "C4 D4 * 2" is the bar
+   twice. Only a bar line or the end of the body may follow it. *)
+repeat       = "*" , integer ;                  (* 1 to 10000 *)
 
 (* A call stands for all the bars of a phrase, declared anywhere in the file
    or in a file it uses.
@@ -64,7 +69,7 @@ bar          = event , { event } ;              (* empty bars are errors: "| |" 
 chords       = "chords" , [ instrument ] , chord_body ;
 progression  = "progression" , identifier , chord_body ;
 chord_body   = "{" , chord_part , { "|" , chord_part } , [ "|" ] , "}" ;
-chord_part   = chord_bar | identifier ;
+chord_part   = ( chord_bar | identifier ) , [ repeat ] ;
 
 (* Either the first chord of a bar has a duration, inherited by the rest, or
    none has and they share the bar equally. *)

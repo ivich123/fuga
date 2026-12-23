@@ -120,6 +120,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Instruments     | `voice melody on trumpet { ... }`, `chords on guitar`   |
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
 | Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
+| Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
 | Other files     | `use "lib/riffs.fuga"` (first in the file)              |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
@@ -141,6 +142,13 @@ whole bars, and can call other phrases, but not itself. It always sounds the sam
 durations are not inherited into a phrase or out of it. The rules check the expanded
 voices, joins between calls included, and a mistake inside a phrase is reported once,
 however many times it is called.
+
+A call, or a bar, can be repeated with `* N`. `r:1 * 4` is four bars of silence, and
+`C2:4 C2 C2 C2 * 8` is one bar played eight times:
+
+```
+voice bass { r:1 * 4 | ground * 8 | C3:1 }
+```
 
 A call can move the phrase up or down, by the intervals musicians use: 3 is a third, 8 an
 octave. Notes follow the key, so this is a second voice in thirds:
@@ -329,9 +337,8 @@ examples/      real pieces
 
 ## Roadmap
 
-- **v0.2 — Writing real music:** repeats,
-  multi-bar rests. (Phrases, chords, ties, triplets, pickup bars, the
-  `tempo` line and `use` are done.)
+- **v0.2 — Writing real music:** done. Phrases, chords, instruments, ties, triplets, pickup
+  bars, the `tempo` line, `use`, repeats and multi-bar rests (`r:1 * 4`).
 - **v0.3 — Expression and texture:** dynamics, percussion, style profiles
   (classical, jazz, free) to turn rules on and off.
 - **Later:** MusicXML export, LilyPond (sheet music), a language server for editor

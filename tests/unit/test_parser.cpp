@@ -604,3 +604,61 @@ TEST(Library, PieceStillNeedsItsHeader) {
     parser.parse_file(fuga::FileKind::Piece);
     EXPECT_TRUE(diags.has_errors());
 }
+
+// --- Repeats ------------------------------------------------------------------
+
+TEST(Parser, RepeatedCallIsCalledAgain) {
+    const Parsed p(std::string(kHeader) + "phrase g { C4:1 }\nvoice v { g * 3 | g(up 3) * 2 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_EQ(p.score.voices[0].bars.size(), 5u);
+    EXPECT_EQ(p.score.voices[0].bars[2].events[0].pitch.pc.letter, 'C');
+    EXPECT_EQ(p.score.voices[0].bars[3].events[0].pitch.pc.letter, 'E');  // a third up
+    EXPECT_EQ(p.score.voices[0].bars[4].events[0].pitch.pc.letter, 'E');
+}
+
+TEST(Parser, RepeatedBarIsCopied) {
+    const Parsed p(std::string(kHeader) + "voice v { C4:4 D4 E4 F4 * 2 | r:1 * 3 | G4:1 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices[0].bars;
+    ASSERT_EQ(bars.size(), 6u);
+    EXPECT_EQ(bars[1].events.size(), 4u);
+    EXPECT_EQ(bars[1].loc.column, bars[0].loc.column);  // copies share their place
+    EXPECT_EQ(bars[4].events[0].kind, EventKind::Rest);
+}
+
+TEST(Parser, StickyDurationGoesOnAfterARepeat) {
+    const Parsed p(std::string(kHeader) + "voice v { C4:8 D4 E4 F4 G4 A4 B4 C5 * 2 | D5 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.voices[0].bars.at(2).events.at(0).value.denominator, 8);
+}
+
+TEST(Parser, BadRepeatKeepsThePartOnce) {
+    for (const char* repeat : {"*", "* 0", "* 04", "* x"}) {
+        const Parsed p(std::string(kHeader) + "voice v { C4:1 " + repeat + " }");
+        ASSERT_EQ(p.diags.all().size(), 1u) << repeat;
+        EXPECT_EQ(p.diags.all()[0].rule, "syntax") << repeat;
+        EXPECT_EQ(p.score.voices[0].bars.size(), 1u) << repeat;
+    }
+}
+
+TEST(Parser, TooManyRepeats) {
+    const Parsed p(std::string(kHeader) + "voice v { C4:1 * 10001 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].rule, "too-many-bars");
+    EXPECT_EQ(p.score.voices[0].bars.size(), 1u);  // not copied ten thousand times
+}
+
+TEST(Parser, NothingToRepeat) {
+    const Parsed p(std::string(kHeader) + "voice v { C4:1 | * 3 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message, "nothing to repeat before '*'");
+}
+
+TEST(Parser, ARepeatEndsThePart) {
+    const Parsed p(std::string(kHeader) + "voice v { C4:1 * 2 D4:1 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message, "expected '|' after the repeated bar, found 'D4'");
+    const Parsed q(std::string(kHeader) + "phrase g { C4:1 }\nvoice v { g * 2 D4:1 }");
+    ASSERT_EQ(q.diags.all().size(), 1u);
+    EXPECT_EQ(q.diags.all()[0].message, "expected '|' after phrase 'g', found 'D4'");
+}

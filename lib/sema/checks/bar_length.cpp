@@ -4,7 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
+#include <tuple>
 
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/timeline.hpp"
@@ -60,6 +62,10 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags) {
         if (pickup < full_bar) short_last_bar = full_bar - pickup;
     }
 
+    // A bar written once can be played many times (`C4 * 4`): its mistake is reported
+    // once, where it is written.
+    std::set<std::tuple<FileId, std::uint32_t, std::uint32_t>> reported;
+
     // Checks the bar number i (from 0), called `name`, that lasts `actual`.
     const auto check = [&](std::size_t i, theory::Rational actual, SourceLoc loc,
                            const std::string& name) {
@@ -87,6 +93,7 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags) {
             alternative = " (or " + theory::to_string(*short_last_bar * theory::Rational(unit)) +
                           ", to complete the pickup)";
         }
+        if (!reported.insert({loc.file, loc.line, loc.column}).second) return;
         diags.error(loc,
                     name + " has " + theory::to_string(beats) + " beats, but " + source +
                         " needs " + theory::to_string(needed) + alternative,

@@ -121,20 +121,18 @@ void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
         return;
     }
     call.steps = parse_transposition().value_or(0);
-    parts.emplace_back(std::move(call));
+    const std::size_t times = parse_repeat();
+    const std::string what = "phrase '" + call.name + "'";
+    parts.insert(parts.end(), times, ast::Part<ast::Bar>(std::move(call)));
 
     // A call takes whole bars, so only a bar line or the end may follow.
-    if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
-        !at_declaration()) {
-        error_here("expected '|' after phrase '" + std::get<ast::Call>(parts.back()).name +
-                   "', found " + describe_current());
-    }
+    expect_end_of_part(what);
 }
 
 void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
     bar.loc = tok_.loc;
     while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
-           !at_declaration()) {
+           !check(TokenKind::Star) && !at_declaration()) {
         if (check(TokenKind::Note) || check(TokenKind::Rest)) {
             ast::Event event;
             parse_event(event, current);
@@ -165,8 +163,21 @@ void Parser::parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::stri
 
         ast::Bar bar;
         parse_bar(bar, current);
-        if (!bar.events.empty()) parts.emplace_back(std::move(bar));
-        accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+        if (!check(TokenKind::Star)) {
+            if (!bar.events.empty()) parts.emplace_back(std::move(bar));
+            accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+            continue;
+        }
+        // `C4 D4 E4 F4 * 2`: the bar, played again. The copies share its place in the
+        // file, so a mistake in it is reported once.
+        const SourceLoc star = tok_.loc;
+        const std::size_t times = parse_repeat();
+        if (bar.events.empty()) {
+            diags_.error(star, "nothing to repeat before '*'");
+        } else {
+            parts.insert(parts.end(), times, ast::Part<ast::Bar>(std::move(bar)));
+        }
+        expect_end_of_part("the repeated bar");
     }
 
     if (!accept(TokenKind::RBrace)) {

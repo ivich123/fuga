@@ -121,6 +121,8 @@ Token Lexer::scan() {
             return make(TokenKind::Bar, start, loc);
         case '~':
             return make(TokenKind::Tie, start, loc);
+        case '*':
+            return make(TokenKind::Star, start, loc);
         case '(':
             return make(TokenKind::LParen, start, loc);
         case ')':
