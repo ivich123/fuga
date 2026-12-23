@@ -1,5 +1,5 @@
 /// @file convert.cpp
-/// @brief implementation of the AST-to.theory conversions
+/// @brief Implementation of the AST-to-theory conversions.
 
 #include "fuga/sema/convert.hpp"
 
@@ -12,4 +12,16 @@ theory::Pitch to_theory(const ast::Pitch& pitch) {
     assert(letter && "the parser only produces letters A-G");
     return theory::Pitch{*letter, pitch.pc.alter, pitch.octave};
 }
+std::string note_text(const theory::Pitch& sounds, const std::optional<theory::Pitch>& written) {
+    std::string text = to_string(sounds);
+    if (written && *written != sounds) text += " (written " + to_string(*written) + ")";
+    return text;
+}
+
+std::string note_text(const ast::Event& event) {
+    std::optional<theory::Pitch> written;
+    if (event.written) written = to_theory(*event.written);
+    return note_text(to_theory(event.pitch), written);
+}
+
 }  // namespace fuga::sema

@@ -25,8 +25,9 @@ namespace fuga::sema {
 
 /// @brief A note sounding in one voice at the time of a slice.
 struct SoundingNote {
-    theory::Pitch pitch;  ///< The note.
-    SourceLoc loc;        ///< Where it was written.
+    theory::Pitch pitch;                   ///< The note.
+    SourceLoc loc;                         ///< Where it was written.
+    std::optional<theory::Pitch> written;  ///< As written, if a call moved it.
 };
 
 /// @brief What every voice is doing at one moment.

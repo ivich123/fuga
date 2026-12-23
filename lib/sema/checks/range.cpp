@@ -67,8 +67,8 @@ void check_range(const ast::Score& score, DiagnosticEngine& diags) {
 
                 const char* where = midi < low ? "below" : "above";
                 diags.warning(ev.loc,
-                              "note " + to_string(pitch) + " is " + where + " the range of " +
-                                  whose + " (" + limits + ")",
+                              "note " + note_text(ev) + " is " + where + " the range of " + whose +
+                                  " (" + limits + ")",
                               "range");
             }
         }

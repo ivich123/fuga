@@ -69,7 +69,8 @@ it uses, even on a line with the same number.
 
 Warnings about the notes of a phrase point at the phrase, so allowing a rule there
 allows it in every call. If the call moves the phrase, the message shows the note that
-sounds, not the one that is written: `theme(down 8)` with a G4 is reported as G3.
+sounds, and how it is written in the phrase: `theme(down 8)` with a G4 is reported as
+`G3 (written G4)`.
 
 ## `directive` (warning)
 
