@@ -1,0 +1,7 @@
+// The harmony. The loop i - VI - III - VII (Am F C G) is one of the most used in pop:
+// it never quite settles, so it can go round and round.
+
+progression loop { Am | F | C | G }
+
+// The chorus starts on F, so it sounds like a lift, and comes home to Am.
+progression chorus_chords { F | G | Em | Am | F | G | Am | Am }

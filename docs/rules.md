@@ -16,7 +16,7 @@ canon.fuga:20:15: warning: 'alto' crosses above 'soprano' (D5 over C#5) [voice-c
       |               ^~~
 ```
 
-Diagnostics are sorted by line, and printed to stderr, in color if it is a terminal (set
+Diagnostics are sorted by file and line, and printed to stderr, in color if it is a terminal (set
 `NO_COLOR` to turn colors off). **Errors** stop the MIDI output and make `fugac`
 exit with code 1; **warnings** don't.
 
@@ -24,13 +24,17 @@ exit with code 1; **warnings** don't.
 |--------------------|----------|------------------------------------------------------------------------|
 | `syntax`           | error    | [`lib/syntax/`](../lib/syntax/) (lexer and parser)                     |
 | `duplicate-voice`  | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
-| `duplicate-phrase` | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `duplicate-phrase` | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp), [`loader.cpp`](../lib/syntax/loader.cpp) |
 | `unknown-phrase`   | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
 | `recursive-phrase` | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
 | `too-many-bars`    | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
-| `duplicate-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                  |
+| `duplicate-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp), [`loader.cpp`](../lib/syntax/loader.cpp) |
 | `unknown-progression` | error | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
 | `recursive-progression` | error | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                |
+| `misplaced-use`    | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `not-a-library`    | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
+| `use-not-found`    | error    | [`lib/syntax/loader.cpp`](../lib/syntax/loader.cpp)                    |
+| `recursive-use`    | error    | [`lib/syntax/loader.cpp`](../lib/syntax/loader.cpp)                    |
 | `unknown-chord`    | error    | [`lib/sema/checks/chords.cpp`](../lib/sema/checks/chords.cpp)          |
 | `unknown-instrument` | error  | [`lib/sema/checks/instruments.cpp`](../lib/sema/checks/instruments.cpp) |
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
@@ -59,6 +63,9 @@ The semantic checks (`unknown-instrument`, `unknown-chord`, `pickup`, `bar-lengt
 Only warnings can be allowed: `range`, `parallel-fifths`, `parallel-octaves` and
 `voice-crossing`. A warning that involves two voices is silenced on the line it points at.
 
+A directive only acts on its own file: one in a piece does not silence a warning in a file
+it uses, even on a line with the same number.
+
 Warnings about the notes of a phrase point at the phrase, so allowing a rule there
 allows it in every call. If the call moves the phrase, the message shows the note that
 sounds, not the one that is written: `theme(down 8)` with a G4 is reported as G3.
@@ -86,6 +93,7 @@ The file does not follow the [grammar](grammar.ebnf). Some examples:
 - an invalid pickup (`pickup 1/5`; same numbers as `time`) or a `pickup` line after `tempo`;
 - a key note with an octave (`key C4 major`) or a mode other than `major`/`minor`;
 - a tied rest (`r:2~`);
+- a `use` without a file name in quotes (`use 42`, `use ""`);
 - an invalid transposition: `theme(down 0)`, `theme(8)`, or one that moves a note out of
   the octaves 0 to 9;
 - an empty bar, a voice without notes, a missing `}`, or a file without voices.
@@ -113,9 +121,18 @@ duplicate_voice.fuga:9:1: error: voice 'soprano' is already declared at line 7 [
 Two phrases have the same name. The first one is kept. A phrase and a voice may share a
 name.
 
+The two can be in different files. Then the one read later is the duplicate, and the
+message says where the first one is. The files a piece uses are read before it, so the
+duplicate is the phrase of the piece:
+
+```
+use_duplicate.fuga:10:1: error: phrase 'ground' is already declared in lib/riffs.fuga:4 [duplicate-phrase]
+```
+
 ## `unknown-phrase` (error)
 
-A voice or a phrase calls a phrase that is not declared anywhere in the file.
+A voice or a phrase calls a phrase that is not declared anywhere: not in the file, and not
+in the files it uses.
 
 ```
 unknown_phrase.fuga:9:39: error: unknown phrase 'chorus' [unknown-phrase]
@@ -138,6 +155,50 @@ bars. A few phrases that each call the previous one twice are enough to ask for 
 ## `duplicate-progression` and `unknown-progression` (errors)
 
 The same as `duplicate-phrase` and `unknown-phrase`, for the named lists of chords.
+
+## Using other files
+
+`use "lib/riffs.fuga"` reads the phrases and progressions of another file. The path is
+relative to the file that writes it. A used file is a *library*: it has no header and
+nothing to play, and it can use other libraries. A file reached by two paths is read once.
+
+### `misplaced-use` (error)
+
+`use` lines go first, before the header (in a library, before its phrases). One written
+later is still used, so the calls to its phrases do not add more errors.
+
+```
+use_after_header.fuga:8:1: error: 'use' lines must come first [misplaced-use]
+```
+
+### `not-a-library` (error)
+
+A used file declares something only a piece can: a voice, `chords`, or a line of the
+header (`key`, `time`, `tempo`, `pickup`). It is left out, and the rest of the file is still
+read, so its phrases can be called.
+
+```
+lib/not_a_library.fuga:5:1: error: a used file can only declare phrases and progressions, not 'voice' [not-a-library]
+```
+
+### `use-not-found` (error)
+
+The file named in a `use` cannot be read. The message shows the path it looked for.
+
+```
+use_not_found.fuga:4:1: error: cannot read the file 'lib/nope.fuga' [use-not-found]
+```
+
+### `recursive-use` (error)
+
+Files use each other in a circle, so reading them would never end. It is reported at the
+`use` that closes the circle, with the files that make it:
+
+```
+lib/cycle_pong.fuga:4:1: error: file 'lib/cycle_ping.fuga' uses itself: lib/cycle_ping.fuga -> lib/cycle_pong.fuga -> lib/cycle_ping.fuga [recursive-use]
+```
+
+When two files need each other, move what they share to a third one that both use.
 
 ## `unknown-chord` (error)
 

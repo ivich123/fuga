@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 #include "fuga/syntax/parser.hpp"
 
@@ -543,4 +544,140 @@ TEST(Parser, TranspositionUsesTheKeyOfTheScore) {
     EXPECT_EQ(bars.at(0).events.at(1).pitch.pc.letter, 'G');
     EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.letter, 'C');
     EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.alter, 1);
+}
+
+// --- use ----------------------------------------------------------------------
+
+TEST(Parser, UseLinesComeFirst) {
+    Parsed p(std::string("use \"lib/a.fuga\"\nuse \"b.fuga\"\n") + std::string(kHeader) +
+             "voice s { C4 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_EQ(p.score.uses.size(), 2u);             // in the order they are written
+    EXPECT_EQ(p.score.uses[0].path, "lib/a.fuga");  // without the quotes
+    EXPECT_EQ(p.score.uses[0].loc.line, 1u);
+    EXPECT_EQ(p.score.uses[0].loc.column, 1u);  // at the keyword, not at the string
+    EXPECT_EQ(p.score.uses[1].path, "b.fuga");
+    EXPECT_EQ(p.score.uses[1].loc.line, 2u);
+}
+
+TEST(Parser, UseNeedsAFileName) {
+    for (const char* use : {"use 42", "use \"\"", "use"}) {
+        Parsed p(std::string(use) + "\n" + std::string(kHeader) + "voice s { C4 }");
+        ASSERT_EQ(p.diags.all().size(), 1u) << use;  // the header after it is still read
+        EXPECT_EQ(p.diags.all()[0].rule, "syntax") << use;
+        EXPECT_TRUE(p.score.uses.empty()) << use;
+        EXPECT_EQ(p.score.voices.size(), 1u) << use;
+    }
+}
+
+TEST(Parser, UseAfterTheHeaderIsAnErrorButIsKept) {
+    Parsed p(std::string(kHeader) + "voice s { C4 }\nuse \"lib/a.fuga\"");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].rule, "misplaced-use");
+    EXPECT_EQ(p.diags.all()[0].loc.line, 4u);
+    ASSERT_EQ(p.score.uses.size(), 1u);  // still used, so its phrases are not unknown
+    EXPECT_EQ(p.score.uses[0].path, "lib/a.fuga");
+}
+
+TEST(Parser, MisplacedUseWithoutAFileNameRecovers) {
+    Parsed p(std::string(kHeader) + "use 7\nvoice s { C4 }");
+    ASSERT_EQ(p.diags.all().size(), 2u);  // misplaced, and no file name
+    EXPECT_EQ(p.diags.all()[0].rule, "misplaced-use");
+    EXPECT_EQ(p.diags.all()[1].rule, "syntax");
+    EXPECT_EQ(p.score.voices.size(), 1u);
+}
+
+TEST(Parser, UseIsAReservedWord) {
+    Parsed p(std::string(kHeader) + "voice use { C4 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}
+
+TEST(Parser, ParseFileLeavesTheCalls) {
+    // The phrase may be in a file this one uses, so a call to it is not an error yet.
+    const std::string text = std::string(kHeader) + "voice s { riff | C4:1 }";
+    fuga::DiagnosticEngine diags;
+    fuga::Parser parser(text, diags);
+    const fuga::ast::Score score = parser.parse_file(fuga::FileKind::Piece);
+    EXPECT_FALSE(diags.has_errors());
+    ASSERT_EQ(score.voices.size(), 1u);
+    ASSERT_EQ(score.voices[0].parts.size(), 2u);
+    EXPECT_TRUE(std::holds_alternative<fuga::ast::Call>(score.voices[0].parts[0]));
+    EXPECT_TRUE(score.voices[0].bars.empty());  // only expand() fills them
+}
+
+// --- Libraries ----------------------------------------------------------------
+
+namespace {
+
+/// @brief Parses @p source as a library: a file that a piece uses.
+struct Library {
+    explicit Library(std::string source) : text(std::move(source)) {
+        fuga::Parser parser(text, diags);
+        score = parser.parse_file(fuga::FileKind::Library);
+    }
+    std::string text;
+    fuga::DiagnosticEngine diags;
+    fuga::ast::Score score;
+};
+
+}  // namespace
+
+TEST(Library, HasNoHeader) {
+    Library lib("use \"other.fuga\"\nphrase riff { C3:1 }\nprogression verse { C | G7 }");
+    EXPECT_FALSE(lib.diags.has_errors());
+    EXPECT_EQ(lib.score.uses.size(), 1u);
+    EXPECT_EQ(lib.score.phrases.size(), 1u);
+    EXPECT_EQ(lib.score.progressions.size(), 1u);
+}
+
+TEST(Library, CanBeEmpty) {
+    Library lib("// nothing yet\n");
+    EXPECT_FALSE(lib.diags.has_errors());
+}
+
+TEST(Library, VoiceIsNotALibrary) {
+    Library lib("phrase riff { C3:1 }\n\nvoice bass { riff | C3:1 }\nphrase end { G2:1 }");
+    ASSERT_EQ(lib.diags.all().size(), 1u);
+    const auto& d = lib.diags.all()[0];
+    EXPECT_EQ(d.rule, "not-a-library");
+    EXPECT_EQ(d.loc.line, 3u);  // at the voice, not at what follows it
+    EXPECT_EQ(d.message, "a used file can only declare phrases and progressions, not 'voice'");
+    EXPECT_TRUE(lib.score.voices.empty());    // dropped
+    EXPECT_EQ(lib.score.phrases.size(), 2u);  // the rest of the file is still read
+}
+
+TEST(Library, ChordsAreNotALibrary) {
+    Library lib("chords { C | G7 }");
+    ASSERT_EQ(lib.diags.all().size(), 1u);
+    EXPECT_EQ(lib.diags.all()[0].rule, "not-a-library");
+    EXPECT_FALSE(lib.score.chords.has_value());
+}
+
+TEST(Library, HeaderIsNotALibrary) {
+    for (const char* line : {"key C major", "time 4/4", "tempo 90", "pickup 1/4"}) {
+        Library lib(std::string(line) + "\nphrase riff { C3:1 }");
+        ASSERT_EQ(lib.diags.all().size(), 1u) << line;
+        EXPECT_EQ(lib.diags.all()[0].rule, "not-a-library") << line;
+        EXPECT_EQ(lib.diags.all()[0].loc.line, 1u) << line;
+        EXPECT_EQ(lib.score.phrases.size(), 1u) << line;  // skipped up to the phrase
+    }
+}
+
+TEST(Library, WholeHeaderIsOneError) {
+    Library lib("key C major\ntime 4/4\nphrase riff { C3:1 }");
+    EXPECT_EQ(lib.diags.all().size(), 1u);  // time is skipped with key
+}
+
+TEST(Library, HeaderAloneEnds) {
+    // The keyword is not a declaration, so skipping always moves on: no endless loop.
+    Library lib("key C major");
+    EXPECT_EQ(lib.diags.all().size(), 1u);
+}
+
+TEST(Library, PieceStillNeedsItsHeader) {
+    const std::string text = "phrase riff { C3:1 }";
+    fuga::DiagnosticEngine diags;
+    fuga::Parser parser(text, diags);
+    parser.parse_file(fuga::FileKind::Piece);
+    EXPECT_TRUE(diags.has_errors());
 }

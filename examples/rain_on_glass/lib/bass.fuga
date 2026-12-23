@@ -1,0 +1,13 @@
+// The bass line, for an electric bass. On every chord: its root, held, then the root
+// again and a note that walks to the next chord (B1 leads up to A1, A1 to G1...).
+
+phrase bass_loop {
+  A1:2 A1:4 E2 | F1:2 F1:4 C2 | C2:2 C2:4 G1 | G1:2 G1:4 B1
+}
+
+phrase bass_chorus {
+  F1:2 F1:4 A1 | G1:2 G1:4 B1 | E1:2 E1:4 G1 | A1:2 A1:4 C2 |
+  F1:2 F1:4 A1 | G1:2 G1:4 B1 | A1:2 E2:4 C2 | A1:1
+}
+
+phrase bass_outro { A1:1 | F1:1 | A1:1 }

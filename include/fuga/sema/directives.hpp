@@ -21,7 +21,8 @@ namespace fuga::sema {
 ///
 /// Must be called before the checks: it only affects warnings reported later.
 /// @param source The text of the `.fuga` file.
+/// @param file   Which file it is (see SourceManager): a directive only acts on its own file.
 /// @param diags  Where the silenced rules are stored and mistakes are reported.
-void read_directives(std::string_view source, DiagnosticEngine& diags);
+void read_directives(std::string_view source, FileId file, DiagnosticEngine& diags);
 
 }  // namespace fuga::sema

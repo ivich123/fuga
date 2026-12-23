@@ -1,0 +1,9 @@
+// Progressions come in with `use` too, and `chords` can call them.
+// EXPECT: ok
+
+use "lib/riffs.fuga"
+
+key C major
+time 4/4
+
+chords { verse | verse | C7:4 F C:2 | C:2. r:4 }

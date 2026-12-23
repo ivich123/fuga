@@ -24,6 +24,7 @@ TokenKind keyword_or_identifier(std::string_view word) {
     if (word == "phrase") return TokenKind::KwPhrase;
     if (word == "chords") return TokenKind::KwChords;
     if (word == "progression") return TokenKind::KwProgression;
+    if (word == "use") return TokenKind::KwUse;
     if (word == "r") return TokenKind::Rest;
     return TokenKind::Identifier;
 }
@@ -106,6 +107,7 @@ Token Lexer::scan() {
     if (is_lower(c)) return lex_word(start, loc);
     if (is_digit(c)) return lex_integer(start, loc);
     if (c == ':') return lex_duration(start, loc);
+    if (c == '"') return lex_string(start, loc);
 
     advance();
     switch (c) {
@@ -176,6 +178,17 @@ Token Lexer::lex_integer(std::size_t start, SourceLoc loc) {
         advance();
     }
     return make(TokenKind::Integer, start, loc);
+}
+
+// '"' anything but a newline '"', e.g. "lib/riffs.fuga" (the quotes stay in the text)
+Token Lexer::lex_string(std::size_t start, SourceLoc loc) {
+    advance();  // open quote "
+    while (pos_ < src_.size() && peek() != '"' && peek() != '\n') advance();
+    if (peek() == '"') {
+        advance();
+        return make(TokenKind::String, start, loc);
+    }
+    return error("unterminated string", start, loc);
 }
 
 // ':' digits ['.'] ['t'], e.g. :16 :4. :8t (the parser rejects :8.t)

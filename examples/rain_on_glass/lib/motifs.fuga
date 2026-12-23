@@ -1,0 +1,6 @@
+// The hook: the bar the melody keeps coming back to. A falling third, E - C, that
+// lands on the tonic and lifts again.
+//
+// Used by melody.fuga, which is used by song.fuga: a library can use another one.
+
+phrase hook { E5:4 C5:8 B4 A4:4 C5 }

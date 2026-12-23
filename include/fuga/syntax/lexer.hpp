@@ -94,6 +94,11 @@ private:
     /// @brief Lexes an unsigned integer.
     Token lex_integer(std::size_t start, SourceLoc loc);
 
+    /// @brief Lexes a string: a double quote, anything but a newline, a double quote.
+    /// @note The text of the token keeps both quotes. A string not closed on its line is
+    ///       an error that ends before the newline, so the next line is lexed normally.
+    Token lex_string(std::size_t start, SourceLoc loc);
+
     /// @brief Lexes a duration: `:`, one or more digits, optional `.`, optional `t`.
     /// @note Only the shape is checked here. Whether it is a valid note
     ///       value (1, 2, 4, 8...; not `:8.t`) is decided by the parser.

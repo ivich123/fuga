@@ -1,0 +1,9 @@
+// `use` brings in the phrases of another file, named relative to this one.
+// EXPECT: ok
+
+use "lib/riffs.fuga"
+
+key C major
+time 4/4
+
+voice bass { ground | F2:4 G2 A2 B2 | ground | C3:1 }

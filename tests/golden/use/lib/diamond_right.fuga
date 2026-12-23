@@ -1,0 +1,5 @@
+// Used by 05_use_diamond.fuga. It uses lib/diamond_base.fuga, like diamond_left.fuga does.
+
+use "diamond_base.fuga"
+
+phrase ground { C2:4 E2 G2 E2 | common_right }

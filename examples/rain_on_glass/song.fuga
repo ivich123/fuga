@@ -1,0 +1,56 @@
+// Rain on Glass. An original ballad for piano, bass and strings, written for Fuga.
+//
+// A small project in several files: the tune, the harmony and each instrument live in
+// lib/, and this file only puts the song together. The piano starts alone, the bass
+// comes in with the verse and the strings with the chorus. Compile it from anywhere:
+//
+//   fugac examples/rain_on_glass/song.fuga -o rain_on_glass.mid
+
+use "lib/melody.fuga"
+use "lib/chords.fuga"
+use "lib/bass.fuga"
+use "lib/strings.fuga"
+
+key A minor
+time 4/4
+tempo 76
+
+// Four bars of silence, for the intro and while the other voice plays.
+phrase wait { r:1 | r:1 | r:1 | r:1 }
+
+// Intro, verse, chorus, verse, chorus and outro.
+voice melody on piano {
+  wait |
+  verse | chorus |
+  verse | chorus |
+  outro
+}
+
+// The last chorus again, a third lower: the key keeps every third in A minor.
+voice harmony on piano {
+  wait | wait | wait | wait | wait | wait | wait |
+  chorus(down 3) |
+  r:1 | r:1 | r:1
+}
+
+voice bass on bass {
+  wait |
+  bass_loop | bass_loop | bass_chorus |
+  bass_loop | bass_loop | bass_chorus |
+  bass_outro
+}
+
+voice pad on strings {
+  wait | wait | wait |
+  strings_chorus |
+  wait | wait |
+  strings_chorus |
+  strings_outro
+}
+
+chords on piano {
+  loop |
+  loop | loop | chorus_chords |
+  loop | loop | chorus_chords |
+  Am | F | Am
+}

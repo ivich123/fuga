@@ -15,6 +15,12 @@
 
 namespace fuga {
 
+/// @brief What kind of file is parsed: a piece, or a library that a piece uses
+enum class FileKind {
+    Piece,    ///< Has a header (key, time ...) and the voices or chords to play
+    Library,  ///< Only `use`, `phrase` and `progression`. No header, nothing to play.
+};
+
 ///@brief Builds an ast::Score from source text.
 ///
 /// One function per grammar rule (see docs/grammar.ebnf), with one token of
@@ -42,10 +48,16 @@ public:
     ///@param file Number of the file, for the positions (see SourceManager).
     Parser(std::string_view source, DiagnosticEngine& diags, FileId file = 0);
 
-    /// @brief Parses the whole input, then expands the calls (see expand()).
+    /// @brief Parses a file that uses no others: parse_file(), then expand() and a check
+    ///        that it has something to play.
     ///@return The tree. If errors were reported, it may be incomplete, so
     /// check DiagnosticEngine::has_errors() before using it.
     ast::Score parse();
+
+    /// @brief Parses the whole input, without expanding the calls.
+    /// @return The tree as written: calls to phrases and progressions are still calls,
+    ///         because they may refer to other files (see expand()).
+    ast::Score parse_file(FileKind kind);
 
 private:
     // ----Token handling---- //
@@ -71,10 +83,18 @@ private:
     ///@brief Skips tokens until one of @p kinds, a declaration (or Eof) is current.
     void skip_until(std::initializer_list<TokenKind> kinds);
 
-    /// @brief True if a new `phrase` or `voice` starts here.
+    /// @brief True if a declaration starts here: `use`, `phrase`, `voice`, `progression`
+    ///        or `chords`.
     [[nodiscard]] bool at_declaration() const {
         return check(TokenKind::KwPhrase) || check(TokenKind::KwVoice) ||
-               check(TokenKind::KwProgression) || check(TokenKind::KwChords);
+               check(TokenKind::KwProgression) || check(TokenKind::KwChords) ||
+               check(TokenKind::KwUse);
+    }
+
+    /// @brief True if a line of the header starts here: `key`, `time`, `tempo` or `pickup`.
+    [[nodiscard]] bool at_header() const {
+        return check(TokenKind::KwKey) || check(TokenKind::KwTime) || check(TokenKind::KwTempo) ||
+               check(TokenKind::KwPickup);
     }
 
     /// @brief Skips tokens until the next `phrase` or `voice` (or Eof).
@@ -97,6 +117,13 @@ private:
 
     /// @brief pickup_decl = "pickup", integer, "/", denominator
     bool parse_pickup(ast::Pickup& pickup);
+
+    /// @brief use = "use" , string
+    bool parse_use(ast::Use& use);
+
+    /// @brief Reports that a library declares something only a piece can (rule not-a-library).
+    /// @param keyword What it declares, as written: `voice`, `chords`, `key`...
+    void not_a_library(SourceLoc loc, std::string_view keyword);
 
     /// @brief Adds a phrase or a voice to the score, or reports that its name is taken.
     /// @param kind `phrase` or `voice`, for the message and the rule id.

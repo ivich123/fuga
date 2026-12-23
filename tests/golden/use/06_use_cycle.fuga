@@ -1,0 +1,15 @@
+// Files cannot use each other in a circle: lib/cycle_ping.fuga uses lib/cycle_pong.fuga,
+// which uses lib/cycle_ping.fuga again. The error is at the `use` that closes the circle.
+// EXPECT: error recursive-use lib/cycle_pong.fuga line 4
+
+use "lib/cycle_ping.fuga"
+
+key C major
+time 4/4
+
+voice bass on bass {
+  ping | C2 E2 G2 A2 | G2 E2 D2 B1 |
+  ping | G1 B1 D2 F2 | G2 F2 D2 B1 |
+  C2 D2 E2 G2 | C2 Bb1 G1 E1 | F1 A1 C2 D2 | F2 D2 C2 A1 |
+  G1 C2 E2 G2 | C2 E2 G1 B1 | C2 G1 E1 G1
+}

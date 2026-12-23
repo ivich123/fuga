@@ -1,0 +1,9 @@
+// Using a file that does not exist is an error, where the `use` is written.
+// EXPECT: error use-not-found line 4
+
+use "lib/nope.fuga"
+
+key C major
+time 4/4
+
+voice bass { C3:1 }

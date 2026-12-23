@@ -1,0 +1,5 @@
+// Used by 06_use_cycle.fuga. It uses lib/cycle_pong.fuga, which uses this file back.
+
+use "cycle_pong.fuga"
+
+phrase ping { pong | C2 B1 A1 Ab1 }

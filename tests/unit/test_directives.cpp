@@ -18,7 +18,7 @@ struct Checked {
         fuga::Parser parser(text, diags);
         const fuga::ast::Score score = parser.parse();
         EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        fuga::sema::read_directives(text, diags);
+        fuga::sema::read_directives(text, 0, diags);
         fuga::sema::run_all_checks(score, diags);
     }
 
@@ -117,4 +117,15 @@ TEST(Directives, ErrorsAreNeverSilenced) {
     Checked c{"key C major\ntime 2/4\nvoice s { C4:4 } // fuga: allow bar-length"};
     EXPECT_EQ(c.count("bar-length"), 1);
     EXPECT_TRUE(c.diags.has_errors());
+}
+
+TEST(Directives, OnlyActOnTheirOwnFile) {
+    // A used file has its own number: its directives must not silence the piece.
+    const std::string text = "voice bass { C2:2 } // fuga: allow range\n";
+    fuga::DiagnosticEngine diags;
+    fuga::sema::read_directives(text, 1, diags);
+    diags.warning({1, 14, 0}, "too low", "range");  // the same line of another file
+    diags.warning({1, 14, 1}, "too low", "range");  // silenced
+    ASSERT_EQ(diags.all().size(), 1u);
+    EXPECT_EQ(diags.all()[0].loc.file, 0u);
 }

@@ -1,0 +1,10 @@
+// A mistake inside a used file is reported in that file, at the line where it is written,
+// and only once, however many times its phrase is called.
+// EXPECT: error bar-length lib/broken.fuga line 3
+
+use "lib/broken.fuga"
+
+key C major
+time 4/4
+
+voice bass { ground | ground | C3:1 }

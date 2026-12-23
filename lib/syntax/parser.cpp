@@ -174,8 +174,29 @@ void Parser::add_declaration(std::vector<T>& declared, T&& item, const std::stri
 }
 
 ast::Score Parser::parse() {
+    ast::Score score = parse_file(FileKind::Piece);
+
+    // Second phase: replace every call with the bars it stands for.
+    expand(score, diags_);
+
+    if (score.voices.empty() && !score.chords && !diags_.has_errors()) {
+        error_here("expected at least one voice, or chords");
+    }
+    return score;
+}
+
+ast::Score Parser::parse_file(FileKind kind) {
     ast::Score score;
-    parse_header(score);
+    while (check(TokenKind::KwUse)) {
+        ast::Use use;
+        if (parse_use(use)) {
+            score.uses.push_back(std::move(use));
+        } else {
+            skip_until({TokenKind::KwKey});
+        }
+    }
+
+    if (kind == FileKind::Piece) parse_header(score);
 
     while (!check(TokenKind::Eof)) {
         if (check(TokenKind::KwPhrase)) {
@@ -186,11 +207,14 @@ ast::Score Parser::parse() {
                 skip_to_declaration();
             }
         } else if (check(TokenKind::KwVoice)) {
+            // In a library the voice is read anyway, to skip it whole, and then dropped.
             ast::Voice voice;
-            if (parse_voice(voice)) {
-                add_declaration(score.voices, std::move(voice), "voice");
-            } else {
+            if (!parse_voice(voice)) {
                 skip_to_declaration();
+            } else if (kind == FileKind::Library) {
+                not_a_library(voice.loc, "voice");
+            } else {
+                add_declaration(score.voices, std::move(voice), "voice");
             }
         } else if (check(TokenKind::KwProgression)) {
             ast::Progression progression;
@@ -199,16 +223,30 @@ ast::Score Parser::parse() {
             } else {
                 skip_to_declaration();
             }
+        } else if (check(TokenKind::KwUse)) {
+            // Still read: the file it names is used anyway, so its phrases are not unknown.
+            diags_.error(tok_.loc, "'use' lines must come first", "misplaced-use");
+            ast::Use use;
+            if (parse_use(use)) {
+                score.uses.push_back(std::move(use));
+            } else {
+                skip_to_declaration();
+            }
         } else if (check(TokenKind::KwChords)) {
             ast::Chords chords;
             if (!parse_chords(chords)) {
                 skip_to_declaration();
+            } else if (kind == FileKind::Library) {
+                not_a_library(chords.loc, "chords");
             } else if (score.chords) {
                 diags_.error(chords.loc, "the chords are already declared at line " +
                                              std::to_string(score.chords->loc.line));
             } else {
                 score.chords = std::move(chords);
             }
+        } else if (kind == FileKind::Library && at_header()) {
+            not_a_library(tok_.loc, tok_.text);
+            skip_to_declaration();
         } else {
             error_here("expected 'voice', 'phrase', 'chords' or 'progression', found " +
                        describe_current());
@@ -218,13 +256,6 @@ ast::Score Parser::parse() {
 
     score.phrases = std::move(phrases_);
     score.progressions = std::move(progressions_);
-
-    // Second phase: replace every call with the bars it stands for.
-    expand(score, diags_);
-
-    if (score.voices.empty() && !score.chords && !diags_.has_errors()) {
-        error_here("expected at least one voice, or chords");
-    }
     return score;
 }
 
@@ -336,6 +367,33 @@ bool Parser::parse_pickup(ast::Pickup& pickup) {
         return false;
     }
     pickup.beat_unit = static_cast<std::uint8_t>(*unit);
+    advance();
+    return true;
+}
+
+void Parser::not_a_library(SourceLoc loc, std::string_view keyword) {
+    diags_.error(
+        loc,
+        "a used file can only declare phrases and progressions, not '" + std::string(keyword) + "'",
+        "not-a-library");
+}
+
+bool Parser::parse_use(ast::Use& use) {
+    use.loc = tok_.loc;
+    if (!expect(TokenKind::KwUse, "'use'")) return false;
+
+    if (!check(TokenKind::String)) {
+        error_here("expected a file name in quotes, found " + describe_current());
+        return false;
+    }
+    std::string_view path = tok_.text;
+    path.remove_prefix(1);
+    path.remove_suffix(1);
+    if (path.empty()) {
+        error_here("expected a file name, found " + describe_current());
+        return false;
+    }
+    use.path = path;
     advance();
     return true;
 }

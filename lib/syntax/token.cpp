@@ -25,6 +25,8 @@ std::string_view to_string(TokenKind kind) {
             return "KwChords";
         case TokenKind::KwProgression:
             return "KwProgression";
+        case TokenKind::KwUse:
+            return "KwUse";
         case TokenKind::Chord:
             return "Chord";
         case TokenKind::Identifier:
@@ -39,6 +41,8 @@ std::string_view to_string(TokenKind kind) {
             return "Duration";
         case TokenKind::Integer:
             return "Integer";
+        case TokenKind::String:
+            return "String";
         case TokenKind::Slash:
             return "Slash";
         case TokenKind::LBrace:

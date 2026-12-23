@@ -1,0 +1,3 @@
+// Used by 09_use_error_in_library.fuga. The first bar of its phrase is too short.
+
+phrase ground { C3:2 | A2 F2 }

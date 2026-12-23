@@ -1,0 +1,10 @@
+// `use` lines go first, before the header. One after it is an error, but the file is still
+// used, so the calls to its phrases do not add more errors.
+// EXPECT: error misplaced-use line 8
+
+key C major
+time 4/4
+
+use "lib/riffs.fuga"
+
+voice bass { ground | F2:4 G2 A2 B2 | ground | C3:1 }
