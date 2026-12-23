@@ -14,6 +14,7 @@ add_executable(fuga_unittests
   test_lexer.cpp
   test_diagnostics.cpp
   test_parser.cpp
+  test_decode.cpp
   test_loader.cpp
   test_key.cpp
   test_theory.cpp
