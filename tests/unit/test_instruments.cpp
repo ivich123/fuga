@@ -12,27 +12,14 @@
 #include "fuga/sema/checks.hpp"
 #include "fuga/syntax/parser.hpp"
 #include "fuga/theory/instrument.hpp"
+#include "helpers.hpp"
 
 namespace {
 
-/// @brief A score in C major and 4/4 with @p body, parsed and checked.
-struct Checked {
-    explicit Checked(const std::string& body) : text("key C major\ntime 4/4\n" + body) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-        if (!diags.has_errors()) fuga::sema::run_all_checks(score, diags);
-    }
-
-    /// @brief The rule ids reported, in order: `range tie`.
-    [[nodiscard]] std::string rules() const {
-        std::string out;
-        for (const auto& d : diags.all()) out += (out.empty() ? "" : " ") + d.rule;
-        return out;
-    }
-
-    std::string text;  ///< Owns the source.
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
+/// @brief Checks @p body after a C major, 4/4 header. It may have errors.
+struct Checked : fuga::test::Checked {
+    explicit Checked(const std::string& body)
+        : fuga::test::Checked("key C major\ntime 4/4\n" + body, fuga::test::Syntax::MayFail) {}
 };
 
 /// @brief The program of every track of a MIDI file that has one.

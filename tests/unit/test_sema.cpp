@@ -11,29 +11,11 @@
 #include "fuga/sema/convert.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/parser.hpp"
+#include "helpers.hpp"
 
 namespace {
 
-/// @brief Parses @p source (which must be valid syntax) and runs the checks.
-struct Checked {
-    explicit Checked(std::string source) : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-        EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        fuga::sema::run_all_checks(score, diags);
-    }
-
-    /// @brief Number of diagnostics with rule id @p rule.
-    [[nodiscard]] int count(const std::string& rule) const {
-        int n = 0;
-        for (const auto& d : diags.all()) n += d.rule == rule ? 1 : 0;
-        return n;
-    }
-
-    std::string text;  ///< Owns the source.
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
-};
+using fuga::test::Checked;
 
 }  // namespace
 
@@ -163,17 +145,11 @@ TEST(Range, PointsAtTheNote) {
 
 namespace {
 
-/// @brief Parses @p source and builds its timeline (no checks are run).
-struct Timed {
-    explicit Timed(std::string source) : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-        EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        timeline = fuga::sema::build_timeline(score);
-    }
-    std::string text;
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
+/// @brief Parses @p source (valid syntax) and builds its timeline.
+struct Timed : fuga::test::Parsed {
+    explicit Timed(std::string source)
+        : Parsed(std::move(source), fuga::test::Syntax::Valid),
+          timeline(fuga::sema::build_timeline(score)) {}
     std::vector<fuga::sema::Slice> timeline;
 };
 

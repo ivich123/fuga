@@ -9,6 +9,7 @@
 #include <variant>
 
 #include "fuga/syntax/parser.hpp"
+#include "helpers.hpp"
 
 using fuga::ast::EventKind;
 using fuga::ast::Mode;
@@ -18,16 +19,7 @@ namespace {
 /// @brief A minimal valid header, to prepend to voice-only test inputs.
 constexpr std::string_view kHeader = "key C major\ntime 4/4\n";
 
-/// @brief Parses @p source and keeps the result and the diagnostics together.
-struct Parsed {
-    explicit Parsed(std::string source) : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        score = parser.parse();
-    }
-    std::string text;  ///< Owns the source: tokens and the parser point into it.
-    fuga::DiagnosticEngine diags;
-    fuga::ast::Score score;
-};
+using fuga::test::Parsed;
 
 }  // namespace
 

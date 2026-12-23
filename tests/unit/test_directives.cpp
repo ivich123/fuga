@@ -9,29 +9,11 @@
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/directives.hpp"
 #include "fuga/syntax/parser.hpp"
+#include "helpers.hpp"
 
 namespace {
 
-/// @brief Parses @p source (valid syntax), reads its directives and runs the checks.
-struct Checked {
-    explicit Checked(std::string source) : text(std::move(source)) {
-        fuga::Parser parser(text, diags);
-        const fuga::ast::Score score = parser.parse();
-        EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        fuga::sema::read_directives(text, 0, diags);
-        fuga::sema::run_all_checks(score, diags);
-    }
-
-    /// @brief Number of diagnostics with rule id @p rule.
-    [[nodiscard]] int count(const std::string& rule) const {
-        int n = 0;
-        for (const auto& d : diags.all()) n += d.rule == rule ? 1 : 0;
-        return n;
-    }
-
-    std::string text;  ///< Owns the source.
-    fuga::DiagnosticEngine diags;
-};
+using fuga::test::Checked;
 
 /// @brief A bass with a note below its range (C2) on line 3, followed by @p comment.
 std::string low_bass(const std::string& comment) {
