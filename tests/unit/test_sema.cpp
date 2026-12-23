@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -649,4 +650,39 @@ TEST(BarLength, RepeatedBarCanFitAsThePickupOnly) {
     EXPECT_EQ(
         c.diags.all().front().message,
         "bar 2 of voice 'v' has 1 beats, but time 4/4 needs 4 (or 3, to complete the pickup)");
+}
+
+// --- notes moved by a call -----------------------------------------------------
+
+TEST(MovedNotes, RangeShowsHowTheNoteIsWritten) {
+    const Checked c("key C major\ntime 4/4\nphrase x { G4:1 }\nvoice soprano { x(down 8) }");
+    ASSERT_EQ(c.count("range"), 1);
+    EXPECT_EQ(c.diags.all().front().message,
+              "note G3 (written G4) is below the range of voice 'soprano' (C4 to A5)");
+}
+
+TEST(MovedNotes, ParallelsShowHowTheNotesAreWritten) {
+    const Checked c(
+        "key C major\ntime 4/4\nphrase p { G4:2 A4 }\n"
+        "voice soprano { p(up 8) }\nvoice alto { C5:2 D5 }");
+    ASSERT_EQ(c.count("parallel-fifths"), 1);
+    EXPECT_EQ(c.diags.all().front().message,
+              "parallel fifths between 'soprano' and 'alto' "
+              "(G5 (written G4)-C5 -> A5 (written A4)-D5)");
+}
+
+TEST(MovedNotes, CrossingShowsHowTheNoteIsWritten) {
+    const Checked c(
+        "key C major\ntime 4/4\nphrase p { C4:1 }\n"
+        "voice soprano { B4:1 }\nvoice alto { p(up 8) }");
+    ASSERT_EQ(c.count("voice-crossing"), 1);
+    EXPECT_EQ(c.diags.all().front().message,
+              "'alto' crosses above 'soprano' (C5 (written C4) over B4)");
+}
+
+TEST(MovedNotes, BackWhereItWasIsNotMoved) {
+    // Up an octave, then down one: the note sounds as written, so nothing is added.
+    const fuga::theory::Pitch c4{fuga::theory::Letter::C, 0, 4};
+    EXPECT_EQ(fuga::sema::note_text(c4, c4), "C4");
+    EXPECT_EQ(fuga::sema::note_text(c4, std::nullopt), "C4");
 }

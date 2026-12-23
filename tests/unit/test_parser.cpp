@@ -426,6 +426,26 @@ TEST(Parser, CallsCanMoveAPhraseAnOctave) {
     }
 }
 
+TEST(Parser, MovedNoteKeepsHowItIsWritten) {
+    const Parsed p(std::string(kHeader) + "phrase x { G4:1 }\nvoice s { x(down 8) | x }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices.at(0).bars;
+    EXPECT_EQ(bars.at(0).events.at(0).pitch.octave, 3);
+    ASSERT_TRUE(bars.at(0).events.at(0).written.has_value());
+    EXPECT_EQ(bars.at(0).events.at(0).written->octave, 4);
+    EXPECT_FALSE(bars.at(1).events.at(0).written.has_value());  // a call that does not move
+}
+
+TEST(Parser, NotesMovedTwiceKeepTheFirstWritten) {
+    const Parsed p(std::string(kHeader) +
+                   "phrase a { C4:1 }\nphrase b { a(up 8) }\nvoice s { b(up 8) }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& ev = p.score.voices.at(0).bars.at(0).events.at(0);
+    EXPECT_EQ(ev.pitch.octave, 6);
+    ASSERT_TRUE(ev.written.has_value());
+    EXPECT_EQ(ev.written->octave, 4);  // as written in phrase a
+}
+
 TEST(Parser, TranspositionsAddUp) {
     Parsed p(std::string(kHeader) +
              "phrase a { C4 }\nphrase b { a(up 8) }\nvoice s { b(up 8) | b(down 8) }");
