@@ -7,7 +7,7 @@
 #include <string>
 
 #include "fuga/sema/checks.hpp"
-#include "fuga/sema/chords.hpp"
+#include "fuga/sema/timeline.hpp"
 #include "fuga/theory/duration.hpp"
 #include "fuga/theory/rational.hpp"
 

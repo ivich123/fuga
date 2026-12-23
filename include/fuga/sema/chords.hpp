@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include <cstddef>
 #include <optional>
 #include <vector>
 
@@ -19,12 +18,6 @@ struct TimedChord {
     theory::Rational end;                ///< When it ends.
     std::optional<theory::Chord> chord;  ///< The chord, or std::nullopt for a rest.
 };
-
-/// @brief Number of bars of a score: those of its longest voice, or its chords.
-std::size_t bar_count(const ast::Score& score);
-
-/// @brief Total duration of the notes of a bar, in whole notes.
-theory::Rational duration_of(const ast::Bar& bar);
 
 /// @brief Places the chords of a score in time.
 ///

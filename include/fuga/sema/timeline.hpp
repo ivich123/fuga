@@ -38,6 +38,12 @@ struct Slice {
     std::vector<std::optional<SoundingNote>> voices;
 };
 
+/// @brief Number of bars of a score: those of its longest voice, or its chords.
+std::size_t bar_count(const ast::Score& score);
+
+/// @brief Total duration of the notes of a bar, in whole notes.
+theory::Rational duration_of(const ast::Bar& bar);
+
 /// @brief Builds the timeline of a score.
 ///
 /// There is one slice for every moment where at least one voice starts a note
