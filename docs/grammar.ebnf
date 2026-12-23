@@ -14,16 +14,25 @@
    - Numbers (beats, beat units, durations) have no leading zeros: ":04"
      and "time 4/04" are errors.
    - Keywords are reserved and cannot be voice or phrase names:
-     key, time, pickup, tempo, phrase, voice, progression, chords, major,
+     key, time, pickup, tempo, phrase, voice, progression, chords, use, major,
      minor, r.
+   - A string is a file path in double quotes: "lib/riffs.fuga". It ends on
+     its line and has no escapes.
    - "C7" is a note in a voice and a chord in a list of chords. Inside the
      braces of "chords" and "progression", a letter A-G and everything glued
      to it is one chord symbol. *)
 
-program      = header , { phrase | voice | progression | chords } ;
+program      = { use_decl } , header , { phrase | voice | progression | chords } ;
                (* at least one voice, or chords; "chords" only once. The names
                   of voices must be unique, and so must those of phrases and
-                  those of progressions *)
+                  those of progressions, in this file and the files it uses *)
+
+(* A file named in a use_decl is a library: no header, nothing to play. Its
+   path is relative to the file that names it, and it is read only once. A
+   use_decl written after the header (or after a phrase) is an error, but the
+   file is still used. *)
+library      = { use_decl } , { phrase | progression } ;
+use_decl     = "use" , string ;
 
 header       = key_decl , time_decl , [ pickup_decl ] , [ tempo_decl ] ;   (* in this order *)
 key_decl     = "key" , pitch_class , mode ;
@@ -39,7 +48,8 @@ phrase       = "phrase" , identifier , body ;
 body         = "{" , part , { "|" , part } , [ "|" ] , "}" ;
 part         = bar | call ;
 
-(* A call stands for all the bars of a phrase, declared anywhere in the file.
+(* A call stands for all the bars of a phrase, declared anywhere in the file
+   or in a file it uses.
    A phrase can call others, but never itself, not even through others. *)
 call         = identifier , [ transposition ] ;
 
@@ -86,6 +96,7 @@ accidental   = "##" | "#" | "bb" | "b" ;
 octave       = digit ;                          (* scientific pitch: C4 = middle C *)
 
 identifier   = lower , { lower | digit | "_" } ;  (* not a keyword *)
+string       = '"' , { ? any character but '"' and a newline ? } , '"' ;  (* not empty *)
 integer      = digit , { digit } ;
 lower        = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m"
              | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;

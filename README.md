@@ -115,6 +115,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
 | Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
+| Other files     | `use "lib/riffs.fuga"` (first in the file)              |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
 
 Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
@@ -129,11 +130,11 @@ phrase ground { C3:2 G2 | A2 F2 }
 voice bass { ground | ground | C3:1 }
 ```
 
-It can be written anywhere in the file, takes whole bars, and can call other phrases, but
-not itself. It
-always sounds the same: durations are not inherited into a phrase or out of it. The rules
-check the expanded voices, joins between calls included, and a mistake inside a phrase is
-reported once, however many times it is called.
+It can be written anywhere in the file, or in [another file](#using-other-files). It takes
+whole bars, and can call other phrases, but not itself. It always sounds the same:
+durations are not inherited into a phrase or out of it. The rules check the expanded
+voices, joins between calls included, and a mistake inside a phrase is reported once,
+however many times it is called.
 
 A call can move the phrase up or down, by the intervals musicians use: 3 is a third, 8 an
 octave. Notes follow the key, so this is a second voice in thirds:
@@ -165,6 +166,34 @@ Chords share their bar equally, so `F G7` is half a bar each, unless they have a
 
 Any root works, such as `F#` or `Bb`, with these types: major (nothing), `m`, `dim`, `aug`,
 `sus2`, `sus4`, `6`, `m6`, `7`, `maj7`, `m7`, `m7b5`, `dim7`, `add9`, `9`, `maj9` and `m9`.
+
+### Using other files
+
+Phrases and progressions you use in many pieces can live in a file of their own, a
+*library*, with no header and nothing to play:
+
+```
+// lib/riffs.fuga
+phrase ground { C3:2 G2 | A2 F2 }
+progression verse { C | Am7 | F G7 }
+```
+
+A piece brings them in with `use`, before its header. The path is relative to the file
+that writes it:
+
+```
+use "lib/riffs.fuga"
+
+key C major
+time 4/4
+
+voice bass on bass { ground | ground | C3:1 }
+chords { verse | F G7 | C }
+```
+
+A library can use other libraries. A file reached by two paths is read once, files that use
+each other in a circle are an error, and a mistake inside a library is reported with its own
+file and line. Phrases follow the key of the piece that calls them.
 
 ### Instruments
 
@@ -202,7 +231,10 @@ Syntax errors are reported too, with the id `[syntax]`, and so are two voices wi
 the same name (`[duplicate-voice]`), two phrases with the same name
 (`[duplicate-phrase]`) and calls to phrases that do not exist (`[unknown-phrase]`). Progressions have the same
 errors, and chords that do not exist are `[unknown-chord]`. Instruments
-that do not exist are `[unknown-instrument]`.
+that do not exist are `[unknown-instrument]`. Using other files has its own errors: a file
+that cannot be read (`[use-not-found]`), files that use each other in a circle
+(`[recursive-use]`), a `use` after the header (`[misplaced-use]`) and a used file with
+voices, chords or a header (`[not-a-library]`).
 
 - **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass D2–D4.
   Voices with other names are not range-checked, and those with an instrument use its
@@ -254,12 +286,16 @@ use the General MIDI "Choir Aahs" sound unless they have an instrument. Any play
 ## How it works
 
 ```
-.fuga text → lexer → parser → AST → expansion → semantic checks → MIDI backend → .mid
-                                         │
-                             timeline of vertical slices
-                             (which note sounds in every voice, at every moment)
+.fuga files → lexer → parser → AST → loader → expansion → semantic checks → MIDI backend → .mid
+                                       │                         │
+                                 follows `use`        timeline of vertical slices
+                                                      (which note sounds in every
+                                                       voice, at every moment)
 ```
 
+- **A loader that follows `use` lines** through the files, with the same three-state
+  depth-first walk that finds phrases calling themselves: a file still being read that is
+  used again closes a circle, and a file already read is not read twice.
 - **Hand-written recursive-descent parser** with error recovery: one run reports
   every syntax error, not just the first.
 - **Exact rational arithmetic** for musical time: durations are fractions of a whole
@@ -286,8 +322,8 @@ examples/      real pieces
 ## Roadmap
 
 - **v0.2 — Writing real music:** repeats,
-  multi-bar rests. (Phrases, chords, ties, triplets, pickup bars and the
-  `tempo` line are done.)
+  multi-bar rests. (Phrases, chords, ties, triplets, pickup bars, the
+  `tempo` line and `use` are done.)
 - **v0.3 — Expression and texture:** dynamics, percussion, style profiles
   (classical, jazz, free) to turn rules on and off.
 - **Later:** MusicXML export, LilyPond (sheet music), a language server for editor
