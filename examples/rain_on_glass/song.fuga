@@ -15,12 +15,9 @@ key A minor
 time 4/4
 tempo 76
 
-// Four bars of silence, for the intro and while the other voice plays.
-phrase wait { r:1 | r:1 | r:1 | r:1 }
-
-// Intro, verse, chorus, verse, chorus and outro.
+// Intro, verse, chorus, verse, chorus and outro. `r:1 * 4` is four bars of silence.
 voice melody on piano {
-  wait |
+  r:1 * 4 |
   verse | chorus |
   verse | chorus |
   outro
@@ -28,29 +25,29 @@ voice melody on piano {
 
 // The last chorus again, a third lower: the key keeps every third in A minor.
 voice harmony on piano {
-  wait | wait | wait | wait | wait | wait | wait |
+  r:1 * 28 |
   chorus(down 3) |
-  r:1 | r:1 | r:1
+  r:1 * 3
 }
 
 voice bass on bass {
-  wait |
-  bass_loop | bass_loop | bass_chorus |
-  bass_loop | bass_loop | bass_chorus |
+  r:1 * 4 |
+  bass_loop * 2 | bass_chorus |
+  bass_loop * 2 | bass_chorus |
   bass_outro
 }
 
 voice pad on strings {
-  wait | wait | wait |
+  r:1 * 12 |
   strings_chorus |
-  wait | wait |
+  r:1 * 8 |
   strings_chorus |
   strings_outro
 }
 
 chords on piano {
   loop |
-  loop | loop | chorus_chords |
-  loop | loop | chorus_chords |
+  loop * 2 | chorus_chords |
+  loop * 2 | chorus_chords |
   Am | F | Am
 }
