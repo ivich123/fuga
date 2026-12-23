@@ -267,8 +267,8 @@ it is reported here.
 incomplete_triplet.fuga:9:22: error: bar 2 of voice 'soprano' has 8/3 beats, but time 3/4 needs 3 [bar-length]
 ```
 
-Voices of different total length are not reported: a voice that ends early is
-treated as silent from then on.
+A voice that ends early is treated as silent from then on, and reported by
+[`voice-length`](#voice-length-warning).
 
 ## `tie` (error)
 
