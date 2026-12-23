@@ -113,7 +113,9 @@ private:
                     bar.phrase_bar = i + 1;
                 }
                 for (ast::Event& ev : bar.events) {
-                    if (ev.kind == ast::EventKind::Note && !transpose(ev.pitch, call.steps, key_)) {
+                    if (ev.kind != ast::EventKind::Note || call.steps == 0) continue;
+                    if (!ev.written) ev.written = ev.pitch;  // an inner call may have moved it
+                    if (!transpose(ev.pitch, call.steps, key_)) {
                         diags_.error(call.loc,
                                      "phrase '" + call.name +
                                          "' cannot be moved that far (a note would leave the "

@@ -88,6 +88,9 @@ struct Event {
     NoteValue value;                   ///< Duration (sticky value already applied).
     bool tied = false;                 ///< Followed by `~`: tied to the next note.
     SourceLoc loc;                     ///< Location of the note or `r`.
+    /// @brief The note as written, if a call moved it, as `theme(down 8)` does: `pitch`
+    ///        is then the note that sounds. Set by expand(), with the first one written.
+    std::optional<Pitch> written;
 };
 
 /// @brief The events between two bar lines.
