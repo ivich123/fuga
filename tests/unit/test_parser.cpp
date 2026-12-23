@@ -604,3 +604,80 @@ TEST(Parser, ParseFileLeavesTheCalls) {
     EXPECT_TRUE(std::holds_alternative<fuga::ast::Call>(score.voices[0].parts[0]));
     EXPECT_TRUE(score.voices[0].bars.empty());  // only expand() fills them
 }
+
+// --- Libraries ----------------------------------------------------------------
+
+namespace {
+
+/// @brief Parses @p source as a library: a file that a piece uses.
+struct Library {
+    explicit Library(std::string source) : text(std::move(source)) {
+        fuga::Parser parser(text, diags);
+        score = parser.parse_file(fuga::FileKind::Library);
+    }
+    std::string text;
+    fuga::DiagnosticEngine diags;
+    fuga::ast::Score score;
+};
+
+}  // namespace
+
+TEST(Library, HasNoHeader) {
+    Library lib("use \"other.fuga\"\nphrase riff { C3:1 }\nprogression verse { C | G7 }");
+    EXPECT_FALSE(lib.diags.has_errors());
+    EXPECT_EQ(lib.score.uses.size(), 1u);
+    EXPECT_EQ(lib.score.phrases.size(), 1u);
+    EXPECT_EQ(lib.score.progressions.size(), 1u);
+}
+
+TEST(Library, CanBeEmpty) {
+    Library lib("// nothing yet\n");
+    EXPECT_FALSE(lib.diags.has_errors());
+}
+
+TEST(Library, VoiceIsNotALibrary) {
+    Library lib("phrase riff { C3:1 }\n\nvoice bass { riff | C3:1 }\nphrase end { G2:1 }");
+    ASSERT_EQ(lib.diags.all().size(), 1u);
+    const auto& d = lib.diags.all()[0];
+    EXPECT_EQ(d.rule, "not-a-library");
+    EXPECT_EQ(d.loc.line, 3u);  // at the voice, not at what follows it
+    EXPECT_EQ(d.message, "a used file can only declare phrases and progressions, not 'voice'");
+    EXPECT_TRUE(lib.score.voices.empty());    // dropped
+    EXPECT_EQ(lib.score.phrases.size(), 2u);  // the rest of the file is still read
+}
+
+TEST(Library, ChordsAreNotALibrary) {
+    Library lib("chords { C | G7 }");
+    ASSERT_EQ(lib.diags.all().size(), 1u);
+    EXPECT_EQ(lib.diags.all()[0].rule, "not-a-library");
+    EXPECT_FALSE(lib.score.chords.has_value());
+}
+
+TEST(Library, HeaderIsNotALibrary) {
+    for (const char* line : {"key C major", "time 4/4", "tempo 90", "pickup 1/4"}) {
+        Library lib(std::string(line) + "\nphrase riff { C3:1 }");
+        ASSERT_EQ(lib.diags.all().size(), 1u) << line;
+        EXPECT_EQ(lib.diags.all()[0].rule, "not-a-library") << line;
+        EXPECT_EQ(lib.diags.all()[0].loc.line, 1u) << line;
+        EXPECT_EQ(lib.score.phrases.size(), 1u) << line;  // skipped up to the phrase
+    }
+}
+
+TEST(Library, WholeHeaderIsOneError) {
+    Library lib("key C major\ntime 4/4\nphrase riff { C3:1 }");
+    EXPECT_EQ(lib.diags.all().size(), 1u);  // time is skipped with key
+}
+
+TEST(Library, HeaderAloneEnds) {
+    // The keyword is not a declaration, so skipping always moves on: no endless loop.
+    Library lib("key C major");
+    EXPECT_EQ(lib.diags.all().size(), 1u);
+}
+
+TEST(Library, PieceStillNeedsItsHeader) {
+    const std::string text = "phrase riff { C3:1 }";
+    fuga::DiagnosticEngine diags;
+    fuga::Parser parser(text, diags);
+    parser.parse_file(fuga::FileKind::Piece);
+    EXPECT_TRUE(diags.has_errors());
+}
