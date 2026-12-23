@@ -24,7 +24,7 @@
 #include "fuga/syntax/ast.hpp"
 #include "fuga/syntax/diagnostics.hpp"
 #include "fuga/syntax/lexer.hpp"
-#include "fuga/syntax/parser.hpp"
+#include "fuga/syntax/loader.hpp"
 #include "fuga/syntax/source.hpp"
 
 namespace {
@@ -120,19 +120,19 @@ int dump_tokens(const std::string& path, std::string_view source) {
     return status;
 }
 
-/// @brief Parses, checks and (if requested) compiles to MIDI.
+/// @brief Loads the piece and the files it uses, checks them and (if requested) compiles to MIDI.
 /// @return The process exit code.
-int compile(const Options& opt, const fuga::SourceManager& sources) {
-    const std::string_view source = sources.text(0);
+int compile(const Options& opt, fuga::SourceManager& sources) {
     fuga::DiagnosticEngine diags;
-    fuga::Parser parser(source, diags);
-    const fuga::ast::Score score = parser.parse();
+    const fuga::ast::Score score = fuga::load(sources, 0, diags);  // adds the files it uses
 
     if (opt.dump_ast) fuga::ast::dump(stdout, score);
 
     // The checks assume a complete tree, so they only run on valid syntax.
     if (!diags.has_errors()) {
-        fuga::sema::read_directives(source, 0, diags);
+        for (fuga::FileId file = 0; file < sources.size(); ++file) {
+            fuga::sema::read_directives(sources.text(file), file, diags);
+        }
         fuga::sema::run_all_checks(score, diags);
     }
 
