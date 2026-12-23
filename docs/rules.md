@@ -27,7 +27,7 @@ exit with code 1; **warnings** don't.
 | `duplicate-phrase` | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp), [`loader.cpp`](../lib/syntax/loader.cpp) |
 | `unknown-phrase`   | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
 | `recursive-phrase` | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
-| `too-many-bars`    | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
+| `too-many-bars`    | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp), [`parser.cpp`](../lib/syntax/parser.cpp) |
 | `duplicate-progression` | error | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp), [`loader.cpp`](../lib/syntax/loader.cpp) |
 | `unknown-progression` | error | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
 | `recursive-progression` | error | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                |
@@ -97,6 +97,8 @@ The file does not follow the [grammar](grammar.ebnf). Some examples:
 - a `use` without a file name in quotes (`use 42`, `use ""`);
 - an invalid transposition: `theme(down 0)`, `theme(8)`, or one that moves a note out of
   the octaves 0 to 9;
+- a repeat without a number, or with 0 (`ground * 0`), something after it other than a
+  bar line (`C4:1 * 2 D4:1`), or a `*` with nothing before it;
 - an empty bar, a voice without notes, a missing `}`, or a file without voices.
 
 The parser recovers from errors, so a single run reports every syntax error instead
@@ -152,6 +154,7 @@ recursive_phrase.fuga:10:19: error: phrase 'a' calls itself: a -> b -> a [recurs
 
 Once its calls are expanded, a voice, phrase or list of chords would have more than 10,000
 bars. A few phrases that each call the previous one twice are enough to ask for millions.
+A single repeat of more than 10,000 (`r:1 * 99999`) is reported too, where it is written.
 
 ## `duplicate-progression` and `unknown-progression` (errors)
 
@@ -269,6 +272,8 @@ incomplete_triplet.fuga:9:22: error: bar 2 of voice 'soprano' has 8/3 beats, but
 
 A voice that ends early is treated as silent from then on, and reported by
 [`voice-length`](#voice-length-warning).
+
+A bar played many times (`C4 D4 * 4`) is written once, so its mistake is reported once.
 
 ## `tie` (error)
 
