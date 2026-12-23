@@ -59,7 +59,7 @@ TEST(Instruments, AreParsed) {
 }
 
 TEST(Instruments, OnIsNotReserved) {
-    const Checked c("phrase on { C4:1 }\nvoice on on piano { on | on(up 8) }\nvoice x { on }");
+    const Checked c("phrase on { C4:1 }\nvoice on on piano { on | on(up 8) }\nvoice x { on | on }");
     EXPECT_EQ(c.rules(), "");
 }
 

@@ -12,6 +12,7 @@ add_library(fuga_sema
   checks/parallels.cpp
   checks/ties.cpp
   checks/voice_crossing.cpp
+  checks/voice_length.cpp
 )
 target_include_directories(fuga_sema PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(fuga_sema PUBLIC fuga_syntax fuga_theory)

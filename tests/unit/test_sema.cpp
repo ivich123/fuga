@@ -406,9 +406,10 @@ TEST(Pickup, OnlyTheLastBarOfThePieceMayBeShort) {
     Checked c{
         "key C major\ntime 3/4\npickup 1/4\n"
         "voice a { E4 | F4:2. | G4:2 }\nvoice b { C4 | D4:2 }"};
-    ASSERT_EQ(c.diags.all().size(), 1u);
+    ASSERT_EQ(c.count("bar-length"), 1);
     EXPECT_EQ(c.diags.all().front().message,
               "bar 2 of voice 'b' has 2 beats, but time 3/4 needs 3");
+    EXPECT_EQ(c.count("voice-length"), 1);  // and it is shorter than the piece
 }
 
 TEST(Pickup, AloneItIsNotTheLastBar) {

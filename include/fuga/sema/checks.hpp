@@ -70,6 +70,13 @@ void check_pickup(const ast::Score& score, DiagnosticEngine& diags);
 /// at the end of a voice, or into a rest or a different note, is an error.
 void check_ties(const ast::Score& score, DiagnosticEngine& diags);
 
+/// @brief Rule `voice-length` (warning): every voice, and the chords, must have as many
+///        bars as the longest part, so that they all end together.
+///
+/// Bars are counted with the calls expanded, and a pickup counts as a bar. Each shorter
+/// part is reported at its `voice` or `chords` keyword, naming the longest part.
+void check_voice_length(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Runs every check, in a fixed order.
 /// @pre The score was parsed without errors (the checks assume a complete tree).
 void run_all_checks(const ast::Score& score, DiagnosticEngine& diags);
