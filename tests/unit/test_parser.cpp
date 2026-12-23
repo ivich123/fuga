@@ -597,7 +597,7 @@ TEST(Parser, ParseFileLeavesTheCalls) {
     const std::string text = std::string(kHeader) + "voice s { riff | C4:1 }";
     fuga::DiagnosticEngine diags;
     fuga::Parser parser(text, diags);
-    const fuga::ast::Score score = parser.parse_file();
+    const fuga::ast::Score score = parser.parse_file(fuga::FileKind::Piece);
     EXPECT_FALSE(diags.has_errors());
     ASSERT_EQ(score.voices.size(), 1u);
     ASSERT_EQ(score.voices[0].parts.size(), 2u);
