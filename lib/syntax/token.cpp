@@ -53,6 +53,8 @@ std::string_view to_string(TokenKind kind) {
             return "Bar";
         case TokenKind::Tie:
             return "Tie";
+        case TokenKind::Star:
+            return "Star";
         case TokenKind::LParen:
             return "LParen";
         case TokenKind::RParen:

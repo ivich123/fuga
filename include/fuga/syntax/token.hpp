@@ -56,6 +56,7 @@ enum class TokenKind : std::uint8_t {
     RBrace,  ///< `}`
     Bar,     ///< `|` (bar line)
     Tie,     ///< `~` (ties a note to the next one)
+    Star,    ///< `*` (repeats a bar or a call: `ground * 8`)
     LParen,  ///< `(`
     RParen,  ///< `)`
 
