@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "fuga/sema/checks.hpp"
+#include "fuga/sema/convert.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/theory/pitch.hpp"
 
@@ -64,8 +65,9 @@ void check_voice_crossing(const ast::Score& score, DiagnosticEngine& diags) {
 
                 diags.warning(lower_moved ? lower->loc : upper->loc,
                               "'" + score.voices[l].name + "' crosses above '" +
-                                  score.voices[u].name + "' (" + to_string(lower->pitch) +
-                                  " over " + to_string(upper->pitch) + ")",
+                                  score.voices[u].name + "' (" +
+                                  note_text(lower->pitch, lower->written) + " over " +
+                                  note_text(upper->pitch, upper->written) + ")",
                               "voice-crossing");
             }
         }

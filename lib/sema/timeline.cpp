@@ -4,6 +4,7 @@
 #include "fuga/sema/timeline.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <set>
 #include <utility>
 
@@ -76,8 +77,10 @@ std::vector<Slice> build_timeline(const ast::Score& score) {
 
             if (i < events.size() && events[i].start <= t &&
                 events[i].event->kind == ast::EventKind::Note) {
-                slice.voices.push_back(
-                    SoundingNote{to_theory(events[i].event->pitch), events[i].event->loc});
+                slice.voices.push_back(SoundingNote{
+                    to_theory(events[i].event->pitch), events[i].event->loc,
+                    events[i].event->written ? std::optional(to_theory(*events[i].event->written))
+                                             : std::nullopt});
             } else {
                 slice.voices.push_back(std::nullopt);  // rest, or the voice has ended
             }

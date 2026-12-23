@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "fuga/sema/checks.hpp"
+#include "fuga/sema/convert.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/theory/interval.hpp"
 
@@ -15,7 +16,7 @@ namespace {
 
 /// @brief Writes two notes as `A2-E5`.
 std::string pair_text(const SoundingNote& a, const SoundingNote& b) {
-    return to_string(a.pitch) + "-" + to_string(b.pitch);
+    return note_text(a.pitch, a.written) + "-" + note_text(b.pitch, b.written);
 }
 
 }  // namespace
