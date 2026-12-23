@@ -104,3 +104,20 @@ TEST(SourceManager, PositionsSayWhichFile) {
     ASSERT_FALSE(diags.all().empty());
     EXPECT_EQ(diags.all()[0].loc.file, 3u);
 }
+
+TEST(Diagnostics, AllowedRuleIsForOneFileOnly) {
+    fuga::DiagnosticEngine diags;
+    diags.allow(0, 3, "range");
+    diags.warning({3, 1, 0}, "too low", "range");  // silenced
+    diags.warning({3, 1, 1}, "too low", "range");  // same line, another file
+    ASSERT_EQ(diags.all().size(), 1u);
+    EXPECT_EQ(diags.all()[0].loc.file, 1u);
+}
+
+TEST(Diagnostics, SameMistakeInTwoFilesIsKeptTwice) {
+    fuga::DiagnosticEngine diags;
+    diags.error({3, 5, 0}, "unknown phrase 'x'", "unknown-phrase");
+    diags.error({3, 5, 1}, "unknown phrase 'x'", "unknown-phrase");
+    diags.error({3, 5, 1}, "unknown phrase 'x'", "unknown-phrase");  // repeated: dropped
+    EXPECT_EQ(diags.all().size(), 2u);
+}

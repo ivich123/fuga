@@ -14,6 +14,7 @@ add_executable(fuga_unittests
   test_lexer.cpp
   test_diagnostics.cpp
   test_parser.cpp
+  test_loader.cpp
   test_key.cpp
   test_theory.cpp
   test_chord.cpp
@@ -24,6 +25,8 @@ add_executable(fuga_unittests
   test_midi.cpp
 )
 target_link_libraries(fuga_unittests PRIVATE fuga_backend GTest::gtest_main)
+# The loader tests read the libraries of the golden tests.
+target_compile_definitions(fuga_unittests PRIVATE FUGA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_compile_options(fuga_unittests PRIVATE ${FUGA_WARNINGS})
 
 # Registers every TEST() as a separate ctest test.
