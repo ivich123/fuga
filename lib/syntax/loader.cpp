@@ -3,7 +3,6 @@
 
 #include "fuga/syntax/loader.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <map>
@@ -138,9 +137,8 @@ void Loader::report_cycle(const ast::Use& use, const std::string& key) {
 template <typename Decl>
 void Loader::keep(std::vector<Decl>& declared, std::vector<Decl>& kept, const std::string& kind) {
     for (Decl& decl : declared) {
-        const auto first = std::find_if(kept.begin(), kept.end(),
-                                        [&](const Decl& d) { return d.name == decl.name; });
-        if (first == kept.end()) {
+        const Decl* first = ast::find_by_name(kept, decl.name);
+        if (!first) {
             kept.push_back(std::move(decl));
             continue;
         }

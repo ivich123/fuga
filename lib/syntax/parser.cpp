@@ -50,15 +50,6 @@ std::string to_uppercase_note(std::string_view word) {
     return note;
 }
 
-/// @brief The voice or phrase called @p name, or nullptr if there is none yet.
-template <typename T>
-const T* find_by_name(const std::vector<T>& declared, std::string_view name) {
-    for (const T& d : declared) {
-        if (d.name == name) return &d;
-    }
-    return nullptr;
-}
-
 }  // namespace
 
 // --- Value decoders ---------------------------------------------------------
@@ -163,7 +154,7 @@ std::string Parser::describe_current() const {
 
 template <typename T>
 void Parser::add_declaration(std::vector<T>& declared, T&& item, const std::string& kind) {
-    if (const T* first = find_by_name(declared, item.name)) {
+    if (const T* first = ast::find_by_name(declared, item.name)) {
         diags_.error(item.loc,
                      kind + " '" + item.name + "' is already declared at line " +
                          std::to_string(first->loc.line),
@@ -615,7 +606,8 @@ void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
     // likely a note in lowercase, not a call.
     const Token name = tok_;
     advance();
-    if ((check(TokenKind::Note) || check(TokenKind::Rest)) && !find_by_name(phrases_, name.text)) {
+    if ((check(TokenKind::Note) || check(TokenKind::Rest)) &&
+        !ast::find_by_name(phrases_, name.text)) {
         diags_.error(name.loc,
                      looks_like_a_note(name.text)
                          ? "notes are written in uppercase: '" + to_uppercase_note(name.text) +
@@ -642,7 +634,7 @@ void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
             ast::Event event;
             parse_event(event, current);
             bar.events.push_back(event);
-        } else if (check(TokenKind::Identifier) && find_by_name(phrases_, tok_.text)) {
+        } else if (check(TokenKind::Identifier) && ast::find_by_name(phrases_, tok_.text)) {
             error_here("expected '|' before phrase " + describe_current());
             advance();
         } else {

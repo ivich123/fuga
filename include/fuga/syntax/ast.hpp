@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -190,6 +191,16 @@ struct Score {
     std::optional<Chords> chords;           ///< The chords, if the file has them.
     std::optional<Pickup> pickup;           ///< Pickup, if the file declares one.
 };
+
+/// @brief The declaration called @p name in @p declared (voices, phrases, progressions),
+///        or nullptr if there is none.
+template <typename T>
+const T* find_by_name(const std::vector<T>& declared, std::string_view name) {
+    for (const T& d : declared) {
+        if (d.name == name) return &d;
+    }
+    return nullptr;
+}
 
 /// @brief Prints the tree in a readable indented form (for `--dump-ast`).
 /// @param out   Stream to print to.
