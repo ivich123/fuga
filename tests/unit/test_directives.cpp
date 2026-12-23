@@ -18,7 +18,7 @@ struct Checked {
         fuga::Parser parser(text, diags);
         const fuga::ast::Score score = parser.parse();
         EXPECT_FALSE(diags.has_errors()) << "test input has syntax errors";
-        fuga::sema::read_directives(text, diags);
+        fuga::sema::read_directives(text, 0, diags);
         fuga::sema::run_all_checks(score, diags);
     }
 

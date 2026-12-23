@@ -62,11 +62,12 @@ bool contains(const std::array<std::string_view, N>& rules, std::string_view rul
 }
 
 /// @brief Reads the comment @p comment (without its `//`).
+/// @param line The start of its line: the line number and the file, for the messages.
 /// @return The rules it allows. Empty for normal comments.
-std::vector<std::string> allowed_rules(Piece comment, std::uint32_t line, DiagnosticEngine& diags) {
+std::vector<std::string> allowed_rules(Piece comment, SourceLoc line, DiagnosticEngine& diags) {
     const auto report = [&](Piece where, std::string message) {
-        diags.warning({line, static_cast<std::uint32_t>(where.column + 1)}, std::move(message),
-                      "directive");
+        diags.warning({line.line, static_cast<std::uint32_t>(where.column + 1), line.file},
+                      std::move(message), "directive");
     };
 
     Piece rest = trim(comment);
@@ -102,7 +103,7 @@ std::vector<std::string> allowed_rules(Piece comment, std::uint32_t line, Diagno
 
 }  // namespace
 
-void read_directives(std::string_view source, DiagnosticEngine& diags) {
+void read_directives(std::string_view source, FileId file, DiagnosticEngine& diags) {
     std::vector<std::string> pending;  // allowed on the next line of music
     std::uint32_t line = 1;
     for (std::size_t start = 0; start <= source.size(); ++line) {
@@ -110,18 +111,20 @@ void read_directives(std::string_view source, DiagnosticEngine& diags) {
         const std::string_view text = source.substr(start, end - start);
         start = end + 1;
 
-        // The language has no strings, so the first "//" always starts a comment.
+        // A string can only be a path in a `use` line, which never has "//", so the
+        // first "//" always starts a comment.
         const std::size_t slashes = text.find("//");
         const bool has_music =
             text.substr(0, slashes).find_first_not_of(kSpaces) != std::string_view::npos;
 
         if (slashes != std::string_view::npos) {
-            for (std::string& rule : allowed_rules(drop({text, 0}, slashes + 2), line, diags)) {
+            for (std::string& rule :
+                 allowed_rules(drop({text, 0}, slashes + 2), {line, 1, file}, diags)) {
                 pending.push_back(std::move(rule));
             }
         }
         if (has_music) {
-            for (std::string& rule : pending) diags.allow(line, std::move(rule));
+            for (std::string& rule : pending) diags.allow(file, line, std::move(rule));
             pending.clear();
         }
     }

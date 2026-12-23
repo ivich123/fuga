@@ -132,7 +132,7 @@ int compile(const Options& opt, const fuga::SourceManager& sources) {
 
     // The checks assume a complete tree, so they only run on valid syntax.
     if (!diags.has_errors()) {
-        fuga::sema::read_directives(source, diags);
+        fuga::sema::read_directives(source, 0, diags);
         fuga::sema::run_all_checks(score, diags);
     }
 

@@ -14,22 +14,22 @@ void DiagnosticEngine::error(SourceLoc loc, std::string message, std::string rul
 }
 
 void DiagnosticEngine::warning(SourceLoc loc, std::string message, std::string rule) {
-    if (allowed_.contains({loc.line, rule})) return;
+    if (allowed_.contains({loc.file, loc.line, rule})) return;
     add({Severity::Warning, loc, std::move(message), std::move(rule)});
 }
 
 bool DiagnosticEngine::add(Diagnostic diag) {
     const bool repeated = std::any_of(diags_.begin(), diags_.end(), [&](const Diagnostic& d) {
-        return d.loc.line == diag.loc.line && d.loc.column == diag.loc.column &&
-               d.rule == diag.rule && d.message == diag.message;
+        return d.loc.file == diag.loc.file && d.loc.line == diag.loc.line &&
+               d.loc.column == diag.loc.column && d.rule == diag.rule && d.message == diag.message;
     });
     if (repeated) return false;
     diags_.push_back(std::move(diag));
     return true;
 }
 
-void DiagnosticEngine::allow(std::uint32_t line, std::string rule) {
-    allowed_.emplace(line, std::move(rule));
+void DiagnosticEngine::allow(FileId file, std::uint32_t line, std::string rule) {
+    allowed_.emplace(file, line, std::move(rule));
 }
 
 namespace {
