@@ -65,6 +65,12 @@ For richer harmony, *Last Metro* is an original soul ballad with ninths, borrowe
 and a bridge of ii–V–I chains: [`examples/last_metro.fuga`](examples/last_metro.fuga)
 ([listen](examples/last_metro.mp3)).
 
+*Rain on Glass* is an original ballad for piano, bass and strings, written as a small
+project in several files: the tune, the chords and each instrument live in a `lib/` folder
+that the song [uses](#using-other-files):
+[`examples/rain_on_glass/`](examples/rain_on_glass/)
+([listen](examples/rain_on_glass/song.mp3)).
+
 ## Quick start
 
 Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
@@ -194,6 +200,7 @@ chords { verse | F G7 | C }
 A library can use other libraries. A file reached by two paths is read once, files that use
 each other in a circle are an error, and a mistake inside a library is reported with its own
 file and line. Phrases follow the key of the piece that calls them.
+[`examples/rain_on_glass/`](examples/rain_on_glass/) is a whole song written this way.
 
 ### Instruments
 

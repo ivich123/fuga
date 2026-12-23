@@ -1,0 +1,9 @@
+// A pad of strings under the chorus: one long note per chord, mostly its third, an
+// octave below the tune so they never get in its way.
+
+phrase strings_chorus {
+  A4:1 | B4:1 | B4:1 | C5:1 |
+  A4:1 | B4:1 | C5:2 B4 | A4:1
+}
+
+phrase strings_outro { E4:1 | F4:1 | E4:1 }
