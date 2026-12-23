@@ -1,0 +1,39 @@
+# Changelog
+
+## 0.2.0 — 2026-12-23
+
+The first release. Download `fugac` for Linux (x86_64) or macOS (Apple Silicon) below, or
+build it from source as the [README](https://github.com/ivich123/fuga#quick-start) explains.
+
+### The language
+
+- A header with `key` (major or minor) and `time`, and an optional `pickup` and `tempo`.
+- Notes, rests, sticky durations, dotted notes, triplets and ties, also across bar lines.
+- Voices, sung by a choir unless they are played `on` one of 19 instruments.
+- Phrases: named groups of bars, called like functions, and moved along the key with
+  `theme(up 3)` or `theme(down 8)`.
+- Chords: 17 types on any root, named progressions, and voicings that move as little as
+  possible from one chord to the next.
+- `use "lib/riffs.fuga"`: phrases and progressions from other files, which can use others.
+- Repeats: `ground * 8` plays a call eight times, and `r:1 * 4` is four bars of silence.
+
+### The checks
+
+- Errors: bars that do not add up to the time signature, bad pickups and ties, unknown or
+  duplicate names, phrases or files that call themselves, and unknown chords and
+  instruments.
+- Warnings: notes out of range, parallel fifths and octaves, voices that cross, and parts
+  that end before the rest of the piece. `// fuga: allow <rule>` silences one on purpose.
+- Diagnostics in the style of Clang, with the line they point at, sorted and in color.
+  A warning about a note moved by a call shows how it is written: `G3 (written G4)`.
+
+### The compiler
+
+- `fugac song.fuga -o song.mid` writes a MIDI file, with a track per voice and one for the
+  chords. Also `--tempo`, `--check`, `--dump-tokens`, `--dump-ast`, `--help` and `--version`.
+
+### Examples
+
+Pachelbel's Canon (also written with phrases), a Bach chorale, *When the Saints Go Marching
+In* for a band, and two original pieces: *Last Metro* and *Rain on Glass*, a song in several
+files. Each one has an mp3 to listen to.

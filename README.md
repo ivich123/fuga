@@ -23,8 +23,9 @@ parallel_fifths.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass
 parallel_fifths.fuga:10:25: warning: parallel fifths between 'soprano' and 'bass' (D5-G2 -> C5-F2) [parallel-fifths]
 ```
 
-> **Status:** v0.1. The core pipeline works end to end (lexer, parser, semantic checks,
-> MIDI output), but the language is still small. See the [roadmap](#roadmap).
+> **Status:** v0.2, the first release. The pipeline works end to end (lexer, parser, semantic
+> checks, MIDI output) and is enough to write whole songs. See the [changelog](CHANGELOG.md)
+> and the [roadmap](#roadmap).
 
 ## Why
 
@@ -72,6 +73,22 @@ that the song [uses](#using-other-files):
 ([listen](examples/rain_on_glass/song.mp3)).
 
 ## Quick start
+
+### Download
+
+Each [release](https://github.com/ivich123/fuga/releases) has `fugac` for Linux (x86_64)
+and macOS (Apple Silicon):
+
+```sh
+tar -xzf fugac-0.2.0-macos-arm64.tar.gz
+cd fugac-0.2.0-macos-arm64
+./fugac --version
+```
+
+On macOS, a file downloaded with a browser is blocked the first time because it is not
+signed. `xattr -d com.apple.quarantine fugac` lets it run.
+
+### Build from source
 
 Requirements: a C++20 compiler (GCC, Clang or Apple Clang), CMake 3.20+, and Python 3
 for the golden tests. GoogleTest is downloaded automatically the first time you
