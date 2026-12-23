@@ -8,6 +8,7 @@
 #include <utility>
 #include <variant>
 
+#include "fuga/syntax/decode.hpp"
 #include "fuga/syntax/parser.hpp"
 
 using fuga::ast::EventKind;

@@ -185,16 +185,4 @@ private:
     std::vector<ast::Phrase> phrases_;            ///< Phrases declared so far.
 };
 
-/// @brief Decodes a pitch class token text such as `F#` or `Bb`.
-/// @return The decoded value, or std::nullopt if the text is malformed
-std::optional<ast::PitchClass> decode_pitch_class(std::string_view text);
-
-/// @brief Decodes a note token text such as `C4` or `Bb2`
-/// @return The decoded value, or std::nullopt if the text is malformed
-std::optional<ast::Pitch> decode_note(std::string_view text);
-
-/// @brief Decodes a duration token text such as `:4` or `:8`.
-/// @return The decoded value, or std::nullopt if the number is not
-/// 1, 2, 4, 8, 16 or 32 (e.g. `:3`).
-std::optional<ast::NoteValue> decode_duration(std::string_view text);
 }  // namespace fuga

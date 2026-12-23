@@ -3,36 +3,18 @@
 
 #include "fuga/syntax/parser.hpp"
 
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
 
+#include "fuga/syntax/decode.hpp"
 #include "fuga/syntax/expand.hpp"
 
 namespace fuga {
 
 namespace {
-
-/// @brief True if @p n is a valid note value denominator (1, 2, 4, 8, 16, 32).
-bool is_valid_denominator(unsigned n) {
-    return n == 1 || n == 2 || n == 4 || n == 8 || n == 16 || n == 32;
-}
-
-/// @brief Parses a whole string of digits.
-/// @return The number, or std::nullopt if empty, not all digits, too big, or
-///         written with leading zeros ("04"; "0" alone is fine).
-std::optional<unsigned> parse_unsigned(std::string_view text) {
-    if (text.size() > 1 && text.front() == '0') return std::nullopt;
-    unsigned value = 0;
-    const char* first = text.data();
-    const char* last = text.data() + text.size();
-    const auto [ptr, ec] = std::from_chars(first, last, value);
-    if (ec != std::errc{} || ptr != last) return std::nullopt;
-    return value;
-}
 
 /// @brief True for a word like `c4` or `bb3`: a note written in lowercase.
 bool looks_like_a_note(std::string_view word) {
@@ -51,58 +33,6 @@ std::string to_uppercase_note(std::string_view word) {
 }
 
 }  // namespace
-
-// --- Value decoders ---------------------------------------------------------
-
-std::optional<ast::PitchClass> decode_pitch_class(std::string_view text) {
-    if (text.empty() || text[0] < 'A' || text[0] > 'G') return std::nullopt;
-
-    ast::PitchClass pc;
-    pc.letter = text[0];
-
-    std::size_t i = 1;
-    while (i < text.size() && (text[i] == '#' || text[i] == 'b')) {
-        pc.alter = static_cast<std::int8_t>(pc.alter + (text[i] == '#' ? 1 : -1));
-        ++i;
-    }
-    if (i != text.size() || pc.alter < -2 || pc.alter > 2) return std::nullopt;
-    return pc;
-}
-
-std::optional<ast::Pitch> decode_note(std::string_view text) {
-    if (text.size() < 2) return std::nullopt;
-
-    const char octave = text.back();
-    if (octave < '0' || octave > '9') return std::nullopt;
-
-    const auto pc = decode_pitch_class(text.substr(0, text.size() - 1));
-    if (!pc) return std::nullopt;
-
-    return ast::Pitch{*pc, static_cast<std::int8_t>(octave - '0')};
-}
-
-std::optional<ast::NoteValue> decode_duration(std::string_view text) {
-    if (text.empty() || text.front() != ':') return std::nullopt;
-    text.remove_prefix(1);
-
-    bool triplet = false;
-    if (!text.empty() && text.back() == 't') {
-        triplet = true;
-        text.remove_suffix(1);
-    }
-
-    bool dotted = false;
-    if (!text.empty() && text.back() == '.') {
-        dotted = true;
-        text.remove_suffix(1);
-    }
-
-    if (dotted && triplet) return std::nullopt;
-
-    const auto n = parse_unsigned(text);
-    if (!n || !is_valid_denominator(*n)) return std::nullopt;
-    return ast::NoteValue{static_cast<std::uint8_t>(*n), dotted, triplet};
-}
 
 // --- Token handling ----------------------------------------------------------
 
@@ -306,7 +236,7 @@ bool Parser::parse_time(ast::TimeSig& time) {
         error_here("expected the number of beats, found " + describe_current());
         return false;
     }
-    const auto beats = parse_unsigned(tok_.text);
+    const auto beats = decode_unsigned(tok_.text);
     if (!beats || *beats == 0 || *beats > 64) {
         error_here("invalid number of beats " + describe_current() + " (expected 1 to 64)");
         return false;
@@ -320,7 +250,7 @@ bool Parser::parse_time(ast::TimeSig& time) {
         error_here("expected the beat unit, found " + describe_current());
         return false;
     }
-    const auto unit = parse_unsigned(tok_.text);
+    const auto unit = decode_unsigned(tok_.text);
     if (!unit || !is_valid_denominator(*unit)) {
         error_here("invalid beat unit " + describe_current() + " (expected 1, 2, 4, 8, 16 or 32)");
         return false;
@@ -338,7 +268,7 @@ bool Parser::parse_pickup(ast::Pickup& pickup) {
         return false;
     }
 
-    const auto beats = parse_unsigned(tok_.text);
+    const auto beats = decode_unsigned(tok_.text);
     if (!beats || *beats == 0 || *beats > 64) {
         error_here("invalid number of beats " + describe_current() + " (expected 1 to 64)");
         return false;
@@ -352,7 +282,7 @@ bool Parser::parse_pickup(ast::Pickup& pickup) {
         return false;
     }
 
-    const auto unit = parse_unsigned(tok_.text);
+    const auto unit = decode_unsigned(tok_.text);
     if (!unit || !is_valid_denominator(*unit)) {
         error_here("invalid beat unit " + describe_current() + " (expected 1, 2, 4, 8, 16 or 32)");
         return false;
@@ -397,7 +327,7 @@ bool Parser::parse_tempo(ast::Tempo& tempo) {
         error_here("expected the tempo in beats per minute, found " + describe_current());
         return false;
     }
-    const auto bpm = parse_unsigned(tok_.text);
+    const auto bpm = decode_unsigned(tok_.text);
     if (!bpm || *bpm == 0 || *bpm > 400) {
         error_here("invalid tempo " + describe_current() + " (expected 1 to 400)");
         return false;
@@ -584,7 +514,7 @@ std::optional<int> Parser::parse_transposition() {
         error_here("expected an interval (e.g. 8, an octave), found " + describe_current());
         return fail();
     }
-    const auto interval = parse_unsigned(tok_.text);
+    const auto interval = decode_unsigned(tok_.text);
     if (!interval || *interval < 2 || *interval > 70) {
         error_here("invalid interval " + describe_current() +
                    " (expected 2 to 70; 8 is an octave)");
