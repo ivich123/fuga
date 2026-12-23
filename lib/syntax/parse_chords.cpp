@@ -1,0 +1,117 @@
+/// @file parse_chords.cpp
+/// @brief Parser rules for chords and progressions.
+
+#include <string>
+#include <utility>
+
+#include "fuga/syntax/decode.hpp"
+#include "fuga/syntax/parser.hpp"
+
+namespace fuga {
+
+bool Parser::parse_progression(ast::Progression& progression) {
+    progression.loc = tok_.loc;
+    if (!expect(TokenKind::KwProgression, "'progression'")) return false;
+
+    if (!check(TokenKind::Identifier)) {
+        error_here("expected a progression name (e.g. verse), found " + describe_current());
+        return false;
+    }
+    progression.name = std::string(tok_.text);
+    advance();
+
+    if (!expect(TokenKind::LBrace, "'{'")) return false;
+
+    parse_chord_bars(progression.parts, "progression '" + progression.name + "'", progression.loc);
+    return true;
+}
+
+bool Parser::parse_chords(ast::Chords& chords) {
+    chords.loc = tok_.loc;
+    if (!expect(TokenKind::KwChords, "'chords'")) return false;
+    if (!parse_instrument(chords.instrument)) return false;
+    if (!expect(TokenKind::LBrace, "'{'")) return false;
+
+    parse_chord_bars(chords.parts, "'chords'", chords.loc);
+    return true;
+}
+
+void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, const std::string& what,
+                              SourceLoc loc) {
+    while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
+        if (check(TokenKind::Bar)) {
+            error_here("empty bar");
+            advance();
+            continue;
+        }
+        if (check(TokenKind::Identifier)) {
+            parse_progression_call(parts);
+            continue;
+        }
+
+        ast::ChordBar bar;
+        parse_chord_bar(bar);
+        if (!bar.events.empty()) parts.emplace_back(std::move(bar));
+        accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+    }
+
+    if (!accept(TokenKind::RBrace)) {
+        error_here("expected '}' to close " + what + ", found " + describe_current());
+    } else if (parts.empty()) {
+        diags_.error(loc, what + " has no chords");
+    }
+}
+
+void Parser::parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts) {
+    const std::string name(tok_.text);
+    parts.emplace_back(ast::Call{name, 0, tok_.loc});
+    advance();
+
+    if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+        !at_declaration()) {
+        error_here("expected '|' after progression '" + name + "', found " + describe_current());
+        skip_until({TokenKind::Bar, TokenKind::RBrace});
+        accept(TokenKind::Bar);
+    }
+}
+
+void Parser::parse_chord_bar(ast::ChordBar& bar) {
+    bar.loc = tok_.loc;
+    std::optional<ast::NoteValue> current;  // inherited inside the bar only
+    while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+           !at_declaration()) {
+        if (check(TokenKind::Slash)) {
+            error_here("chords with another bass note, like C/E, are not supported yet");
+            advance();
+            if (check(TokenKind::Chord)) advance();
+            continue;
+        }
+        if (!check(TokenKind::Chord) && !check(TokenKind::Rest)) {
+            error_here("expected a chord or a rest, found " + describe_current());
+            advance();
+            continue;
+        }
+
+        ast::ChordEvent event;
+        event.loc = tok_.loc;
+        if (check(TokenKind::Chord)) event.symbol = std::string(tok_.text);
+        advance();
+
+        if (check(TokenKind::Duration)) {
+            const auto value = decode_duration(tok_.text);
+            if (!value) {
+                error_here("invalid duration " + describe_current() +
+                           " (expected 1, 2, 4, 8, 16 or 32, with an optional '.' or 't')");
+            } else if (!current && !bar.events.empty()) {
+                error_here("the first chord of the bar has no duration: write one, or none at all");
+            } else {
+                current = *value;
+            }
+            advance();
+        }
+        event.value = current;
+        bar.events.push_back(std::move(event));
+    }
+}
+
+}  // namespace fuga

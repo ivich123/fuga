@@ -30,6 +30,10 @@ enum class FileKind {
 /// run. Lexical errors are reported here too: the grammar functions never
 /// see TokenKind::Error tokens.
 ///
+/// The rules are implemented by part of the language: parser.cpp (tokens, files and
+/// declarations), parse_header.cpp, parse_notes.cpp (voices and phrases) and
+/// parse_chords.cpp.
+///
 /// Usage:
 /// @code
 /// fuga::DiagnosticEngine diags;
