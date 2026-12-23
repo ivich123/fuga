@@ -555,3 +555,21 @@ TEST(Phrases, PhraseCanBeThePickup) {
         "phrase start { C4:4 | D4:2. }\nvoice s { start | E4:2 }"};
     EXPECT_TRUE(c.diags.all().empty());
 }
+
+// --- bars ----------------------------------------------------------------------
+
+TEST(Bars, CountIsThatOfTheLongestPart) {
+    const fuga::test::Parsed p(
+        "key C major\ntime 4/4\nvoice a { C4:1 | D4:1 }\nvoice b { C3:1 }\nchords { C | F | G }",
+        fuga::test::Syntax::Valid);
+    EXPECT_EQ(fuga::sema::bar_count(p.score), 3u);  // the chords are the longest
+}
+
+TEST(Bars, DurationAddsDottedAndTripletNotes) {
+    // 3/8 + 1/8 + three triplet halves (1/3 each): 3/2, longer than the bar, which
+    // the parser does not mind: bar-length is a check.
+    const fuga::test::Parsed p("key C major\ntime 4/4\nvoice a { C4:4. D4:8 E4:2t F4 G4 }",
+                               fuga::test::Syntax::Valid);
+    EXPECT_EQ(fuga::sema::duration_of(p.score.voices.at(0).bars.at(0)),
+              fuga::theory::Rational(3, 2));
+}
