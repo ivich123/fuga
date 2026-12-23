@@ -44,9 +44,10 @@ exit with code 1; **warnings** don't.
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `voice-crossing`   | warning  | [`lib/sema/checks/voice_crossing.cpp`](../lib/sema/checks/voice_crossing.cpp) |
+| `voice-length`     | warning  | [`lib/sema/checks/voice_length.cpp`](../lib/sema/checks/voice_length.cpp) |
 | `directive`        | warning  | [`lib/sema/directives.cpp`](../lib/sema/directives.cpp)                |
 
-The semantic checks (`unknown-instrument`, `unknown-chord`, `pickup`, `bar-length`, `tie`, `range`, parallels,
+The semantic checks (`unknown-instrument`, `unknown-chord`, `pickup`, `bar-length`, `voice-length`, `tie`, `range`, parallels,
 `voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
 
 ## Allowing a warning
@@ -60,8 +61,8 @@ The semantic checks (`unknown-instrument`, `unknown-chord`, `pickup`, `bar-lengt
 - **Several rules** are separated by commas: `// fuga: allow range, voice-crossing`.
 - **A reason** can follow in a second comment: `// fuga: allow range // deep basses`.
 
-Only warnings can be allowed: `range`, `parallel-fifths`, `parallel-octaves` and
-`voice-crossing`. A warning that involves two voices is silenced on the line it points at.
+Only warnings can be allowed: `range`, `parallel-fifths`, `parallel-octaves`,
+`voice-crossing` and `voice-length`. A warning that involves two voices is silenced on the line it points at.
 
 A directive only acts on its own file: one in a piece does not silence a warning in a file
 it uses, even on a line with the same number.
@@ -375,6 +376,22 @@ voice_crossing.fuga:8:22: warning: 'alto' crosses above 'soprano' (B4 over G4) [
 
 Crossings are often intentional. They are common between the inner voices of Bach's
 chorales, and hard to avoid in a canon.
+
+## `voice-length` (warning)
+
+A voice, or the chords, has fewer bars than the longest part, so it ends before the rest of
+the piece. In a song spread over several files, a missing bar is easy to miss.
+
+- **Bars are counted with the calls expanded**, and a pickup counts as a bar, in every part.
+- **Each shorter part is reported** at its `voice` or `chords` keyword, and the message names
+  the longest one. If several are as long, the first one written is named.
+- **It is a warning:** a part may end early on purpose. Say so with
+  `// fuga: allow voice-length` on the line of its `voice`.
+
+```
+voice_length.fuga:10:1: warning: voice 'bass' has 2 bars, but voice 'melody' has 3 [voice-length]
+voice_length.fuga:11:1: warning: the chords have 2 bars, but voice 'melody' has 3 [voice-length]
+```
 
 ---
 

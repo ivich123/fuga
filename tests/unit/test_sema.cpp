@@ -406,9 +406,10 @@ TEST(Pickup, OnlyTheLastBarOfThePieceMayBeShort) {
     Checked c{
         "key C major\ntime 3/4\npickup 1/4\n"
         "voice a { E4 | F4:2. | G4:2 }\nvoice b { C4 | D4:2 }"};
-    ASSERT_EQ(c.diags.all().size(), 1u);
+    ASSERT_EQ(c.count("bar-length"), 1);
     EXPECT_EQ(c.diags.all().front().message,
               "bar 2 of voice 'b' has 2 beats, but time 3/4 needs 3");
+    EXPECT_EQ(c.count("voice-length"), 1);  // and it is shorter than the piece
 }
 
 TEST(Pickup, AloneItIsNotTheLastBar) {
@@ -572,4 +573,64 @@ TEST(Bars, DurationAddsDottedAndTripletNotes) {
                                fuga::test::Syntax::Valid);
     EXPECT_EQ(fuga::sema::duration_of(p.score.voices.at(0).bars.at(0)),
               fuga::theory::Rational(3, 2));
+}
+
+// --- voice-length --------------------------------------------------------------
+
+namespace {
+
+/// @brief The voice-length warnings of @p body (after a C major, 4/4 header), as messages.
+std::vector<std::string> length_warnings(const std::string& body) {
+    const Checked c("key C major\ntime 4/4\n" + body);
+    std::vector<std::string> out;
+    for (const auto& d : c.diags.all()) {
+        if (d.rule == "voice-length") out.push_back(d.message);
+    }
+    return out;
+}
+
+}  // namespace
+
+TEST(VoiceLength, PartsOfTheSameLengthPass) {
+    EXPECT_TRUE(length_warnings("voice a { C4:1 | D4:1 }\nvoice b { E4:1 | F4:1 }\n"
+                                "chords { C | G }")
+                    .empty());
+}
+
+TEST(VoiceLength, OneVoiceAloneNeverWarns) {
+    EXPECT_TRUE(length_warnings("voice a { C4:1 | D4:1 }").empty());
+}
+
+TEST(VoiceLength, ShorterVoiceNamesTheLongest) {
+    EXPECT_EQ(length_warnings("voice a { C4:1 | D4:1 | E4:1 }\nvoice b { C3:1 | D3:1 }"),
+              std::vector<std::string>{"voice 'b' has 2 bars, but voice 'a' has 3"});
+}
+
+TEST(VoiceLength, ShorterChords) {
+    EXPECT_EQ(length_warnings("voice a { C4:1 | D4:1 }\nchords { C }"),
+              std::vector<std::string>{"the chords have 1 bar, but voice 'a' has 2"});
+}
+
+TEST(VoiceLength, VoiceShorterThanTheChords) {
+    EXPECT_EQ(length_warnings("voice a { C4:1 }\nchords { C | F | G }"),
+              std::vector<std::string>{"voice 'a' has 1 bar, but the chords have 3"});
+}
+
+TEST(VoiceLength, FirstOfTheLongestIsNamed) {
+    EXPECT_EQ(length_warnings("voice a { C4:1 | D4:1 }\nvoice b { E4:1 | F4:1 }\n"
+                              "voice c { G4:1 }"),
+              std::vector<std::string>{"voice 'c' has 1 bar, but voice 'a' has 2"});
+}
+
+TEST(VoiceLength, CallsAreExpandedBeforeCounting) {
+    EXPECT_TRUE(length_warnings("phrase two { C4:1 | D4:1 }\nvoice a { two }\n"
+                                "voice b { E4:1 | F4:1 }")
+                    .empty());
+}
+
+TEST(VoiceLength, PointsAtTheShorterPart) {
+    const Checked c("key C major\ntime 4/4\nvoice a { C4:1 | D4:1 }\n\nvoice b { E4:1 }");
+    ASSERT_EQ(c.count("voice-length"), 1);
+    EXPECT_EQ(c.diags.all().front().loc.line, 5u);
+    EXPECT_EQ(c.diags.all().front().loc.column, 1u);
 }

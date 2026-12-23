@@ -16,8 +16,8 @@ namespace fuga::sema {
 namespace {
 
 /// @brief The rules that can be silenced: every warning of the semantic checks.
-constexpr std::array<std::string_view, 4> kWarnings{"range", "parallel-fifths", "parallel-octaves",
-                                                    "voice-crossing"};
+constexpr std::array<std::string_view, 5> kWarnings{"range", "parallel-fifths", "parallel-octaves",
+                                                    "voice-crossing", "voice-length"};
 
 /// @brief The rules that cannot be silenced, because they are errors.
 constexpr std::array<std::string_view, 14> kErrors{"syntax",
