@@ -6,9 +6,11 @@
 
 #include "fuga/syntax/parser.hpp"
 
+#include <cstddef>
 #include <string>
 #include <utility>
 
+#include "fuga/syntax/decode.hpp"
 #include "fuga/syntax/expand.hpp"
 
 namespace fuga {
@@ -157,6 +159,44 @@ ast::Score Parser::parse_file(FileKind kind) {
     score.phrases = std::move(phrases_);
     score.progressions = std::move(progressions_);
     return score;
+}
+
+std::size_t Parser::parse_repeat() {
+    if (!accept(TokenKind::Star)) return 1;
+
+    if (!check(TokenKind::Integer)) {
+        error_here("expected how many times after '*', found " + describe_current());
+        // `* x` stands for a number written wrong: skip it. A bar line or a `}` is kept,
+        // because it ends the part.
+        if (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
+            !at_declaration()) {
+            advance();
+        }
+        return 1;
+    }
+    const auto times = decode_unsigned(tok_.text);
+    if (!times || *times == 0) {
+        error_here("invalid number of times " + describe_current() + " (expected 1 or more)");
+    } else if (*times > kMaxBars) {
+        // Checked here, before the bars are copied: expand() only sees the copies.
+        diags_.error(tok_.loc,
+                     "a part cannot be repeated more than " + std::to_string(kMaxBars) +
+                         " times, found " + describe_current(),
+                     "too-many-bars");
+    } else {
+        advance();
+        return *times;
+    }
+    advance();
+    return 1;
+}
+
+void Parser::expect_end_of_part(const std::string& what) {
+    if (accept(TokenKind::Bar) || check(TokenKind::RBrace) || check(TokenKind::Eof) ||
+        at_declaration()) {
+        return;
+    }
+    error_here("expected '|' after " + what + ", found " + describe_current());
 }
 
 void Parser::not_a_library(SourceLoc loc, std::string_view keyword) {

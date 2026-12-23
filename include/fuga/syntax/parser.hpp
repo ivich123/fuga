@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <initializer_list>
 #include <optional>
 #include <string>
@@ -173,7 +174,13 @@ private:
     /// @return How many steps of the scale to move, negative for down: 7 for
     ///         `(up 8)`, 0 if there is no "(", or std::nullopt after an error.
     std::optional<int> parse_transposition();
-    /// @brief call = identifier , [ transposition ]. Adds the call to @p parts.
+    /// @brief repeat = [ "*" , integer ]: how many times a part is played.
+    /// @return 1 if there is no "*", and after an error (so the part is kept once).
+    std::size_t parse_repeat();
+    /// @brief After a part and its repeat, only a bar line or the end of the body may follow.
+    /// @param what The part, for the message: `phrase 'ground'`, `the bar`.
+    void expect_end_of_part(const std::string& what);
+    /// @brief call = identifier , [ transposition ] , repeat. Adds the call to @p parts.
     void parse_call(std::vector<ast::Part<ast::Bar>>& parts);
     /// @brief bar = event , { event }
     /// @param current Sticky note value of the voice, updated by explicit durations.

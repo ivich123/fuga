@@ -51,8 +51,19 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
 
         ast::ChordBar bar;
         parse_chord_bar(bar);
-        if (!bar.events.empty()) parts.emplace_back(std::move(bar));
-        accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+        if (!check(TokenKind::Star)) {
+            if (!bar.events.empty()) parts.emplace_back(std::move(bar));
+            accept(TokenKind::Bar);  // a bar line, or '}' on the next iteration
+            continue;
+        }
+        const SourceLoc star = tok_.loc;
+        const std::size_t times = parse_repeat();
+        if (bar.events.empty()) {
+            diags_.error(star, "nothing to repeat before '*'");
+        } else {
+            parts.insert(parts.end(), times, ast::Part<ast::ChordBar>(std::move(bar)));
+        }
+        expect_end_of_part("the repeated bar");
     }
 
     if (!accept(TokenKind::RBrace)) {
@@ -64,8 +75,9 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
 
 void Parser::parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts) {
     const std::string name(tok_.text);
-    parts.emplace_back(ast::Call{name, 0, tok_.loc});
+    const ast::Call call{name, 0, tok_.loc};
     advance();
+    parts.insert(parts.end(), parse_repeat(), ast::Part<ast::ChordBar>(call));
 
     if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
         !at_declaration()) {
@@ -79,7 +91,7 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
     bar.loc = tok_.loc;
     std::optional<ast::NoteValue> current;  // inherited inside the bar only
     while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
-           !at_declaration()) {
+           !check(TokenKind::Star) && !at_declaration()) {
         if (check(TokenKind::Slash)) {
             error_here("chords with another bass note, like C/E, are not supported yet");
             advance();
