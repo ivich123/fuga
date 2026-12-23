@@ -121,6 +121,11 @@ TEST(Lexer, CallWithArguments) {
                                 TokenKind::Integer, TokenKind::RParen, TokenKind::Eof}));
 }
 
+TEST(Lexer, Repeat) {
+    EXPECT_EQ(kinds("ground * 8"), (std::vector<TokenKind>{TokenKind::Identifier, TokenKind::Star,
+                                                           TokenKind::Integer, TokenKind::Eof}));
+}
+
 TEST(Lexer, Punctuation) {
     EXPECT_EQ(kinds("{ | } 4/4"),
               (std::vector<TokenKind>{TokenKind::LBrace, TokenKind::Bar, TokenKind::RBrace,

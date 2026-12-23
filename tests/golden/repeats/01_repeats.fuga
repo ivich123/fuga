@@ -1,0 +1,11 @@
+// `* N` plays a bar or a call N times: silences of many bars, a phrase again, chords.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+phrase walk { C3:4 D3 E3 G3 }
+
+voice melody on piano { r:1 * 2 | E5:2 D5 | C5:1 }
+voice bass on bass { walk * 3 | C2:1 }
+chords { C * 2 | Am | C }

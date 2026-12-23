@@ -55,6 +55,18 @@ TEST(Chords, ProgressionsAreExpanded) {
     EXPECT_EQ(c.timeline(), "C@0 F@1 G7@2 C@3 C@4 F@5");
 }
 
+TEST(Chords, RepeatedBarsAndProgressions) {
+    const Checked c("progression a { C | F }\nchords { G7 * 2 | a * 2 | F G * 2 }");
+    ASSERT_TRUE(c.diags.all().empty());
+    EXPECT_EQ(c.timeline(), "G7@0 G7@1 C@2 F@3 C@4 F@5 F@6 G@13/2 F@7 G@15/2");
+}
+
+TEST(Chords, RepeatErrors) {
+    EXPECT_EQ(Checked("chords { C * 0 }").only(),
+              "syntax: invalid number of times '0' (expected 1 or more)");
+    EXPECT_EQ(Checked("chords { C | * 2 }").only(), "syntax: nothing to repeat before '*'");
+}
+
 TEST(Chords, C7IsANoteInAVoiceAndAChordInTheChords) {
     const Checked c("voice v { C7:1 }\nchords { C7 }\nvoice w { C6:1 }\nphrase p { C7:1 }");
     ASSERT_TRUE(c.diags.all().empty());

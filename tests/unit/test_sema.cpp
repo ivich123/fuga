@@ -634,3 +634,19 @@ TEST(VoiceLength, PointsAtTheShorterPart) {
     EXPECT_EQ(c.diags.all().front().loc.line, 5u);
     EXPECT_EQ(c.diags.all().front().loc.column, 1u);
 }
+
+TEST(BarLength, RepeatedBarIsReportedOnce) {
+    const Checked c("key C major\ntime 4/4\nvoice v { C4 * 4 }", fuga::test::Syntax::Valid);
+    ASSERT_EQ(c.count("bar-length"), 1);
+    EXPECT_EQ(c.diags.all().front().message,
+              "bar 1 of voice 'v' has 1 beats, but time 4/4 needs 4");
+}
+
+TEST(BarLength, RepeatedBarCanFitAsThePickupOnly) {
+    // The first copy is a good pickup; the second, a whole bar, is too short.
+    const Checked c("key C major\ntime 4/4\npickup 1/4\nvoice v { C4 * 2 }");
+    ASSERT_EQ(c.count("bar-length"), 1);
+    EXPECT_EQ(
+        c.diags.all().front().message,
+        "bar 2 of voice 'v' has 1 beats, but time 4/4 needs 4 (or 3, to complete the pickup)");
+}

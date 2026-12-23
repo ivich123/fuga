@@ -1,0 +1,11 @@
+// A repeat needs a number from 1 on, and only a bar line may follow it.
+// EXPECT: error syntax line 9
+// EXPECT: error syntax line 10
+// EXPECT: error syntax line 11
+
+key C major
+time 4/4
+
+voice a { C4:1 * 0 | D4:1 }
+voice b { C4:1 * | D4:1 }
+voice c { C4:1 * 2 D4:1 }
