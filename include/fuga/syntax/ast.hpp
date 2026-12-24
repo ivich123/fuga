@@ -158,6 +158,46 @@ struct Use {
     SourceLoc loc;     ///< Location of `use` or `from`, for errors such as use-not-found.
 };
 
+/// @brief How a cell of a drum grid is played.
+enum class Hit : std::uint8_t {
+    Rest,    ///< `.`: nothing.
+    Normal,  ///< `x`: a hit.
+    Accent,  ///< `X`: a louder hit.
+    Ghost,   ///< `g`: a ghost note, barely touched.
+};
+
+/// @brief One row of a drum grid: a drum and its cells, bar by bar.
+struct DrumRow {
+    std::string drum;                    ///< As written: `kick`. Checked against the kit later.
+    std::vector<std::vector<Hit>> bars;  ///< The cells of each bar. Never empty after a parse.
+    SourceLoc loc;                       ///< Location of the name of the drum.
+};
+
+/// @brief A drum pattern: `pattern rock { hat x x x x | kick x . . x }`.
+///
+/// A bar lasts a whole bar of the time signature, split into as many equal cells as it
+/// has: 8 cells in 4/4 are eighths, 12 are triplet eighths. Every row has the same bars,
+/// with the same number of cells in each.
+struct Pattern {
+    std::string name;           ///< e.g. `rock`.
+    std::vector<DrumRow> rows;  ///< One per drum, in the order written.
+    SourceLoc loc;              ///< Location of the `pattern` keyword.
+};
+
+/// @brief A hit of a voice on drums: a cell of a pattern, placed in the voice.
+///
+/// Its time is a cell of a bar, not a duration: the bar lasts what the time signature
+/// says, and its cells split it equally. So a hit at cell 2 of 8 starts a quarter into a
+/// bar of 4/4.
+struct DrumHit {
+    std::size_t bar = 0;    ///< Which bar of the voice, from 0.
+    std::size_t cell = 0;   ///< Which cell of that bar, from 0.
+    std::size_t cells = 1;  ///< How many cells the bar has.
+    std::string drum;       ///< `kick`, `snare`...
+    Hit hit = Hit::Normal;  ///< Normal, accent or ghost: never a rest.
+    SourceLoc loc;          ///< Where its row is written.
+};
+
 /// @brief A named voice: `voice soprano { ... }`.
 struct Voice {
     std::string name;              ///< voice name e.g. `soprano`.
@@ -169,9 +209,17 @@ struct Voice {
     ///        fills in its parts and instrument with those of the voice of that name there.
     std::optional<Use> from;
 
+    /// @brief The hits of a voice on drums, filled by expand(). Its `bars` are then
+    ///        rests that last as long as its bars, so the length checks still see them.
+    std::vector<DrumHit> hits;
+
     /// @brief True for a voice without an instrument. Only these follow the rules
     ///        of choral writing: parallels, crossings and the SATB ranges.
     [[nodiscard]] bool is_choral() const { return instrument.name.empty(); }
+
+    /// @brief True for a voice on drums: `voice beat on drums { rock * 4 }`. It plays
+    ///        patterns, not notes.
+    [[nodiscard]] bool is_drums() const { return instrument.name == "drums"; }
 };
 
 /// @brief A named group of bars that voices can use: `phrase chorus { ... }`.
@@ -197,32 +245,6 @@ struct ChordBar {
     SourceLoc loc;                    ///< Location of the first event.
     std::string progression;          ///< The progression it comes from, if any.
     std::size_t progression_bar = 0;  ///< Its number in that progression, starting at 1.
-};
-
-/// @brief How a cell of a drum grid is played.
-enum class Hit : std::uint8_t {
-    Rest,    ///< `.`: nothing.
-    Normal,  ///< `x`: a hit.
-    Accent,  ///< `X`: a louder hit.
-    Ghost,   ///< `g`: a ghost note, barely touched.
-};
-
-/// @brief One row of a drum grid: a drum and its cells, bar by bar.
-struct DrumRow {
-    std::string drum;                    ///< As written: `kick`. Checked against the kit later.
-    std::vector<std::vector<Hit>> bars;  ///< The cells of each bar. Never empty after a parse.
-    SourceLoc loc;                       ///< Location of the name of the drum.
-};
-
-/// @brief A drum pattern: `pattern rock { hat x x x x | kick x . . x }`.
-///
-/// A bar lasts a whole bar of the time signature, split into as many equal cells as it
-/// has: 8 cells in 4/4 are eighths, 12 are triplet eighths. Every row has the same bars,
-/// with the same number of cells in each.
-struct Pattern {
-    std::string name;           ///< e.g. `rock`.
-    std::vector<DrumRow> rows;  ///< One per drum, in the order written.
-    SourceLoc loc;              ///< Location of the `pattern` keyword.
 };
 
 /// @brief A named list of chords: `progression verse { C | Am7 }`.

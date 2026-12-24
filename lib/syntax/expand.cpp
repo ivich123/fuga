@@ -7,6 +7,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "fuga/syntax/key.hpp"
@@ -141,13 +142,98 @@ private:
     std::vector<std::string> stack_;            ///< Declarations being expanded now.
 };
 
+/// @brief A bar of rests that lasts a whole bar of @p time: one rest per beat.
+ast::Bar rest_bar(const ast::TimeSig& time, SourceLoc loc) {
+    ast::Bar bar;
+    bar.loc = loc;
+    ast::Event rest;
+    rest.kind = ast::EventKind::Rest;
+    rest.value.denominator = time.beat_unit;
+    rest.loc = loc;
+    bar.events.assign(time.beats, rest);
+    return bar;
+}
+
+/// @brief Fills the hits of a voice on drums from the patterns it calls, and its bars with
+///        rests as long as them. Bars of rests written in the voice stay as they are.
+void expand_drums(ast::Voice& voice, const ast::Score& score, DiagnosticEngine& diags) {
+    for (const ast::Part<ast::Bar>& part : voice.parts) {
+        if (voice.bars.size() > kMaxBars) {
+            diags.error(voice.loc,
+                        "voice '" + voice.name + "' would have more than " +
+                            std::to_string(kMaxBars) + " bars",
+                        "too-many-bars");
+            voice.bars.resize(kMaxBars);
+            break;
+        }
+        if (const auto* bar = std::get_if<ast::Bar>(&part)) {
+            bool notes = false;
+            for (const ast::Event& ev : bar->events) {
+                if (ev.kind == ast::EventKind::Note && !notes) {
+                    diags.error(ev.loc, "a voice on drums plays patterns, not notes");
+                    notes = true;
+                }
+            }
+            if (!notes) voice.bars.push_back(*bar);
+            continue;
+        }
+
+        const auto& call = std::get<ast::Call>(part);
+        const ast::Pattern* pattern = ast::find_by_name(score.patterns, call.name);
+        if (!pattern) {
+            diags.error(call.loc, "unknown pattern '" + call.name + "'", "unknown-pattern");
+            continue;
+        }
+        if (call.steps != 0) diags.error(call.loc, "a pattern cannot be moved up or down");
+
+        for (std::size_t b = 0; b < pattern->rows.front().bars.size(); ++b) {
+            const std::size_t index = voice.bars.size();
+            voice.bars.push_back(rest_bar(score.time, call.loc));
+            for (const ast::DrumRow& row : pattern->rows) {
+                const std::vector<ast::Hit>& cells = row.bars[b];
+                for (std::size_t c = 0; c < cells.size(); ++c) {
+                    if (cells[c] == ast::Hit::Rest) continue;
+                    voice.hits.push_back({index, c, cells.size(), row.drum, cells[c], row.loc});
+                }
+            }
+        }
+    }
+}
+
+/// @brief Reports the calls of a voice that is not on drums to patterns, and leaves them
+///        out, so they are not reported again as unknown phrases.
+std::vector<ast::Part<ast::Bar>> without_patterns(const ast::Voice& voice, const ast::Score& score,
+                                                  DiagnosticEngine& diags) {
+    std::vector<ast::Part<ast::Bar>> parts;
+    for (const ast::Part<ast::Bar>& part : voice.parts) {
+        const auto* call = std::get_if<ast::Call>(&part);
+        if (call && !ast::find_by_name(score.phrases, call->name) &&
+            ast::find_by_name(score.patterns, call->name)) {
+            diags.error(call->loc,
+                        "'" + call->name +
+                            "' is a drum pattern: only a voice on drums plays it, "
+                            "as in `voice beat on drums { " +
+                            call->name + " }`",
+                        "unknown-phrase");
+            continue;
+        }
+        parts.push_back(part);
+    }
+    return parts;
+}
+
 }  // namespace
 
 void expand(ast::Score& score, DiagnosticEngine& diags) {
     Expander<ast::Phrase, ast::Bar> phrases(score.phrases, "phrase", score.key, diags);
     phrases.expand_all();
     for (ast::Voice& voice : score.voices) {
-        voice.bars = phrases.expand(voice.parts, "voice '" + voice.name + "'");
+        if (voice.is_drums()) {
+            expand_drums(voice, score, diags);
+        } else {
+            voice.bars =
+                phrases.expand(without_patterns(voice, score, diags), "voice '" + voice.name + "'");
+        }
     }
 
     Expander<ast::Progression, ast::ChordBar> progressions(score.progressions, "progression",
