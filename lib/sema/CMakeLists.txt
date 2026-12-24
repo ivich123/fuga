@@ -1,6 +1,7 @@
 add_library(fuga_sema
   analysis.cpp
   dynamics.cpp
+  tempo.cpp
   convert.cpp
   timeline.cpp
   chords.cpp
@@ -9,6 +10,7 @@ add_library(fuga_sema
   checks/chords.cpp
   checks/drums.cpp
   checks/dynamics.cpp
+  checks/tempo.cpp
   checks/chord_tones.cpp
   checks/instruments.cpp
   checks/pickup.cpp

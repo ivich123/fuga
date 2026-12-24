@@ -20,6 +20,8 @@ struct TimedChord {
     std::optional<ast::Dynamic> dynamic;  ///< A level written just before it.
     std::optional<ast::Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
     SourceLoc loc;                        ///< Where it was written.
+    std::optional<ast::Tempo> tempo;      ///< A tempo written just before it.
+    std::optional<ast::TempoChangeMark> tempo_change;  ///< `tempo rit` written just before it.
 };
 
 /// @brief Places the chords of a score in time.

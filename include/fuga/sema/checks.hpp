@@ -57,6 +57,11 @@ void check_instruments(const ast::Score& score, DiagnosticEngine& diags);
 ///        and `@dim` to a softer one: `@p @cresc C4 D4 @f E4`.
 void check_dynamics(const ast::Score& score, DiagnosticEngine& diags);
 
+/// @brief Rule `tempo` (error): the voices and the chords agree on the tempo at each
+///        moment, `tempo rit` leads to a slower tempo written after it, and `tempo accel`
+///        to a faster one: `tempo rit C4 D4 | tempo 60 E4`.
+void check_tempo(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Rule `unknown-drum` (error): each row of a pattern must name a drum of the kit:
 ///        `kick`, `snare`, `hat`... (see theory::drums()).
 void check_drums(const ast::Score& score, DiagnosticEngine& diags);

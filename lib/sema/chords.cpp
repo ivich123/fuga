@@ -44,8 +44,8 @@ std::vector<TimedChord> chord_timeline(const ast::Score& score) {
                 ev.value
                     ? theory::note_value(ev.value->denominator, ev.value->dotted, ev.value->triplet)
                     : share;
-            result.push_back(
-                {t, t + length, theory::parse_chord(ev.symbol), ev.dynamic, ev.change, ev.loc});
+            result.push_back({t, t + length, theory::parse_chord(ev.symbol), ev.dynamic, ev.change,
+                              ev.loc, ev.tempo, ev.tempo_change});
             t += length;
         }
     }
