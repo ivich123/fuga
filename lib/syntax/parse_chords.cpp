@@ -104,7 +104,7 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
             continue;
         }
         if (check(TokenKind::Slash)) {
-            error_here("chords with another bass note, like C/E, are not supported yet");
+            error_here("a '/' and a bass note come right after a chord: C/E");
             advance();
             if (check(TokenKind::Chord)) advance();
             continue;
@@ -119,8 +119,21 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
         event.loc = tok_.loc;
         event.dynamic = take_dynamic();
         event.change = take_change();
-        if (check(TokenKind::Chord)) event.symbol = std::string(tok_.text);
+        const bool chord = check(TokenKind::Chord);
+        if (chord) event.symbol = std::string(tok_.text);
         advance();
+
+        // `C/E`: another note in the bass. The checks say if it is one.
+        if (chord && check(TokenKind::Slash)) {
+            advance();
+            if (check(TokenKind::Chord)) {
+                event.symbol += "/" + std::string(tok_.text);
+                advance();
+            } else {
+                error_here("expected a bass note after '/' (e.g. C/E), found " +
+                           describe_current());
+            }
+        }
 
         if (check(TokenKind::Duration)) {
             const auto value = decode_duration(tok_.text);
