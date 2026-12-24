@@ -39,6 +39,9 @@ exit with code 1; **warnings** don't.
 | `not-a-part`       | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `unknown-chord`    | error    | [`lib/sema/checks/chords.cpp`](../lib/sema/checks/chords.cpp)          |
 | `unknown-instrument` | error  | [`lib/sema/checks/instruments.cpp`](../lib/sema/checks/instruments.cpp) |
+| `unknown-drum`     | error    | [`lib/sema/checks/drums.cpp`](../lib/sema/checks/drums.cpp)            |
+| `unknown-pattern`  | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
+| `duplicate-pattern` | error   | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
@@ -265,7 +268,23 @@ not at the notes of the chords.
 ## `unknown-instrument` (error)
 
 The name after `on` is not an instrument that Fuga knows. The message lists them all; they
-are in [`lib/theory/instrument.cpp`](../lib/theory/instrument.cpp).
+are in [`lib/theory/instrument.cpp`](../lib/theory/instrument.cpp). `drums` is one more, for
+a voice only: the chords cannot be played on drums.
+
+## `unknown-drum`, `unknown-pattern` and `duplicate-pattern` (errors)
+
+A row of a pattern names a drum that is not in the kit (the message lists them; they are in
+[`lib/theory/drums.cpp`](../lib/theory/drums.cpp)), a voice on drums calls a pattern that
+does not exist, or two patterns have the same name. A voice that is not on drums calling a
+pattern is `unknown-phrase`, with a hint:
+
+```
+unknown_pattern.fuga:12:20: error: 'rock' is a drum pattern: only a voice on drums plays it, as in `voice beat on drums { rock }` [unknown-phrase]
+```
+
+The grid of a pattern is checked as it is read: every row must have the bars of the first
+one, with as many cells in each, and no bar may be empty. Those mistakes are `syntax`. A
+pattern lasts whole bars, so in a pickup the drums start with a rest: `r:4 | rock * 8`.
 
 ## `pickup` (error)
 
