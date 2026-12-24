@@ -1,0 +1,4 @@
+// Used by 03. A file of parts takes the key and time of the piece: it cannot set its own.
+
+key D major
+voice bass on bass { C2:1 | C2:1 }

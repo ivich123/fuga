@@ -61,6 +61,21 @@ bool Parser::parse_voice(ast::Voice& voice) {
     advance();
     if (!parse_instrument(voice.instrument)) return false;
 
+    // Not a keyword: "from" only has a meaning here.
+    if (check(TokenKind::Identifier) && tok_.text == "from") {
+        if (!voice.instrument.name.empty()) {
+            // Still read the path, so the voice is kept and its calls are not unknown.
+            error_here("the instrument of a voice from another file is written in that file");
+        }
+        ast::Use from;
+        from.loc = tok_.loc;
+        advance();
+        if (!parse_path(from.path)) return false;
+        voice.instrument = {};
+        voice.from = std::move(from);
+        return true;
+    }
+
     if (!expect(TokenKind::LBrace, "'{'")) return false;
 
     parse_bars(voice.parts, "voice '" + voice.name + "'", voice.loc);

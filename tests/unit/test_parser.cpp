@@ -682,3 +682,72 @@ TEST(Parser, ARepeatEndsThePart) {
     ASSERT_EQ(q.diags.all().size(), 1u);
     EXPECT_EQ(q.diags.all()[0].message, "expected '|' after phrase 'g', found 'D4'");
 }
+
+// --- Voices from other files ----------------------------------------------------
+
+namespace {
+
+/// @brief Parses @p source as a file of parts: voices that a piece takes with `from`.
+struct PartsFile {
+    explicit PartsFile(std::string source) : text(std::move(source)) {
+        fuga::Parser parser(text, diags);
+        score = parser.parse_file(fuga::FileKind::Parts);
+    }
+    std::string text;
+    fuga::DiagnosticEngine diags;
+    fuga::ast::Score score;
+};
+
+}  // namespace
+
+TEST(Parser, VoiceFromAFile) {
+    const Parsed p(std::string(kHeader) + "voice bass from \"parts/bass.fuga\"");
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_EQ(p.score.voices.size(), 1u);
+    ASSERT_TRUE(p.score.voices[0].from.has_value());
+    EXPECT_EQ(p.score.voices[0].from->path, "parts/bass.fuga");
+    EXPECT_EQ(p.score.voices[0].from->loc.column, 12u);  // at `from`
+    EXPECT_TRUE(p.score.voices[0].parts.empty());        // the loader fills them in
+}
+
+TEST(Parser, FromIsNotReserved) {
+    const Parsed p(std::string(kHeader) + "phrase from { C4:1 }\nvoice v { from }");
+    EXPECT_FALSE(p.diags.has_errors());
+}
+
+TEST(Parser, InstrumentOfAVoiceFromAFileIsInThatFile) {
+    const Parsed p(std::string(kHeader) + "voice bass on piano from \"bass.fuga\"");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message,
+              "the instrument of a voice from another file is written in that file");
+    ASSERT_TRUE(p.score.voices.at(0).from.has_value());  // still taken from the file
+}
+
+TEST(Parser, FromNeedsAFileName) {
+    const Parsed p(std::string(kHeader) + "voice bass from 42\nvoice v { C4:1 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].rule, "syntax");
+    EXPECT_EQ(p.score.voices.size(), 1u);  // the next voice is read
+}
+
+TEST(PartsFile, HasVoicesAndPhrasesButNoHeader) {
+    const PartsFile f("use \"lib.fuga\"\nphrase walk { C2:1 }\nvoice bass on bass { walk }");
+    EXPECT_FALSE(f.diags.has_errors());
+    EXPECT_EQ(f.score.voices.size(), 1u);
+    EXPECT_EQ(f.score.phrases.size(), 1u);
+}
+
+TEST(PartsFile, OnlyThePieceHasAHeaderAndChords) {
+    for (const char* line : {"key C major", "time 4/4", "chords { C }"}) {
+        const PartsFile f(std::string(line) + "\nvoice x { C4:1 }");
+        ASSERT_EQ(f.diags.all().size(), 1u) << line;
+        EXPECT_EQ(f.diags.all()[0].rule, "not-a-part") << line;
+        EXPECT_EQ(f.score.voices.size(), 1u) << line;
+    }
+}
+
+TEST(PartsFile, CannotTakeVoicesFromOthers) {
+    const PartsFile f("voice x from \"other.fuga\"");
+    ASSERT_EQ(f.diags.all().size(), 1u);
+    EXPECT_EQ(f.diags.all()[0].rule, "not-a-part");
+}

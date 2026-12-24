@@ -1,0 +1,27 @@
+// Night Bus. An original song for Fuga, in the style of today's pop: four chords that go
+// round, a lead that answers itself, and a band that comes in one part at a time.
+//
+// A project in several files. The harmony is a library in lib/, and every part of the band
+// lives in a file of its own in parts/, which this song takes with `voice ... from`. So this
+// file reads as an index: the key, the chords, and who plays.
+//
+//   fugac examples/night_bus/song.fuga -o night_bus.mid
+
+use "lib/harmony.fuga"
+
+key E minor
+time 4/4
+tempo 92
+
+voice lead from "parts/lead.fuga"
+voice guitar from "parts/rhythm.fuga"
+voice bass from "parts/rhythm.fuga"
+voice pad from "parts/strings.fuga"
+
+chords on electric_piano {
+  loop |                                  // intro
+  loop * 2 | pre | chorus_chords |        // verse, pre-chorus, chorus
+  loop * 2 | pre | chorus_chords |
+  bridge | chorus_chords |                // bridge, last chorus
+  Em | C | G | Em                         // outro
+}

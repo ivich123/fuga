@@ -32,6 +32,10 @@ program      = { use_decl } , header , { phrase | voice | progression | chords }
    use_decl written after the header (or after a phrase) is an error, but the
    file is still used. *)
 library      = { use_decl } , { phrase | progression } ;
+
+(* A file named by "voice ... from" is a file of parts: voices for the piece, which
+   takes the one of that name. Same rules as a library, but with voices. *)
+parts        = { use_decl } , { phrase | progression | voice } ;
 use_decl     = "use" , string ;
 
 header       = key_decl , time_decl , [ pickup_decl ] , [ tempo_decl ] ;   (* in this order *)
@@ -42,7 +46,9 @@ pickup_decl  = "pickup" , beats , "/" , denominator ;   (* shorter than a bar *)
 tempo_decl   = "tempo" , integer ;               (* quarter notes per minute, 1 to 400 *)
 beats        = integer ;                        (* 1 to 64 *)
 
-voice        = "voice" , identifier , [ instrument ] , body ;
+voice        = "voice" , identifier , ( [ instrument ] , body | "from" , string ) ;
+               (* "from" is not a reserved word. A voice from another file takes its
+                  instrument from there, and is only allowed in the piece. *)
 instrument   = "on" , identifier ;             (* "on" is not a reserved word *)
 phrase       = "phrase" , identifier , body ;
 body         = "{" , part , { "|" , part } , [ "|" ] , "}" ;

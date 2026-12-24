@@ -122,6 +122,12 @@ struct Call {
 template <typename BarT>
 using Part = std::variant<BarT, Call>;
 
+/// @brief A file named by the piece: `use "lib/riffs.fuga"`, or the `from` of a voice.
+struct Use {
+    std::string path;  ///< As written, without the quotes. Relative to this file.
+    SourceLoc loc;     ///< Location of `use` or `from`, for errors such as use-not-found.
+};
+
 /// @brief A named voice: `voice soprano { ... }`.
 struct Voice {
     std::string name;              ///< voice name e.g. `soprano`.
@@ -129,6 +135,9 @@ struct Voice {
     std::vector<Bar> bars;         ///< The bars to play, calls expanded. Filled by expand().
     SourceLoc loc;                 ///< Location of the `voice` keyword.
     InstrumentRef instrument;      ///< What plays it. Empty for a choir voice.
+    /// @brief `voice bass from "parts/bass.fuga"`: the file it comes from. The loader
+    ///        fills in its parts and instrument with those of the voice of that name there.
+    std::optional<Use> from;
 
     /// @brief True for a voice without an instrument. Only these follow the rules
     ///        of choral writing: parallels, crossings and the SATB ranges.
@@ -174,12 +183,6 @@ struct Chords {
     std::vector<ChordBar> bars;         ///< The bars to play, calls expanded. Filled by expand().
     SourceLoc loc;                      ///< Location of the `chords` keyword.
     InstrumentRef instrument;           ///< What plays them. Empty for a piano.
-};
-
-/// @brief `use "lib/riffs.fuga"`: a library this file needs.
-struct Use {
-    std::string path;  ///< As written, without the quotes. Relative to this file.
-    SourceLoc loc;     ///< Location of the `use` keyword, for errors such as use-not-found.
 };
 
 /// @brief A whole `.fuga` file.

@@ -1,0 +1,7 @@
+// A file of parts has voices, phrases and progressions: a header there is an error, in it.
+// EXPECT: error not-a-part lib/with_header.fuga line 3
+
+key C major
+time 4/4
+
+voice bass from "lib/with_header.fuga"

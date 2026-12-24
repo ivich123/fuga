@@ -72,6 +72,11 @@ that the song [uses](#using-other-files):
 [`examples/rain_on_glass/`](examples/rain_on_glass/)
 ([listen](examples/rain_on_glass/song.mp3)).
 
+*Night Bus* is an original song in the style of today's pop, for flute, electric guitar,
+bass, strings and electric piano. Every part of the band is in a file of its own, and the
+song is the index that brings them together:
+[`examples/night_bus/`](examples/night_bus/) ([listen](examples/night_bus/song.mp3)).
+
 ## Quick start
 
 ### Download
@@ -140,6 +145,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
 | Other files     | `use "lib/riffs.fuga"` (first in the file)              |
+| Parts in files  | `voice bass from "parts/bass.fuga"`                     |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
 
 Full grammar: [`docs/grammar.ebnf`](docs/grammar.ebnf).
@@ -227,6 +233,17 @@ each other in a circle are an error, and a mistake inside a library is reported 
 file and line. Phrases follow the key of the piece that calls them.
 [`examples/rain_on_glass/`](examples/rain_on_glass/) is a whole song written this way.
 
+A whole voice can live in a file of its own too, and the piece takes it by its name:
+
+```
+voice lead from "parts/lead.fuga"
+voice bass from "parts/rhythm.fuga"     // a file can hold several voices
+```
+
+The instrument and the phrases come with the voice, so the piece reads as an index: the key,
+the chords and who plays. [`examples/night_bus/`](examples/night_bus/) is a song of five
+parts written this way.
+
 ### Instruments
 
 Without an instrument, a voice is sung by a choir. With `on`, it is played:
@@ -267,8 +284,9 @@ the same name (`[duplicate-voice]`), two phrases with the same name
 errors, and chords that do not exist are `[unknown-chord]`. Instruments
 that do not exist are `[unknown-instrument]`. Using other files has its own errors: a file
 that cannot be read (`[use-not-found]`), files that use each other in a circle
-(`[recursive-use]`), a `use` after the header (`[misplaced-use]`) and a used file with
-voices, chords or a header (`[not-a-library]`).
+(`[recursive-use]`), a `use` after the header (`[misplaced-use]`), a used file with
+voices, chords or a header (`[not-a-library]`), a voice that its file does not have
+(`[unknown-voice]`) and a file of parts with a header or chords (`[not-a-part]`).
 
 - **Ranges** (SATB choir): soprano C4–A5, alto F3–D5, tenor C3–A4, bass D2–D4.
   Voices with other names are not range-checked, and those with an instrument use its

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### The language
+
+- `voice bass from "parts/bass.fuga"` takes a voice, with its instrument and phrases, from a
+  file of parts, so a song can keep every part in a file of its own.
+
 ### The checks
 
 - `non-chord-tone` warns about a note that clashes with the chord where a clash is heard:
