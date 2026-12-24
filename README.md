@@ -77,6 +77,10 @@ bass, strings, electric piano and drums. Every part of the band is in a file of 
 song is the index that brings them together:
 [`examples/night_bus/`](examples/night_bus/) ([listen](examples/night_bus/song.mp3)).
 
+And a *Drum Solo*, with grooves and rudiments in libraries: funk in sixteenths with ghost
+notes, a shuffle in triplets, and a paradiddle around the toms:
+[`examples/drum_solo/`](examples/drum_solo/) ([listen](examples/drum_solo/song.mp3)).
+
 ## Quick start
 
 ### Download
@@ -300,7 +304,8 @@ The cells split the bar equally, so 8 cells in 4/4 are eighths, 16 are sixteenth
 triplet eighths; each bar of a pattern can have its own number, and bars are split with `|`.
 A voice `on drums` plays the patterns, repeated with `* N`, with bars of rest between them,
 on the drum channel of General MIDI. A phrase can group patterns, to write the drums of a
-section once, and patterns can live in a library or in a file of parts, like phrases:
+section once, and patterns can live in a library or in a file of parts, like phrases
+([`examples/drum_solo/`](examples/drum_solo/) is written this way):
 
 ```
 phrase verse_drums { groove * 7 | fill }

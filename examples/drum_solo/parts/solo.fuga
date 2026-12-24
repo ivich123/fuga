@@ -1,0 +1,39 @@
+// The drum solo: the grooves and rudiments of the libraries, put together in sections.
+
+use "../lib/grooves.fuga"
+use "../lib/rudiments.fuga"
+
+// Patterns only this solo needs.
+
+pattern count_in {
+  pedal x . x . x . x .
+}
+
+pattern roll {
+  snare g g g g x x x x x x x x X X X X
+  kick  x . . . x . . . x . . . x . . .
+}
+
+pattern stops {
+  crash X . . . X . . .
+  kick  x . . . x . . .
+}
+
+pattern last_hit {
+  crash X . . . . . . .
+  kick  x . . . . . . .
+}
+
+// The sections, four or eight bars each.
+
+phrase intro         { count_in * 2 | half_time * 2 }
+phrase funk_part     { funk * 3 | funk_open | funk * 3 | doubles }
+phrase shuffle_part  { shuffle * 7 | triplet_run }
+phrase solo_part     { paradiddle_toms * 2 | doubles | triplet_run | paradiddle_toms |
+                       sixteens_to_triplets | doubles }
+phrase build         { half_time * 3 | roll }
+phrase ending        { stops * 2 | r:1 | last_hit }
+
+voice solo on drums {
+  intro | funk_part | shuffle_part | solo_part | build | ending
+}

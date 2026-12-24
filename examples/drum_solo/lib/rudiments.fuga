@@ -1,0 +1,32 @@
+// Rudiments: the sticking exercises every drummer practises, spread around the kit.
+// Used by parts/solo.fuga.
+
+// A paradiddle (R L R R  L R L L) in sixteenths, one group of four on each drum.
+pattern paradiddle_toms {
+  snare X x x x . . . . X x x x . . . .
+  tom1  . . . . X x x x . . . . . . . .
+  floor . . . . . . . . . . . . X x x x
+  kick  x . . . x . . . x . . . x . . .
+}
+
+// Double strokes, soft and then accented.
+pattern doubles {
+  snare x x g g x x g g X X x x X X X X
+  kick  x . . . x . . . x . . . x . . .
+}
+
+// Triplets down the toms, and the snare to finish.
+pattern triplet_run {
+  tom1  x x x . . . . . . . . .
+  tom2  . . . x x x . . . . . .
+  floor . . . . . . x x x . . .
+  snare . . . . . . . . . X X X
+  kick  x . . x . . x . . x . .
+}
+
+// Two bars: sixteenths, then triplets. Each bar of a pattern has its own cells.
+pattern sixteens_to_triplets {
+  snare x x x x x x x x X x x x X x x x | X x x X x x X x x X X X
+  floor . . . . . . . . . . . . . . . . | . . . . . . . . . . . .
+  kick  x . . . x . . . x . . . x . . . | x . . x . . x . . x . .
+}
