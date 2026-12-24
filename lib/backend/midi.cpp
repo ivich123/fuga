@@ -138,30 +138,45 @@ Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
         events.push_back({position(time), tempo_event(bpm)});
     }
 
-    // Time signature of the first bar: the pickup, if there is one.
-    Bytes time_signature;
+    const auto time_signature = [](const ast::TimeSig& time) {
+        Bytes bytes;
+        put_time_signature(bytes, time.beats, time.beat_unit);
+        return bytes;
+    };
+    // Key signature: FF 59 02 + sharps/flats (signed byte), 0 = major / 1 = minor. Nothing
+    // for a key that MIDI cannot write, with more than seven sharps or flats.
+    const auto add_key = [&events](std::uint32_t tick, const ast::KeySig& key) {
+        if (const auto fifths = key_signature_fifths(key)) {
+            events.push_back(
+                {tick,
+                 {0xFF, 0x59, 0x02, static_cast<std::uint8_t>(static_cast<std::int8_t>(*fifths)),
+                  static_cast<std::uint8_t>(key.mode == ast::Mode::Minor ? 1 : 0)}});
+        }
+    };
+
+    // The first bar: its time signature, or the pickup, and its key.
     if (score.pickup) {
-        put_time_signature(time_signature, score.pickup->beats, score.pickup->beat_unit);
+        Bytes pickup;
+        put_time_signature(pickup, score.pickup->beats, score.pickup->beat_unit);
+        events.push_back({0, pickup});
     } else {
-        put_time_signature(time_signature, score.time.beats, score.time.beat_unit);
+        events.push_back({0, time_signature(ast::time_at(score, 0))});
     }
-    events.push_back({0, time_signature});
+    add_key(0, ast::key_at(score, 0));
 
-    // Key signature: FF 59 02 + sharps/flats (signed byte), 0 = major / 1 = minor.
-    if (const auto fifths = key_signature_fifths(score.key)) {
-        events.push_back(
-            {0,
-             {0xFF, 0x59, 0x02, static_cast<std::uint8_t>(static_cast<std::int8_t>(*fifths)),
-              static_cast<std::uint8_t>(score.key.mode == ast::Mode::Minor ? 1 : 0)}});
-    }
-
-    // After the pickup, the real time signature.
+    // After the pickup, the real time signature; and each change of the music where its
+    // bar starts.
     if (score.pickup) {
-        Bytes real;
-        put_time_signature(real, score.time.beats, score.time.beat_unit);
-        events.push_back({to_ticks(theory::bar_length(score.pickup->beats, score.pickup->beat_unit),
-                                   options.ticks_per_quarter),
-                          real});
+        events.push_back(
+            {position(sema::bar_start(score, 1)), time_signature(ast::time_at(score, 1))});
+    }
+    for (const ast::TimeChange& change : score.time_changes) {
+        if (change.bar == 0 || (score.pickup && change.bar == 1)) continue;  // written above
+        events.push_back(
+            {position(sema::bar_start(score, change.bar)), time_signature(change.time)});
+    }
+    for (const ast::KeyChange& change : score.key_changes) {
+        if (change.bar > 0) add_key(position(sema::bar_start(score, change.bar)), change.key);
     }
 
     // In time order; at the same tick, in the order above.
