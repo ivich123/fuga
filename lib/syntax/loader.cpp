@@ -50,14 +50,15 @@ public:
     Loader(SourceManager& sources, DiagnosticEngine& diags) : sources_(sources), diags_(diags) {}
 
     /// @brief Parses @p file and, before it, every file it uses.
-    /// @return The tree of @p file, without its phrases and progressions: those of
+    /// @return The tree of @p file, without its phrases, progressions and patterns: those of
     ///         every file visited are kept by the loader (see take()).
     ast::Score visit(FileId file, FileKind kind);
 
-    /// @brief Gives @p score the phrases and progressions of every file visited.
+    /// @brief Gives @p score the phrases, progressions and patterns of every file visited.
     void take(ast::Score& score) {
         score.phrases = std::move(phrases_);
         score.progressions = std::move(progressions_);
+        score.patterns = std::move(patterns_);
     }
 
 private:
@@ -89,6 +90,7 @@ private:
     std::vector<Open> stack_;             // the files being read, the first one at the bottom
     std::vector<ast::Phrase> phrases_;    // of every file visited, libraries first
     std::vector<ast::Progression> progressions_;
+    std::vector<ast::Pattern> patterns_;
     std::map<std::string, std::vector<ast::Voice>> parts_;  // file key -> its voices
 };
 
@@ -129,6 +131,7 @@ ast::Score Loader::visit(FileId file, FileKind kind) {
     // name declared again is reported where it is read later.
     keep(score.phrases, phrases_, "phrase");
     keep(score.progressions, progressions_, "progression");
+    keep(score.patterns, patterns_, "pattern");
 
     stack_.pop_back();
     state_[key] = State::Done;

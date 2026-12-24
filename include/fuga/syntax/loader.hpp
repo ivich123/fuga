@@ -18,16 +18,16 @@ namespace fuga {
 /// reached by two paths (a "diamond") is read only once. Each file is added
 /// to @p sources, so diagnostics show its name and its lines.
 ///
-/// The tree has the header, voices and chords of @p root, and the phrases and
-/// progressions of every file: those of a library come before those of the
+/// The tree has the header, voices and chords of @p root, and the phrases,
+/// progressions and drum patterns of every file: those of a library come before those of the
 /// file that uses it. Then expand() replaces the calls with their bars.
 ///
 /// It reports, besides the errors of each file:
 /// - `use-not-found`: a `use` names a file that cannot be read;
 /// - `recursive-use`: files use each other in a circle, at the `use` that
 ///   closes it;
-/// - `duplicate-phrase` and `duplicate-progression`: the same name in two
-///   files, at the one read later;
+/// - `duplicate-phrase`, `duplicate-progression` and `duplicate-pattern`: the same
+///   name in two files, at the one read later;
 /// - that the piece has no voice and no chords.
 ///
 /// @param sources Where the files are: @p root is already there, the others are added.
