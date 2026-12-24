@@ -58,10 +58,13 @@ There is also a chorale by Bach, *Christus, der ist mein Leben* (BWV 281), with 
 and ties: [`examples/bach_bwv281.fuga`](examples/bach_bwv281.fuga)
 ([listen](examples/bach_bwv281.mp3)). It compiles without a single warning.
 
-Beethoven's *Für Elise*, with every note of a public edition: a rondo for piano in seven
-voices, whose theme and episode come back as phrases, with its episode in F major and its
-pedal on A: [`examples/fur_elise.fuga`](examples/fur_elise.fuga)
-([listen](examples/fur_elise.mp3)).
+Two classics for piano, with every note of a public edition: Beethoven's *Für Elise*, a
+rondo in seven voices whose theme and episode come back as phrases, with its episode in
+F major and its pedal on A ([`examples/fur_elise.fuga`](examples/fur_elise.fuga),
+[listen](examples/fur_elise.mp3)); and the Aria of Bach's *Goldberg Variations*, with its
+appoggiaturas written out and each half played twice
+([`examples/goldberg_aria.fuga`](examples/goldberg_aria.fuga),
+[listen](examples/goldberg_aria.mp3)).
 
 And for chords, *When the Saints Go Marching In* for trumpet, guitar and walking bass:
 [`examples/when_the_saints.fuga`](examples/when_the_saints.fuga)
