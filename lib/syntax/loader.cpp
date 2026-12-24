@@ -72,6 +72,11 @@ private:
     /// @brief Reports that @p use closes a circle of files (rule recursive-use).
     void report_cycle(const ast::Use& use, const std::string& key);
 
+    /// @brief Gives @p voice the parts and instrument of the voice of its name in the file
+    ///        of its `from`, reading that file the first time.
+    /// @param from The path of the piece, which the path in `from` is relative to.
+    void take_voice(ast::Voice& voice, const std::string& from);
+
     /// @brief Moves the declarations of one file to those kept so far, or reports
     ///        that a name is already declared in another file.
     /// @param kind `phrase` or `progression`: for the message and the rule id.
@@ -84,6 +89,7 @@ private:
     std::vector<Open> stack_;             // the files being read, the first one at the bottom
     std::vector<ast::Phrase> phrases_;    // of every file visited, libraries first
     std::vector<ast::Progression> progressions_;
+    std::map<std::string, std::vector<ast::Voice>> parts_;  // file key -> its voices
 };
 
 ast::Score Loader::visit(FileId file, FileKind kind) {
@@ -112,6 +118,13 @@ ast::Score Loader::visit(FileId file, FileKind kind) {
         visit(*id, FileKind::Library);
     }
 
+    // Voices from other files: their phrases come in with them, before those of the piece.
+    if (kind == FileKind::Piece) {
+        for (ast::Voice& voice : score.voices) {
+            if (voice.from) take_voice(voice, path);
+        }
+    }
+
     // After the files it uses, so the declarations of a library come first, and a
     // name declared again is reported where it is read later.
     keep(score.phrases, phrases_, "phrase");
@@ -132,6 +145,40 @@ void Loader::report_cycle(const ast::Use& use, const std::string& key) {
 
     diags_.error(use.loc, "file '" + stack_[first].path + "' uses itself: " + chain,
                  "recursive-use");
+}
+
+void Loader::take_voice(ast::Voice& voice, const std::string& from) {
+    const std::string used = resolve_use(from, voice.from->path);
+    const std::string key = file_key(used);
+
+    auto parts = parts_.find(key);
+    if (parts == parts_.end()) {
+        if (const auto it = state_.find(key); it != state_.end()) {
+            if (it->second == State::InProgress) {
+                report_cycle(*voice.from, key);
+            } else {
+                diags_.error(voice.from->loc,
+                             "file '" + used + "' is used as a library, so it has no voices",
+                             "unknown-voice");
+            }
+            return;
+        }
+        const std::optional<FileId> id = sources_.load(used);
+        if (!id) {
+            diags_.error(voice.from->loc, "cannot read the file '" + used + "'", "use-not-found");
+            return;
+        }
+        parts = parts_.emplace(key, visit(*id, FileKind::Parts).voices).first;
+    }
+
+    const ast::Voice* found = ast::find_by_name(parts->second, voice.name);
+    if (!found) {
+        diags_.error(voice.from->loc, "file '" + used + "' has no voice '" + voice.name + "'",
+                     "unknown-voice");
+        return;
+    }
+    voice.parts = found->parts;
+    voice.instrument = found->instrument;
 }
 
 template <typename Decl>
