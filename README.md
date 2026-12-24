@@ -23,9 +23,9 @@ parallel_fifths.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass
 parallel_fifths.fuga:10:25: warning: parallel fifths between 'soprano' and 'bass' (D5-G2 -> C5-F2) [parallel-fifths]
 ```
 
-> **Status:** v0.2, the first release. The pipeline works end to end (lexer, parser, semantic
-> checks, MIDI output) and is enough to write whole songs. See the [changelog](CHANGELOG.md)
-> and the [roadmap](#roadmap).
+> **Status:** v0.3. The pipeline works end to end (lexer, parser, semantic checks, MIDI
+> output), it is enough to write whole songs, and it understands their harmony. See the
+> [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
 ## Why
 
@@ -85,8 +85,8 @@ Each [release](https://github.com/ivich123/fuga/releases) has `fugac` for Linux 
 and macOS (Apple Silicon):
 
 ```sh
-tar -xzf fugac-0.2.0-macos-arm64.tar.gz
-cd fugac-0.2.0-macos-arm64
+tar -xzf fugac-0.3.0-macos-arm64.tar.gz
+cd fugac-0.3.0-macos-arm64
 ./fugac --version
 ```
 
@@ -404,10 +404,15 @@ examples/      real pieces
 
 - **v0.2 — Writing real music:** done. Phrases, chords, instruments, ties, triplets, pickup
   bars, the `tempo` line, `use`, repeats and multi-bar rests (`r:1 * 4`).
-- **v0.3 — Expression and texture:** dynamics, percussion, style profiles
-  (classical, jazz, free) to turn rules on and off.
-- **Later:** MusicXML export, LilyPond (sheet music), a language server for editor
-  integration, a web playground (WebAssembly).
+- **v0.3 — Harmony:** done. Chord recognition from notes, the `non-chord-tone` warning,
+  roman numerals with `fugac --analyze`, voices in files of their own, the church modes and
+  style profiles (classical, jazz, free).
+- **v0.4 — An accompanist:** a first version that listens to a MIDI keyboard, follows the
+  chords you play and plays along, sounding through any MIDI synthesizer.
+- **Later:** dynamics and articulations, percussion, key and time changes, chords with
+  another bass note (`C/E`); an audio backend with its own language for instruments,
+  compiled with LLVM, as a project of its own; a language server for editors, MusicXML and
+  LilyPond export, a web playground (WebAssembly).
 
 ## License
 
