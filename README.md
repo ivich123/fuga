@@ -154,6 +154,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
 | Dynamics        | `@p C4 D4 @cresc E4 F4 \| @f G4:1`, `@ff chorus`        |
 | Tempo changes   | `tempo 120 G4:2 G4`, `tempo rit E4:2 D4 \| tempo 60 C4:1` |
+| Key and time changes | `\| key D major F#4:1`, `\| time 3/4 D4:2.` (start of a bar) |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
 | Drums           | `pattern rock { hat x x x x \| kick x . x . }`           |
 | Other files     | `use "lib/riffs.fuga"` (first in the file)              |
@@ -329,6 +330,26 @@ voice beat on drums { groove * 3 | tempo rit fill | tempo 80 groove }
 If two parts say a tempo at the same moment, it must be the same, and a `rit` may end in a
 tempo written in another part. Patterns have no tempo: it goes in the voice that plays them.
 
+### Key and time changes
+
+The key and the time signature of the header are where the piece starts. At the start of a
+bar, before its first note or chord, or before a call, `key D major` and `time 3/4` change
+them from that bar on, for the whole piece:
+
+```
+voice lead on piano { rise | E5:1 | key D major rise(up 3) | F#5:1 | time 3/4 E5:2 D5:4 | D5:2. }
+
+voice drums on drums { beat * 4 | beat * 2 }
+chords { C | C | key D major Em | D | time 3/4 A7 | D }
+```
+
+One part is enough, and if two say a key or a time signature at the same bar, it must be
+the same. Each bar is measured by the time signature in force there, and a pattern fills
+the bar where it is played: the six cells of `beat` are quarter-note triplets in 4/4 and
+eighths in 3/4. A phrase moved along the scale follows the key where it sounds, and
+`fugac --analyze` names the chords of each bar in its key, with a `key` line where it
+changes.
+
 ### Drums
 
 Drums are written as a grid, as on a drum machine: one row per drum, one cell per beat or
@@ -462,7 +483,8 @@ use the General MIDI "Choir Aahs" sound unless they have an instrument. Any play
   every syntax error, not just the first.
 - **Exact rational arithmetic** for musical time: durations are fractions of a whole
   note, never floating point, so bar lengths add up exactly.
-- **Transposition inside the key:** a third above D is F# in D major and F in C major.
+- **Transposition inside the key:** a third above D is F# in D major and F in C major, in
+  the key of the bar where the phrase sounds.
 - **Spelled pitches and intervals** in a small music theory library (`fuga_theory`)
   that does not depend on the rest of the compiler.
 - **Clang-style diagnostics** with a rule id per check, one check per file, like LLVM passes.

@@ -119,8 +119,12 @@ event        = { mark } , ( note , [ duration ] , [ "~" ]
    A tempo changes it for the whole piece, from there on; "rit" and "accel"
    lead gradually to the next tempo, written in any part. Before one thing
    there can be a tempo, a change, or a tempo and then a change:
-   "tempo 120 tempo rit C4". "rit" and "accel" are not reserved words. *)
-mark         = level | change | tempo_mark ;
+   "tempo 120 tempo rit C4". "rit" and "accel" are not reserved words.
+   A key or a time signature, written as in the header, changes it for the
+   whole piece from that bar on: it goes at the start of a bar, before its
+   first note or chord, or before a call. Inside "chords", "key D major" reads
+   D as the tonic. *)
+mark         = level | change | tempo_mark | key_decl | time_decl ;
 level        = "@ppp" | "@pp" | "@p" | "@mp" | "@mf" | "@f" | "@ff" | "@fff" ;
 change       = "@cresc" | "@dim" ;
 tempo_mark   = "tempo" , ( integer | "rit" | "accel" ) ;   (* 1 to 400 *)
