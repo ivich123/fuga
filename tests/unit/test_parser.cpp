@@ -917,3 +917,48 @@ TEST(Parser, VoicesOnDrumsAndTheirMistakes) {
         EXPECT_EQ(p.diags.all()[0].message, message) << body;
     }
 }
+
+TEST(Parser, PhrasesCanGroupPatterns) {
+    const Parsed p(std::string(kHeader) +
+                   "pattern rock { hat x x x x }\npattern fill { snare x x x x }\n"
+                   "phrase wait { r:1 }\n"
+                   "phrase verse { rock * 3 | fill }\nphrase song { wait | verse * 2 }\n"
+                   "voice beat on drums { song }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& beat = p.score.voices.at(0);
+    EXPECT_EQ(beat.bars.size(), 9u);   // a bar of rest, then (3 + 1) * 2
+    EXPECT_EQ(beat.hits.size(), 32u);  // 8 bars of 4 hits
+    EXPECT_EQ(beat.hits.front().bar, 1u);
+    EXPECT_EQ(beat.hits.back().drum, "snare");
+    EXPECT_EQ(beat.hits.back().bar, 8u);
+}
+
+TEST(Parser, PhrasesOfDrumsAndTheirMistakes) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"pattern p { hat x }\nphrase a { p | b }\nphrase b { a }\nvoice d on drums { a }",
+         "phrase 'a' calls itself: a -> b -> a"},
+        {"pattern p { hat x }\nphrase a { p }\nvoice v on piano { a }",
+         "'a' is a phrase of drums: only a voice on drums plays it, as in `voice beat on drums { "
+         "a }`"},
+        {"phrase tune { C4:1 }\nvoice d on drums { tune }",
+         "a voice on drums plays patterns, not notes"},
+        {"pattern p { hat x }\nphrase unused { p | nope }\nvoice v { C4:1 }",
+         "unknown pattern 'nope'"},  // found even if no voice plays it
+    };
+    for (const auto& [body, message] : cases) {
+        const Parsed p(std::string(kHeader) + body);
+        ASSERT_EQ(p.diags.all().size(), 1u) << body;
+        EXPECT_EQ(p.diags.all()[0].message, message) << body;
+    }
+}
+
+TEST(Parser, ABarOfDrumsIsWhereItIsCalled) {
+    // A pattern in a pickup is too long: the error is at the call, not at the pattern.
+    const fuga::test::Checked c(
+        "key C major\ntime 4/4\npickup 1/4\npattern p { hat x }\n"
+        "voice d on drums { p | p }",
+        fuga::test::Syntax::MayFail);
+    ASSERT_EQ(c.count("bar-length"), 1);
+    EXPECT_EQ(c.diags.all().front().loc.line, 5u);
+    EXPECT_EQ(c.diags.all().front().loc.column, 20u);
+}

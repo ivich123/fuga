@@ -1,0 +1,8 @@
+// The drums can live in a file of their own, with patterns from a library.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice bass on bass { C2:4 C2 G1 G1 * 8 }
+voice beat from "lib/drum_part.fuga"

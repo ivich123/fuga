@@ -1,0 +1,16 @@
+// A phrase can group patterns, to write the drums of a whole section once.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+pattern rock {
+  hat  x x x x
+  kick x . x .
+}
+pattern fill { snare x x x x }
+
+phrase verse_drums { rock * 3 | fill }
+
+voice beat on drums { verse_drums * 2 }
+voice bass on bass { C2:1 * 8 }
