@@ -82,10 +82,13 @@ void check_voice_length(const ast::Score& score, DiagnosticEngine& diags);
 ///
 /// That is where a clash is heard. Elsewhere, passing notes and colours such as a sixth or
 /// a ninth are normal. A note tied from before is not checked either: it is a suspension.
-/// Notes are compared by how they sound, so B# is C.
+/// Notes are compared by how they sound, so B# is C. In jazz, the tensions of the chord
+/// count as its notes: the ninth of a C, or the flat ninth of a C7.
 void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags);
 
-/// @brief Runs every check, in a fixed order.
+/// @brief Runs the checks, in a fixed order: every error, and the warnings that the style of
+///        the piece asks for (see ast::Style). Classical has them all; jazz leaves out the
+///        parallels and the crossings; free leaves out non-chord-tone too.
 /// @pre The score was parsed without errors (the checks assume a complete tree).
 void run_all_checks(const ast::Score& score, DiagnosticEngine& diags);
 

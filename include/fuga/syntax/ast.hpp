@@ -79,6 +79,25 @@ struct Tempo {
     SourceLoc loc;           ///< Location of the `tempo` keyword.
 };
 
+/// @brief The style of a piece, which decides the warnings that apply to it.
+enum class Style : std::uint8_t {
+    Classical,  ///< Every rule, as in a chorale. The default.
+    Jazz,       ///< No parallels or crossings, and the tensions of a chord are not clashes.
+    Free,       ///< Only the warnings that always matter: range and the length of the parts.
+};
+
+/// @brief The name of a style, as written after `style`: `jazz`.
+std::string_view to_string(Style style);
+
+/// @brief The style called @p name, or std::nullopt if there is none.
+std::optional<Style> style_from_name(std::string_view name);
+
+/// @brief The style line: `style jazz`.
+struct StyleLine {
+    Style style = Style::Classical;  ///< Which one.
+    SourceLoc loc;                   ///< Location of the `style` keyword.
+};
+
 /// @brief Pickup: `pickup 1/4`.
 struct Pickup {
     std::uint32_t beats = 1;     ///< Numerator: how many beat units the pickup lasts.
@@ -207,6 +226,7 @@ struct Score {
     std::vector<Progression> progressions;  ///< Zero or more progressions.
     std::optional<Chords> chords;           ///< The chords, if the file has them.
     std::optional<Pickup> pickup;           ///< Pickup, if the file declares one.
+    std::optional<StyleLine> style;         ///< Style, if the file declares one.
 };
 
 /// @brief The declaration called @p name in @p declared (voices, phrases, progressions),
@@ -218,6 +238,9 @@ const T* find_by_name(const std::vector<T>& declared, std::string_view name) {
     }
     return nullptr;
 }
+
+/// @brief The style of @p score: the one it declares, or classical.
+Style style_of(const Score& score);
 
 /// @brief Prints the tree in a readable indented form (for `--dump-ast`).
 /// @param out   Stream to print to.

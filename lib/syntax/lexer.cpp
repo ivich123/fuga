@@ -17,6 +17,7 @@ TokenKind keyword_or_identifier(std::string_view word) {
     if (word == "key") return TokenKind::KwKey;
     if (word == "time") return TokenKind::KwTime;
     if (word == "tempo") return TokenKind::KwTempo;
+    if (word == "style") return TokenKind::KwStyle;
     if (word == "voice") return TokenKind::KwVoice;
     if (word == "major") return TokenKind::KwMajor;
     if (word == "minor") return TokenKind::KwMinor;

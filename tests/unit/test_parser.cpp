@@ -775,3 +775,42 @@ TEST(Parser, UnknownModeIsAnError) {
               "expected a mode (major, minor, dorian, phrygian, lydian, mixolydian or locrian), "
               "found 'blues'");
 }
+
+// --- Styles ---------------------------------------------------------------------
+
+TEST(Parser, StyleIsTheLastLineOfTheHeader) {
+    for (const char* style : {"classical", "jazz", "free"}) {
+        const Parsed p(std::string("key C major\ntime 4/4\ntempo 120\nstyle ") + style +
+                       "\nvoice v { C4:1 }");
+        EXPECT_FALSE(p.diags.has_errors()) << style;
+        ASSERT_TRUE(p.score.style.has_value()) << style;
+        EXPECT_EQ(fuga::ast::to_string(p.score.style->style), style);
+        EXPECT_EQ(p.score.style->loc.line, 4u);
+    }
+}
+
+TEST(Parser, WithoutAStyleItIsClassical) {
+    const Parsed p(std::string(kHeader) + "voice v { C4:1 }");
+    EXPECT_FALSE(p.score.style.has_value());
+    EXPECT_EQ(fuga::ast::style_of(p.score), fuga::ast::Style::Classical);
+}
+
+TEST(Parser, UnknownStyleIsAnError) {
+    const Parsed p("key C major\ntime 4/4\nstyle rock\nvoice v { C4:1 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message, "expected a style (classical, jazz or free), found 'rock'");
+    EXPECT_EQ(p.score.voices.size(), 1u);  // the voice after it is read
+}
+
+TEST(Parser, BadTempoDoesNotHideTheStyle) {
+    const Parsed p("key C major\ntime 4/4\ntempo 0\nstyle jazz\nvoice v { C4:1 }");
+    EXPECT_EQ(p.diags.all().size(), 1u);
+    ASSERT_TRUE(p.score.style.has_value());
+    EXPECT_EQ(p.score.style->style, fuga::ast::Style::Jazz);
+}
+
+TEST(Library, StyleIsNotALibrary) {
+    Library lib("style jazz\nphrase riff { C3:1 }");
+    ASSERT_EQ(lib.diags.all().size(), 1u);
+    EXPECT_EQ(lib.diags.all()[0].rule, "not-a-library");
+}

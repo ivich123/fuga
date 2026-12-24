@@ -4,6 +4,9 @@
 
 ### The language
 
+- `style classical`, `style jazz` or `style free`, at the end of the header, says which
+  warnings suit the music: jazz takes the tensions of a chord, free keeps only range and
+  the length of the parts.
 - Keys in the church modes: `key D dorian`, `key G mixolydian`, and `phrygian`, `lydian`
   and `locrian`. They move phrases, check chords and name them in roman numerals in their
   own scale.

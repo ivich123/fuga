@@ -88,6 +88,20 @@ constexpr std::array<std::string_view, 7> kModeNames{"major",  "minor",      "do
 
 }  // namespace
 
+/// @brief Every style, in the order of the enum, with its name.
+constexpr std::array<std::string_view, 3> kStyleNames{"classical", "jazz", "free"};
+
+std::string_view to_string(Style style) { return kStyleNames[static_cast<std::size_t>(style)]; }
+
+std::optional<Style> style_from_name(std::string_view name) {
+    for (std::size_t i = 0; i < kStyleNames.size(); ++i) {
+        if (kStyleNames[i] == name) return static_cast<Style>(i);
+    }
+    return std::nullopt;
+}
+
+Style style_of(const Score& score) { return score.style ? score.style->style : Style::Classical; }
+
 std::string_view to_string(Mode mode) { return kModeNames[static_cast<std::size_t>(mode)]; }
 
 std::optional<Mode> mode_from_name(std::string_view name) {
@@ -118,6 +132,11 @@ void dump(std::FILE* out, const Score& score) {
     if (score.tempo) {
         std::fprintf(out, "  Tempo %u  <%u:%u>\n", score.tempo->bpm, score.tempo->loc.line,
                      score.tempo->loc.column);
+    }
+    if (score.style) {
+        std::fprintf(out, "  Style %s  <%u:%u>\n",
+                     std::string(to_string(score.style->style)).c_str(), score.style->loc.line,
+                     score.style->loc.column);
     }
 
     for (const Phrase& phrase : score.phrases) {

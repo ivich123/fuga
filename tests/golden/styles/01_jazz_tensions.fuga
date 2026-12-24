@@ -1,0 +1,11 @@
+// In jazz, the tensions of a chord are colours, not clashes: the 9th of Dm7, the b9 of G7,
+// the 9th of Cmaj7. Two voices in fifths are fine there too.
+// EXPECT: ok
+
+key C major
+time 4/4
+style jazz
+
+voice soprano { E5:1 | Ab4:1 | D5:1 }
+voice alto { A4:1 | Db4:1 | G4:1 }
+chords { Dm7 | G7 | Cmaj7 }
