@@ -19,7 +19,8 @@
 ### Examples
 
 - *Night Bus* has drums, in a file of their own, written as phrases of patterns.
-- *Drum Solo*, a solo with grooves and rudiments in libraries.
+- *Drum Solo*, a solo with grooves and rudiments in libraries, and *Metal Solo*, a fast one
+  with double bass, a blast beat and sextuplets down the toms.
 
 ## 0.3.0 — 2026-12-24
 

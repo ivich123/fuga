@@ -80,6 +80,9 @@ song is the index that brings them together:
 And a *Drum Solo*, with grooves and rudiments in libraries: funk in sixteenths with ghost
 notes, a shuffle in triplets, and a paradiddle around the toms:
 [`examples/drum_solo/`](examples/drum_solo/) ([listen](examples/drum_solo/song.mp3)).
+*Metal Solo* goes faster: double bass, a gallop, a blast beat and sextuplets down the toms
+at 180 BPM: [`examples/metal_solo/`](examples/metal_solo/)
+([listen](examples/metal_solo/song.mp3)).
 
 ## Quick start
 

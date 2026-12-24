@@ -1,0 +1,37 @@
+// Metal grooves, for any song at a fast tempo. Used by parts/drums.fuga.
+
+// Double bass: the kick on every sixteenth, the snare on 2 and 4, the china on the beats.
+pattern double_bass {
+  china X . . . X . . . X . . . X . . .
+  snare . . . . X . . . . . . . X . . .
+  kick  x x x x x x x x x x x x x x x x
+}
+
+// A blast beat: snare against kick and crash, every sixteenth.
+pattern blast {
+  crash x . x . x . x . x . x . x . x .
+  snare . x . x . x . x . x . x . x . x
+  kick  x . x . x . x . x . x . x . x .
+}
+
+// A gallop: an eighth and two sixteenths on the kick, again and again.
+pattern gallop {
+  crash X . . . . . . . . . . . . . . .
+  hat   . . . . x . . . x . . . x . . .
+  snare . . . . X . . . . . . . X . . .
+  kick  x . x x x . x x x . x x x . x x
+}
+
+// The breakdown: half time, heavy, the china on every eighth.
+pattern breakdown {
+  china x x x x x x x x
+  snare . . . . X . . .
+  kick  x x . x x . x x
+}
+
+// Double bass in triplets: twelve cells, the snare on 2 and 4.
+pattern triplet_bass {
+  crash X . . . . . X . . . . .
+  snare . . . X . . . . . X . .
+  kick  x x x . x x x x x . x x
+}

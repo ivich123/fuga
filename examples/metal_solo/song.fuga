@@ -1,0 +1,13 @@
+// Metal Solo. An original drum solo for Fuga, fast: double bass, a gallop, a blast beat, a
+// breakdown in half time, and fills in sextuplets down the toms.
+//
+// The grooves and the fills are libraries in lib/, and parts/drums.fuga puts the solo
+// together in sections, as phrases of patterns. This file only sets the tempo.
+//
+//   fugac examples/metal_solo/song.fuga -o metal_solo.mid
+
+key C major
+time 4/4
+tempo 180
+
+voice solo from "parts/drums.fuga"
