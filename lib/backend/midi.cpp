@@ -12,6 +12,7 @@
 
 #include "fuga/sema/chords.hpp"
 #include "fuga/sema/convert.hpp"
+#include "fuga/sema/dynamics.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/key.hpp"
 #include "fuga/theory/chord.hpp"
@@ -187,11 +188,14 @@ Bytes chord_track(const ast::Score& score, std::size_t index, const MidiOptions&
         return static_cast<std::uint32_t>(ticks.num() / ticks.den());
     };
 
+    const std::vector<sema::TimedChord> chords = sema::chord_timeline(score);
+    const sema::Loudness loudness(sema::dynamics_of(chords));
     std::uint32_t now = 0;
-    for (const sema::TimedChord& timed : sema::chord_timeline(score)) {
+    for (const sema::TimedChord& timed : chords) {
         if (!timed.chord) continue;  // a rest: the next chord starts later
         const std::vector<theory::Pitch> notes = theory::voicing(*timed.chord);
-        put_all(0x90, notes, position(timed.start) - now, options.chord_velocity);
+        put_all(0x90, notes, position(timed.start) - now,
+                loudness.scaled(options.chord_velocity, timed.start));
         put_all(0x80, notes, position(timed.end) - position(timed.start), 64);
         now = position(timed.end);
     }
@@ -240,6 +244,7 @@ Bytes drum_track(const ast::Voice& voice, const MidiOptions& options) {
         std::uint8_t velocity;
     };
     std::vector<Event> events;
+    const sema::Loudness loudness(sema::dynamics_of(voice.bars));
     for (const ast::DrumHit& hit : voice.hits) {
         const theory::Drum* drum = theory::find_drum(hit.drum);
         if (!drum || hit.bar >= starts.size()) continue;  // checked before: unknown drums
@@ -249,7 +254,7 @@ Bytes drum_track(const ast::Voice& voice, const MidiOptions& options) {
             starts[hit.bar] + cell * theory::Rational(static_cast<std::int64_t>(hit.cell));
         const std::uint32_t on = to_ticks(start, options.ticks_per_quarter);
         const std::uint32_t off = to_ticks(start + cell, options.ticks_per_quarter);
-        events.push_back({on, true, drum->key, velocity_of(hit.hit)});
+        events.push_back({on, true, drum->key, loudness.scaled(velocity_of(hit.hit), start)});
         events.push_back({off, false, drum->key, 64});
     }
     std::stable_sort(events.begin(), events.end(), [](const Event& a, const Event& b) {
@@ -286,11 +291,15 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
     std::uint32_t pending = 0;   // ticks since the last event (rests)
     std::uint32_t sounding = 0;  // ticks since the current note started
     bool in_tie = false;         // the previous note was tied to this one
+    const sema::Loudness loudness(sema::dynamics_of(voice.bars));
+    theory::Rational time;  // when the event starts, for its loudness
     for (const ast::Bar& bar : voice.bars) {
         for (const ast::Event& ev : bar.events) {
-            const std::uint32_t ticks = to_ticks(
-                theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet),
-                options.ticks_per_quarter);
+            const theory::Rational length =
+                theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet);
+            const theory::Rational start = time;
+            time += length;
+            const std::uint32_t ticks = to_ticks(length, options.ticks_per_quarter);
 
             if (ev.kind == ast::EventKind::Rest) {
                 pending += ticks;
@@ -304,7 +313,7 @@ Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions&
                 put_vlq(t, pending);  // note on
                 t.push_back(static_cast<std::uint8_t>(0x90 | ch));
                 t.push_back(key);
-                t.push_back(options.velocity);
+                t.push_back(loudness.scaled(options.velocity, start));
                 pending = 0;
                 sounding = 0;
             }
