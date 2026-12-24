@@ -1,0 +1,21 @@
+// The bass of The Crossing. It plays the note after the slash of each chord, D/F# or E/G#,
+// so the line climbs where the harmony says. In the storm it keeps the 2 + 2 + 3 of the bar.
+
+voice bass on bass {
+  r:4 |
+  r:1 * 4 | @p D2:1 | F#2:1 | G2:2 A2 | D2:1 |                    // 1. the harbour
+  @mp B1:2. F#2:4 | G1:2. D2:4 | F#1:2. A1:4 | A1:2. E2:4 |        // 2. open sea
+  @cresc B1:8 B1 B1 B1 B1 B1 B1 B1 | G1:8 G1 G1 G1 G1 G1 G1 G1 |
+  E2:8 E2 E2 E2 E2 E2 E2 E2 | A1:8 A1 A1 A1 A1 A1 A1 A1 |
+  @f riff | E2:4 E2:4 B1:8 D2 E2 | F#1:4 F#1:4 C#2:8 E2 F#2 |       // 3. the storm
+  B1:4 B1:4 F#2:8 A2 B2 | G1:4 A1:4 B1:4. | @dim G1:4. G1:8 B1:4. | F#1:4. F#1:8 E2:4. |
+  @p G1:2. | B1:2. | C2:2. | D2:2. | E2:2. | C2:2. | A1:2. | B1:2. | // 4. the calm
+  @mf E1:8 E1 E1 E1 E1 E1 E1 E1 | G#1:8 G#1 G#1 G#1 G#1 G#1 G#1 G#1 |          // 5. arrival
+  A1:8 A1 A1 A1 A1 A1 A1 A1 | F#1:8 F#1 F#1 F#1 B1 B1 B1 B1 |
+  @cresc E1:8 E1 E1 E1 E1 E1 E1 E1 | G#1:8 G#1 G#1 G#1 G#1 G#1 G#1 G#1 |
+  A1:8 A1 A1 A1 B1 B1 B1 B1 | C#2:8 C#2 C#2 C#2 C#2 C#2 C#2 C#2 |
+  @f A1:1 | @dim G#1:1 | F#1:2 B1 | @pp E1:2.                      // 6. coda
+}
+
+// Two bars of the storm: B minor, then B, A and G in the same bar.
+phrase riff { B1:4 B1:4 F#2:8 A2 B2 | B1:4 A1:4 G1:4. }

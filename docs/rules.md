@@ -47,6 +47,8 @@ exit with code 1; **warnings** don't.
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
 | `dynamics`         | error    | [`lib/sema/checks/dynamics.cpp`](../lib/sema/checks/dynamics.cpp)      |
 | `tempo`            | error    | [`lib/sema/checks/tempo.cpp`](../lib/sema/checks/tempo.cpp)            |
+| `key-change`       | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
+| `time-change`      | error    | [`lib/syntax/expand.cpp`](../lib/syntax/expand.cpp)                    |
 | `range`            | warning  | [`lib/sema/checks/range.cpp`](../lib/sema/checks/range.cpp)            |
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
@@ -311,8 +313,9 @@ that other programs draw the bar lines in the right place.
 
 ## `bar-length` (error)
 
-The durations in each bar must add up exactly to the time signature: in `time 4/4`
-a bar lasts one whole note, in `time 3/4` three quarters, in `time 6/8` six eighths.
+The durations in each bar must add up exactly to the time signature in force there, that
+of the header or the last one written in the music: in `time 4/4` a bar lasts one whole
+note, in `time 3/4` three quarters, in `time 6/8` six eighths.
 Every bar of every voice is checked, the last one included. If the header has a
 `pickup` line, the first bar of each voice must last exactly that instead, and the
 last bar of the piece may be either full or shortened to complete the pickup: with
@@ -379,6 +382,21 @@ tempo_mistakes.fuga:13:22: error: tempo accel needs a tempo to reach after it, f
 
 A tempo that is not a number from 1 to 400, `rit` or `accel`, two tempos or two changes in
 a row, a tempo with nothing after it, or a tempo inside a pattern, is a `syntax` error.
+
+## `key-change` and `time-change` (errors)
+
+A key or a time signature written in the music changes it for the whole piece from that
+bar, so the parts must agree: two different keys, or time signatures, at the start of the
+same bar are an error, wherever they are written. The same one in several parts is fine,
+and the first one written counts.
+
+```
+change_mistakes.fuga:11:27: error: key E minor at the same bar as key G major (line 10): the piece has one key at a time [key-change]
+change_mistakes.fuga:11:39: error: time 2/4 at the same bar as time 3/4 (line 10): the piece has one time signature at a time [time-change]
+```
+
+A key or a time signature after the first note or chord of a bar, two in a row, one with
+nothing after it, or one inside a pattern, is a `syntax` error.
 
 ## `tie` (error)
 

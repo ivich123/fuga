@@ -43,6 +43,12 @@ std::string marks(const E& ev) {
     if (ev.change) text += " @" + std::string(to_string(*ev.change));
     if (ev.tempo) text += " tempo " + std::to_string(ev.tempo->bpm);
     if (ev.tempo_change) text += " tempo " + std::string(to_string(ev.tempo_change->change));
+    if (ev.key)
+        text += " key " + to_text(ev.key->tonic) + " " + std::string(to_string(ev.key->mode));
+    if (ev.time) {
+        text +=
+            " time " + std::to_string(ev.time->beats) + "/" + std::to_string(ev.time->beat_unit);
+    }
     return text;
 }
 
@@ -118,6 +124,32 @@ std::optional<Style> style_from_name(std::string_view name) {
 
 Style style_of(const Score& score) { return score.style ? score.style->style : Style::Classical; }
 
+const KeySig& key_at(const Score& score, std::size_t bar) {
+    const KeySig* key = &score.key;
+    for (const KeyChange& change : score.key_changes) {
+        if (change.bar > bar) break;
+        key = &change.key;
+    }
+    return *key;
+}
+
+const TimeSig& time_at(const Score& score, std::size_t bar) {
+    const TimeSig* time = &score.time;
+    for (const TimeChange& change : score.time_changes) {
+        if (change.bar > bar) break;
+        time = &change.time;
+    }
+    return *time;
+}
+
+bool same_key(const KeySig& a, const KeySig& b) {
+    return a.tonic.letter == b.tonic.letter && a.tonic.alter == b.tonic.alter && a.mode == b.mode;
+}
+
+bool same_time(const TimeSig& a, const TimeSig& b) {
+    return a.beats == b.beats && a.beat_unit == b.beat_unit;
+}
+
 std::string_view to_string(Dynamic dynamic) {
     return kDynamicNames[static_cast<std::size_t>(dynamic)];
 }
@@ -155,6 +187,16 @@ void dump(std::FILE* out, const Score& score) {
     std::fprintf(out, "  Time %u/%u  <%u:%u>\n", score.time.beats,
                  static_cast<unsigned>(score.time.beat_unit), score.time.loc.line,
                  score.time.loc.column);
+    for (const KeyChange& change : score.key_changes) {
+        std::fprintf(out, "  Key %s %s from bar %zu  <%u:%u>\n", to_text(change.key.tonic).c_str(),
+                     std::string(to_string(change.key.mode)).c_str(), change.bar + 1,
+                     change.key.loc.line, change.key.loc.column);
+    }
+    for (const TimeChange& change : score.time_changes) {
+        std::fprintf(out, "  Time %u/%u from bar %zu  <%u:%u>\n", change.time.beats,
+                     static_cast<unsigned>(change.time.beat_unit), change.bar + 1,
+                     change.time.loc.line, change.time.loc.column);
+    }
     if (score.pickup) {
         std::fprintf(out, "  Pickup %u/%u  <%u:%u>\n", score.pickup->beats,
                      static_cast<unsigned>(score.pickup->beat_unit), score.pickup->loc.line,

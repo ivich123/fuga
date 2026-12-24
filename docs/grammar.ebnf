@@ -71,10 +71,14 @@ repeat       = "*" , integer ;                  (* 1 to 10000 *)
    A phrase can call others, but never itself, not even through others. *)
 call         = { mark } , identifier , [ transposition ] ;
 
-(* "theme(down 8)" moves the notes along the scale of the key. Intervals are
-   counted as musicians do: 3 is a third, 8 an octave. "up" and "down" are not
-   reserved words. *)
-transposition = "(" , ( "up" | "down" ) , interval , ")" ;
+(* "theme(down 8)" moves the notes along the scale of the key of the bar where
+   they sound. Intervals are counted as musicians do: 3 is a third, 8 an octave.
+   With a quality, "theme(up major 2)" moves them by that exact interval,
+   whatever the key, as when a whole song is transposed: seconds, thirds, sixths
+   and sevenths are major or minor, and fourths, fifths and octaves perfect.
+   "up", "down" and "perfect" are not reserved words. *)
+transposition = "(" , ( "up" | "down" ) , [ quality ] , interval , ")" ;
+quality      = "major" | "minor" | "perfect" ;
 interval     = integer ;                        (* 2 to 70 *)
 bar          = event , { event } ;              (* empty bars are errors: "| |" *)
 
@@ -119,8 +123,12 @@ event        = { mark } , ( note , [ duration ] , [ "~" ]
    A tempo changes it for the whole piece, from there on; "rit" and "accel"
    lead gradually to the next tempo, written in any part. Before one thing
    there can be a tempo, a change, or a tempo and then a change:
-   "tempo 120 tempo rit C4". "rit" and "accel" are not reserved words. *)
-mark         = level | change | tempo_mark ;
+   "tempo 120 tempo rit C4". "rit" and "accel" are not reserved words.
+   A key or a time signature, written as in the header, changes it for the
+   whole piece from that bar on: it goes at the start of a bar, before its
+   first note or chord, or before a call. Inside "chords", "key D major" reads
+   D as the tonic. *)
+mark         = level | change | tempo_mark | key_decl | time_decl ;
 level        = "@ppp" | "@pp" | "@p" | "@mp" | "@mf" | "@f" | "@ff" | "@fff" ;
 change       = "@cresc" | "@dim" ;
 tempo_mark   = "tempo" , ( integer | "rit" | "accel" ) ;   (* 1 to 400 *)

@@ -225,6 +225,13 @@ TEST(NonChordTone, APickupShiftsTheBeats) {
 
 TEST(NonChordTone, NothingWithoutChords) { EXPECT_TRUE(clashes("voice v { D4:1 }").empty()); }
 
+TEST(NonChordTone, TheFirstBeatFollowsTheTimeSignature) {
+    // After a bar of 4/4, the bars of 3/4 start at 1 and 7/4: only the D4 of bar 3 is on
+    // a first beat. Counted in 4/4, it would fall on the fourth beat of bar 2.
+    EXPECT_EQ(clashes("voice v { C4:1 | time 3/4 E4:4 D4 E4 | D4:2. }\nchords { C | C | C }"),
+              std::vector<std::string>{"note D4 is not in the chord C (C E G)"});
+}
+
 TEST(NonChordTone, MovedNoteShowsHowItIsWritten) {
     EXPECT_EQ(clashes("phrase p { C4:1 }\nvoice v { p(up 2) }\nchords { C }"),
               std::vector<std::string>{"note D4 (written C4) is not in the chord C (C E G)"});
@@ -261,6 +268,19 @@ TEST(Analysis, UsesTheKeyOfThePiece) {
     ASSERT_EQ(in_a.size(), 2u);
     EXPECT_EQ(in_c[0].numerals.front() + " " + in_c[1].numerals.front(), "V7/vi vi");
     EXPECT_EQ(in_a[0].numerals.front() + " " + in_a[1].numerals.front(), "V7 i");
+}
+
+TEST(Analysis, EachBarInItsKey) {
+    // The same E7: V7/vi in C major, and V7 once the music is in A minor.
+    const Checked c("chords { E7 | Am | key A minor E7 | Am }");
+    ASSERT_TRUE(c.diags.all().empty());
+    const auto bars = fuga::sema::analyze_harmony(c.score);
+    ASSERT_EQ(bars.size(), 4u);
+    EXPECT_EQ(bars[0].key, "C major");
+    EXPECT_EQ(bars[0].numerals.front(), "V7/vi");
+    EXPECT_EQ(bars[2].key, "A minor");
+    EXPECT_EQ(bars[2].numerals.front(), "V7");
+    EXPECT_EQ(bars[3].numerals.front(), "i");
 }
 
 TEST(Analysis, NothingWithoutChords) {

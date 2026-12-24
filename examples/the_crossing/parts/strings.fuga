@@ -1,0 +1,31 @@
+// The strings of The Crossing: a pad that holds the harmony, and a cello that only speaks
+// after the storm, answering the oboe in the waltz and under the theme at the arrival.
+
+voice pad on strings {
+  r:4 |
+  r:1 * 4 | @pp F#4:1 | F#4:1 | G4:2 A4 | F#4:1 |                 // 1. the harbour
+  @p F#4:1 | G4:1 | F#4:1 | E4:1 |                                // 2. open sea
+  @cresc F#4:1 | G4:1 | G4:1 | E4:2 C#4 |
+  @f storm_pad |                                                  // 3. the storm
+  @p B4:2. | B4:2. | C5:2. | A4:2. | B4:2. | C5:2. | C5:2. | B4:2. | // 4. the calm
+  @mf G#4:1 | G#4:1 | A4:1 | A4:2 A4 |                            // 5. arrival
+  @cresc G#4:1 | B4:1 | C#5:2 B4 | C#5:1 |
+  @f C#5:1 | @dim B4:1 | A4:2 F#4:4 D#4 | @pp E4:2.               // 6. coda
+}
+
+// In 7/8 a note that lasts the whole bar is a half tied to a dotted quarter.
+phrase storm_pad {
+  D5:2~ D5:4. | D5:4 C#5:4 B4:4. | B4:2~ B4:4. | A#4:2~ A#4:4. |
+  D5:2~ D5:4. | D5:4 E5:4 F#5:4. | @dim G5:2~ G5:4. | F#5:2~ F#5:4.
+}
+
+voice cello on cello {
+  r:4 |
+  r:1 * 16 |                                                      // 1 and 2
+  r:2 r:4. * 8 |                                                  // 3. the storm: eight bars of 7/8
+  @mp G3:4 B3 D4 | B3:2 D4:4 | C4:4 E4 G4 | F#4:2 D4:4 |          // 4. the calm
+  E4:4 G4 B4 | C4:2. | A3:4 C4 E4 | D#4:2 F#4:4 |
+  @mf E3:2 G#3 | B3:2 G#3 | A3:2 C#4 | F#3:2 B3 |                 // 5. arrival
+  @cresc E3:2 B3 | G#3:2 B3 | A3:2 B3 | C#4:1 |
+  @f A3:1 | @dim G#3:1 | F#3:2 B2 | @pp E3:2.                     // 6. coda
+}

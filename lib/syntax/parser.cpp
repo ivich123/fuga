@@ -227,6 +227,30 @@ void Parser::parse_tempo_mark() {
         ast::TempoChangeMark{rit ? ast::TempoChange::Rit : ast::TempoChange::Accel, loc};
 }
 
+void Parser::parse_signature_mark(bool at_bar_start) {
+    const bool key = check(TokenKind::KwKey);
+    const std::string what = key ? "key" : "time signature";
+    const SourceLoc loc = tok_.loc;
+    ast::KeySig new_key;
+    ast::TimeSig new_time;
+    if (!(key ? parse_key(new_key) : parse_time(new_time))) return;  // reported
+    if (!at_bar_start) {
+        diags_.error(
+            loc, "a new " + what + " goes at the start of a bar, before its first note or chord");
+        return;
+    }
+    if (key ? key_.has_value() : time_.has_value()) {
+        diags_.error(loc, "two " + std::string(key ? "keys" : "time signatures") +
+                              " in a row: a bar starts with one");
+        return;
+    }
+    if (key) {
+        key_ = new_key;
+    } else {
+        time_ = new_time;
+    }
+}
+
 void Parser::check_no_mark_left() {
     if (dynamic_ || change_) {
         diags_.error(dynamic_loc_,
@@ -235,6 +259,15 @@ void Parser::check_no_mark_left() {
     if (tempo_ || tempo_change_) {
         diags_.error(tempo_ ? tempo_->loc : tempo_change_->loc,
                      "a tempo is followed by a note, a rest, a chord or a call, not by the end");
+    }
+    if (key_) {
+        diags_.error(key_->loc,
+                     "a new key is followed by a note, a rest, a chord or a call, not by the end");
+    }
+    if (time_) {
+        diags_.error(time_->loc,
+                     "a new time signature is followed by a note, a rest, a chord or a call, "
+                     "not by the end");
     }
     forget_marks();
 }

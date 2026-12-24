@@ -35,4 +35,15 @@ int key_alteration(const ast::KeySig& key, char letter);
 ///         two sharps or flats. The note is not changed then.
 bool transpose(ast::Pitch& pitch, int steps, const ast::KeySig& key);
 
+/// @brief Moves a note by an exact interval, whatever the key: a real transposition.
+///
+/// The letter moves @p steps places and the note @p semitones semitones, so it is spelled
+/// as the interval says: a major second up from D5 is E5, from F#5 is G#5, and from B4 is
+/// C#5.
+/// @param steps     Letter steps, negative for down: 1 is a second.
+/// @param semitones Its size in semitones, with the same sign: 2 for a major second.
+/// @return False if the result would leave the octaves 0 to 9 or need more than two sharps
+///         or flats. The note is not changed then.
+bool transpose_exactly(ast::Pitch& pitch, int steps, int semitones);
+
 }  // namespace fuga

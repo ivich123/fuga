@@ -1,0 +1,12 @@
+// The parts agree on the key and the time signature of each bar, and a change goes at the
+// start of a bar.
+// EXPECT: error key-change line 11
+// EXPECT: error time-change line 11
+// EXPECT: error syntax line 12
+
+key C major
+time 4/4
+
+voice a on piano { C4:1 | key G major time 3/4 G4:2. }
+voice b on piano { C3:1 | key E minor time 2/4 E3:2 }
+voice c on piano { C4:2 key F major F4 | F4:2. }

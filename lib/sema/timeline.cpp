@@ -45,6 +45,20 @@ std::size_t bar_count(const ast::Score& score) {
     return count;
 }
 
+theory::Rational expected_length(const ast::Score& score, std::size_t index) {
+    if (index == 0 && score.pickup) {
+        return theory::bar_length(score.pickup->beats, score.pickup->beat_unit);
+    }
+    const ast::TimeSig& time = ast::time_at(score, index);
+    return theory::bar_length(time.beats, time.beat_unit);
+}
+
+theory::Rational bar_start(const ast::Score& score, std::size_t index) {
+    theory::Rational start;
+    for (std::size_t i = 0; i < index; ++i) start += expected_length(score, i);
+    return start;
+}
+
 theory::Rational duration_of(const ast::Bar& bar) {
     theory::Rational total;
     for (const ast::Event& ev : bar.events) {

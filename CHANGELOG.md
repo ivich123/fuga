@@ -13,6 +13,13 @@
 - Tempo changes: `tempo 120` in the music changes the tempo of the whole piece from there,
   and `tempo rit` and `tempo accel` slow down or speed up gradually, up to the next tempo.
   `--tempo` only sets the tempo the piece starts with.
+- Key and time changes: `key D major` and `time 3/4` at the start of a bar change them for
+  the whole piece from there. Each bar is measured in its time signature, patterns fill the
+  bar where they are played, phrases moved along the scale follow the key where they sound,
+  and `fugac --analyze` names the chords of each bar in its key.
+- Exact transpositions: `theme(up major 2)`, `(down minor 3)` or `(up perfect 5)` move a
+  phrase by that interval, whatever the key, so a theme of D major can come back in E major.
+  `theme(up 2)` still moves it along the scale.
 
 ### The checks
 
@@ -21,6 +28,17 @@
 - `non-chord-tone` counts the bass of `F/G` as a note of the chord.
 - `tempo` checks that the parts agree on the tempo at each moment, that a ritardando leads
   to a slower tempo, and an accelerando to a faster one.
+- `key-change` and `time-change` check that the parts agree on the key and the time
+  signature of each bar.
+
+### Examples
+
+- *The Crossing*: an original piece in six parts, with changes of key, time signature,
+  tempo and dynamics, chords with another bass note, and each part in a file of its own.
+- *Für Elise*, by Beethoven, and the Aria of the *Goldberg Variations*, by Bach, for piano,
+  from public editions.
+- The same Aria with the tempo and dynamics of Glenn Gould's recording of 1981, measured on
+  the recording.
 
 ## 0.4.0 — 2026-12-24
 

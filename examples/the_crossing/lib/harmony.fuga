@@ -1,0 +1,27 @@
+// The harmony of The Crossing. Each section is a progression; song.fuga plays them in
+// order, and changes the key and the time signature between them.
+
+// --- 1. The harbour, in D major. The bass climbs under the chords: D, F#, G, A.
+progression harbour_a { D | D/F# | G | Em7 A7 }
+progression harbour_b { D | D/F# | G A | D }
+
+// --- 2. Open sea: the relative minor, and a suspended A that holds the breath.
+progression sea_a { Bm | G | D/F# | A }
+progression sea_b { Bm | G | Em7 | Asus4 A }
+
+// --- 3. The storm, in B minor and 7/8. A bar is 2 + 2 + 3 eighths, so a bar with three
+//        chords gives each one its part: a quarter, a quarter and a dotted quarter.
+progression storm_a { Bm | Bm:4 A:4 G:4. | Em | F# }
+progression storm_b { Bm | G:4 A:4 Bm:4. }
+progression storm_end { Em/G | F#7 }
+
+// --- 4. The calm, a waltz in G major. B7 at the end is the door to E major.
+progression waltz_a { G | G/B | C | D }
+progression waltz_b { Em | C | Am7 | B7 }
+
+// --- 5. Arrival, in E major: the harbour a step higher, and a turn to C#m at the end.
+progression arrival_a { E | E/G# | A | F#m7 B7 }
+progression arrival_b { E | E/G# | A B | C#m }
+
+// --- 6. Coda. The last bar lasts three beats: with the pickup, they make a whole bar.
+progression coda { A | E/G# | F#m7:2 Bsus4:4 B:4 | tempo 52 @pp E:2. }

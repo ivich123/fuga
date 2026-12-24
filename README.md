@@ -44,27 +44,38 @@ canon.fuga:29:3: warning: parallel fifths between 'tenor' and 'bass' (E3-A2 -> A
 ```
 
 The first two were the same mistake, copied from voice to voice by the canon itself.
-The fixed arrangement, [`examples/canon.fuga`](examples/canon.fuga), has no parallels
+The fixed arrangement, [`examples/canon/song.fuga`](examples/canon/song.fuga), has no parallels
 left. Its voices still cross a few times, which is normal in a canon, so those lines are
 marked with [`// fuga: allow voice-crossing`](#allowing-a-warning).
 
-🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
+🎧 **[Listen to it](examples/canon/song.mp3)**: the MIDI file `fugac` produced, rendered
 with FluidSynth and the GeneralUser GS soundfont.
 
-[`examples/canon_phrases.fuga`](examples/canon_phrases.fuga) is the same canon written with
+[`examples/canon/phrases.fuga`](examples/canon/phrases.fuga) is the same canon written with
 [phrases](#phrases), and compiles to the same MIDI file.
 
 There is also a chorale by Bach, *Christus, der ist mein Leben* (BWV 281), with a pickup
-and ties: [`examples/bach_bwv281.fuga`](examples/bach_bwv281.fuga)
-([listen](examples/bach_bwv281.mp3)). It compiles without a single warning.
+and ties: [`examples/bach_bwv281/song.fuga`](examples/bach_bwv281/song.fuga)
+([listen](examples/bach_bwv281/song.mp3)). It compiles without a single warning.
+
+Two classics for piano, with every note of a public edition: Beethoven's *Für Elise*, a
+rondo in seven voices whose theme and episode come back as phrases, with its episode in
+F major and its pedal on A ([`examples/fur_elise/song.fuga`](examples/fur_elise/song.fuga),
+[listen](examples/fur_elise/song.mp3)); and the Aria of Bach's *Goldberg Variations*, with its
+appoggiaturas written out and each half played twice
+([`examples/goldberg_aria/song.fuga`](examples/goldberg_aria/song.fuga),
+[listen](examples/goldberg_aria/song.mp3)). The same notes with the tempo and dynamics of Glenn
+Gould's recording of 1981, measured bar by bar by aligning the recording with the score:
+[`examples/goldberg_aria/gould.fuga`](examples/goldberg_aria/gould.fuga)
+([listen](examples/goldberg_aria/gould.mp3)).
 
 And for chords, *When the Saints Go Marching In* for trumpet, guitar and walking bass:
-[`examples/when_the_saints.fuga`](examples/when_the_saints.fuga)
-([listen](examples/when_the_saints.mp3)).
+[`examples/when_the_saints/song.fuga`](examples/when_the_saints/song.fuga)
+([listen](examples/when_the_saints/song.mp3)).
 
 For richer harmony, *Last Metro* is an original soul ballad with ninths, borrowed dominants
-and a bridge of ii–V–I chains: [`examples/last_metro.fuga`](examples/last_metro.fuga)
-([listen](examples/last_metro.mp3)).
+and a bridge of ii–V–I chains: [`examples/last_metro/song.fuga`](examples/last_metro/song.fuga)
+([listen](examples/last_metro/song.mp3)).
 
 *Rain on Glass* is an original ballad for piano, bass and strings, written as a small
 project in several files: the tune, the chords and each instrument live in a `lib/` folder
@@ -83,6 +94,14 @@ notes, a shuffle in triplets, and a paradiddle around the toms:
 *Metal Solo* goes faster: double bass, a gallop, a blast beat and sextuplets down the toms
 at 180 BPM: [`examples/metal_solo/`](examples/metal_solo/)
 ([listen](examples/metal_solo/song.mp3)).
+
+*The Crossing* is an original piece that tells a ferry crossing in six parts, and uses
+everything Fuga can write: it leaves the harbour in D major, gathers speed on the open sea
+(`tempo accel`, `@cresc`), goes through a storm in B minor and 7/8, rests in a waltz in
+G major and 3/4, and arrives in E major with the theme of the harbour a step higher
+(`theme_a(up major 2)`), before a coda that slows down and fades out. Oboe, strings,
+cello, bass, piano and drums, with chords such as D/F#, each part in a file of its own:
+[`examples/the_crossing/`](examples/the_crossing/) ([listen](examples/the_crossing/song.mp3)).
 
 ## Quick start
 
@@ -110,7 +129,7 @@ configure.
 cmake -S . -B build          # add -G Ninja if you have Ninja installed
 cmake --build build
 
-./build/tools/fugac/fugac examples/canon.fuga -o canon.mid
+./build/tools/fugac/fugac examples/canon/song.fuga -o canon.mid
 open canon.mid               # macOS; on Linux, any MIDI player or DAW
 ```
 
@@ -150,10 +169,11 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Voices          | `voice soprano { ... }`, one or more                    |
 | Instruments     | `voice melody on trumpet { ... }`, `chords on guitar`   |
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
-| Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
+| Transposition   | `chorus(down 8)`, `chorus(up 3)`, `chorus(up major 2)`  |
 | Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
 | Dynamics        | `@p C4 D4 @cresc E4 F4 \| @f G4:1`, `@ff chorus`        |
 | Tempo changes   | `tempo 120 G4:2 G4`, `tempo rit E4:2 D4 \| tempo 60 C4:1` |
+| Key and time changes | `\| key D major F#4:1`, `\| time 3/4 D4:2.` (start of a bar) |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
 | Drums           | `pattern rock { hat x x x x \| kick x . x . }`           |
 | Other files     | `use "lib/riffs.fuga"` (first in the file)              |
@@ -198,6 +218,11 @@ voice soprano { theme(up 3) }   // F#4 G4 A4 B4 | C#5 F#4
 voice alto    { theme }
 ```
 
+With `major`, `minor` or `perfect`, the call moves the phrase by that exact interval instead,
+whatever the key, as when a whole song is transposed. In E major, `theme(up major 2)` plays
+the theme of D major a step higher, every note in the new key: E4 F#4 G#4 A4 | B4:2 E4.
+`theme(up 2)` would move it along the scale of E, and keep the D and the G of D major.
+
 ### Chords
 
 `chords` is a list of chords that sounds under the voices, on a piano unless you choose
@@ -223,7 +248,7 @@ G that is not in the chord. A melody can rest on that note without a warning.
 same progression reads the same in any key. Here, *Last Metro*:
 
 ```console
-$ fugac --analyze examples/last_metro.fuga
+$ fugac --analyze examples/last_metro/song.fuga
 key C major
 bar   1  Fmaj9          IVmaj9
 bar   2  E7             V7/vi
@@ -328,6 +353,26 @@ voice beat on drums { groove * 3 | tempo rit fill | tempo 80 groove }
 
 If two parts say a tempo at the same moment, it must be the same, and a `rit` may end in a
 tempo written in another part. Patterns have no tempo: it goes in the voice that plays them.
+
+### Key and time changes
+
+The key and the time signature of the header are where the piece starts. At the start of a
+bar, before its first note or chord, or before a call, `key D major` and `time 3/4` change
+them from that bar on, for the whole piece:
+
+```
+voice lead on piano { rise | E5:1 | key D major rise(up 3) | F#5:1 | time 3/4 E5:2 D5:4 | D5:2. }
+
+voice drums on drums { beat * 4 | beat * 2 }
+chords { C | C | key D major Em | D | time 3/4 A7 | D }
+```
+
+One part is enough, and if two say a key or a time signature at the same bar, it must be
+the same. Each bar is measured by the time signature in force there, and a pattern fills
+the bar where it is played: the six cells of `beat` are quarter-note triplets in 4/4 and
+eighths in 3/4. A phrase moved along the scale follows the key where it sounds, and
+`fugac --analyze` names the chords of each bar in its key, with a `key` line where it
+changes.
 
 ### Drums
 
@@ -462,7 +507,8 @@ use the General MIDI "Choir Aahs" sound unless they have an instrument. Any play
   every syntax error, not just the first.
 - **Exact rational arithmetic** for musical time: durations are fractions of a whole
   note, never floating point, so bar lengths add up exactly.
-- **Transposition inside the key:** a third above D is F# in D major and F in C major.
+- **Transposition inside the key:** a third above D is F# in D major and F in C major, in
+  the key of the bar where the phrase sounds.
 - **Spelled pitches and intervals** in a small music theory library (`fuga_theory`)
   that does not depend on the rest of the compiler.
 - **Clang-style diagnostics** with a rule id per check, one check per file, like LLVM passes.

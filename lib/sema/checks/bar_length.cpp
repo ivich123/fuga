@@ -49,17 +49,22 @@ std::optional<theory::Rational> duration_of_chords(const ast::ChordBar& bar) {
 }  // namespace
 
 void check_bar_length(const ast::Score& score, DiagnosticEngine& diags) {
-    const std::uint32_t unit = score.time.beat_unit;
-    const theory::Rational full_bar = theory::bar_length(score.time.beats, unit);
     const std::size_t last = bar_count(score);
+
+    // A full bar of the time signature in force at bar i.
+    const auto full_bar_at = [&](std::size_t i) {
+        const ast::TimeSig& time = ast::time_at(score, i);
+        return theory::bar_length(time.beats, time.beat_unit);
+    };
 
     // With a valid pickup, the last bar of the piece may be shortened so that
     // both add up to a full bar.
     std::optional<theory::Rational> short_last_bar;
-    if (score.pickup) {
+    if (score.pickup && last > 1) {
         const theory::Rational pickup =
             theory::bar_length(score.pickup->beats, score.pickup->beat_unit);
-        if (pickup < full_bar) short_last_bar = full_bar - pickup;
+        const theory::Rational full_bar = full_bar_at(last - 1);
+        if (pickup < full_bar_at(1) && pickup < full_bar) short_last_bar = full_bar - pickup;
     }
 
     // A bar written once can be played many times (`C4 * 4`): its mistake is reported
@@ -69,14 +74,16 @@ void check_bar_length(const ast::Score& score, DiagnosticEngine& diags) {
     // Checks the bar number i (from 0), called `name`, that lasts `actual`.
     const auto check = [&](std::size_t i, theory::Rational actual, SourceLoc loc,
                            const std::string& name) {
-        // What the bar must last, and the header line that says so.
-        theory::Rational expected = full_bar;
-        std::string source =
-            "time " + std::to_string(score.time.beats) + "/" + std::to_string(unit);
+        // What the bar must last, and the line that says so: the time signature in force
+        // there, from the header or from the music.
+        const ast::TimeSig& time = ast::time_at(score, i);
+        const std::uint32_t unit = time.beat_unit;
+        theory::Rational expected = full_bar_at(i);
+        std::string source = "time " + std::to_string(time.beats) + "/" + std::to_string(unit);
         if (i == 0 && score.pickup) {
             const ast::Pickup& pickup = *score.pickup;
             expected = theory::bar_length(pickup.beats, pickup.beat_unit);
-            if (expected >= full_bar) return;  // invalid pickup: check_pickup reports it
+            if (expected >= full_bar_at(1)) return;  // invalid pickup: check_pickup reports it
             source =
                 "pickup " + std::to_string(pickup.beats) + "/" + std::to_string(pickup.beat_unit);
         }

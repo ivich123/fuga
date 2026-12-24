@@ -55,6 +55,36 @@ TEST(BarLength, DottedNotesInThreeFour) {
     EXPECT_EQ(c.count("bar-length"), 0);
 }
 
+TEST(BarLength, EachBarFollowsTheTimeSignatureWhereItIs) {
+    const Checked fine{
+        "key C major\ntime 4/4\nvoice s { C4:1 | time 3/4 D4:2. | time 6/8 E4:4. F4 | G4:2. }\n"
+        "chords { C | time 3/4 C G | time 6/8 C | G }"};
+    EXPECT_EQ(fine.count("bar-length"), 0);
+    const Checked wrong{"key C major\ntime 4/4\nvoice s { C4:1 | time 3/4 D4:1 }"};
+    ASSERT_EQ(wrong.count("bar-length"), 1);
+    EXPECT_EQ(wrong.diags.all().front().message,
+              "bar 2 of voice 's' has 4 beats, but time 3/4 needs 3");
+}
+
+TEST(BarLength, ThePickupIsCompletedInTheTimeOfTheLastBar) {
+    // A pickup of a quarter, and the piece ends in 3/4: the last bar may have two beats.
+    EXPECT_EQ(Checked{"key C major\ntime 4/4\npickup 1/4\nvoice s { G4:4 | C5:1 | time 3/4 D5:2. | "
+                      "B4:2 }"}
+                  .count("bar-length"),
+              0);
+}
+
+TEST(BarLength, ExpectedLengthsAndStarts) {
+    using fuga::theory::Rational;
+    const Checked c{
+        "key C major\ntime 4/4\npickup 1/4\nvoice s { G4:4 | C5:1 | time 3/4 D5:2. | B4:2 }"};
+    EXPECT_EQ(fuga::sema::expected_length(c.score, 0), Rational(1, 4));  // the pickup
+    EXPECT_EQ(fuga::sema::expected_length(c.score, 1), Rational(1));
+    EXPECT_EQ(fuga::sema::expected_length(c.score, 2), Rational(3, 4));
+    EXPECT_EQ(fuga::sema::bar_start(c.score, 2), Rational(5, 4));
+    EXPECT_EQ(fuga::sema::bar_start(c.score, 3), Rational(2));
+}
+
 TEST(BarLength, SixEight) {
     Checked c{"key C major\ntime 6/8\nvoice s { C4:4. D4 | E4:8 F4 G4 A4 B4 C5 }"};
     EXPECT_EQ(c.count("bar-length"), 0);
