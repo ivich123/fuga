@@ -61,12 +61,16 @@ bool Parser::parse_key(ast::KeySig& key) {
     key.loc = tok_.loc;
     if (!expect(TokenKind::KwKey, "'key'")) return false;
 
-    if (!check(TokenKind::PitchClass)) {
+    // In a list of chords, `D` is read as a chord: it is the tonic if it is only a note.
+    const auto tonic = check(TokenKind::PitchClass) || check(TokenKind::Chord)
+                           ? decode_pitch_class(tok_.text)
+                           : std::nullopt;
+    if (!tonic) {
         error_here("expected a key note without octave (e.g. C, F#, Bb), found " +
                    describe_current());
         return false;
     }
-    key.tonic = *decode_pitch_class(tok_.text);  // the lexer guarantees the shape
+    key.tonic = *tonic;
     advance();
 
     if (accept(TokenKind::KwMajor)) {

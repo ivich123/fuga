@@ -198,14 +198,21 @@ private:
     /// @brief tempo_mark = "tempo" , ( integer | "rit" | "accel" ). Kept, like a dynamic,
     ///        until the next note, rest, chord or call takes it.
     void parse_tempo_mark();
-    /// @brief Gives what is kept, the dynamics and tempos written before it, to a note, a
-    ///        rest, a chord or a call (an ast::Event, ast::ChordEvent or ast::Call).
+    /// @brief `key D major` or `time 3/4` in the music, kept for what comes next.
+    /// @param at_bar_start False if a note or a chord of the bar came before it: then it is
+    ///        reported, because a key or a time signature changes at a bar line.
+    void parse_signature_mark(bool at_bar_start);
+    /// @brief Gives what is kept, the dynamics, tempos, key and time signature written
+    ///        before it, to a note, a rest, a chord or a call (an ast::Event,
+    ///        ast::ChordEvent or ast::Call).
     template <typename T>
     void take_marks(T& to) {
         to.dynamic = std::exchange(dynamic_, std::nullopt);
         to.change = std::exchange(change_, std::nullopt);
         to.tempo = std::exchange(tempo_, std::nullopt);
         to.tempo_change = std::exchange(tempo_change_, std::nullopt);
+        to.key = std::exchange(key_, std::nullopt);
+        to.time = std::exchange(time_, std::nullopt);
     }
     /// @brief Adds @p call to @p parts @p times times. What is written before it, such as
     ///        `@cresc chorus * 2`, goes with the whole repeat: only the first copy keeps it.
@@ -216,6 +223,8 @@ private:
         call.change.reset();
         call.tempo.reset();
         call.tempo_change.reset();
+        call.key.reset();
+        call.time.reset();
         if (times > 1) parts.insert(parts.end(), times - 1, ast::Part<BarT>(call));
     }
     /// @brief Forgets what is kept: a body starts with nothing.
@@ -224,8 +233,11 @@ private:
         change_.reset();
         tempo_.reset();
         tempo_change_.reset();
+        key_.reset();
+        time_.reset();
     }
-    /// @brief Reports a dynamic or a tempo kept at the end of a body, with nothing after it.
+    /// @brief Reports a dynamic, a tempo, a key or a time signature kept at the end of a
+    ///        body, with nothing after it.
     void check_no_mark_left();
 
     /// @brief repeat = [ "*" , integer ]: how many times a part is played.
@@ -253,6 +265,8 @@ private:
     SourceLoc dynamic_loc_;                       ///< Where the last of them was written.
     std::optional<ast::Tempo> tempo_;             ///< A `tempo 120` read, for what comes next.
     std::optional<ast::TempoChangeMark> tempo_change_;  ///< A `tempo rit` read, likewise.
+    std::optional<ast::KeySig> key_;                    ///< A `key D major` read, likewise.
+    std::optional<ast::TimeSig> time_;                  ///< A `time 3/4` read, likewise.
     std::vector<ast::Phrase> phrases_;                  ///< Phrases declared so far.
 };
 

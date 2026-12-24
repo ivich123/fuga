@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -140,6 +141,13 @@ std::string_view to_string(Dynamic dynamic);
 /// @brief The dynamic called @p name (without the `@`), or std::nullopt if there is none.
 std::optional<Dynamic> dynamic_from_name(std::string_view name);
 
+/// @brief How far calls move a note along the scale, as `theme(up 3)` does.
+struct Move {
+    int steps = 0;       ///< Steps of the scale, negative for down: 7 is an octave up.
+    std::string phrase;  ///< The last phrase called that moved it, for the messages.
+    SourceLoc loc;       ///< Where that call is written.
+};
+
 /// @brief Whether an event sounds.
 enum class EventKind : std::uint8_t {
     Note,
@@ -160,6 +168,11 @@ struct Event {
     std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
     std::optional<Tempo> tempo;      ///< A tempo written just before it: `tempo 120 C4`.
     std::optional<TempoChangeMark> tempo_change;  ///< `tempo rit` written just before it.
+    std::optional<KeySig> key;    ///< A new key, at the start of a bar: `key D major F#4`.
+    std::optional<TimeSig> time;  ///< A new time signature, at the start of a bar.
+    /// @brief How far the calls that play it move it along the scale. expand() moves it at
+    ///        the end, once it knows the key of the bar where it sounds.
+    std::optional<Move> move;
 };
 
 /// @brief The events between two bar lines.
@@ -168,6 +181,9 @@ struct Bar {
     SourceLoc loc;               ///< Location of the first event.
     std::string phrase;          ///< The phrase it comes from. Empty if written in a voice.
     std::size_t phrase_bar = 0;  ///< Its number in that phrase, starting at 1.
+    /// @brief True for a bar of a drum pattern: its rests last a whole bar of the time
+    ///        signature where it is played, whatever it is.
+    bool fills_bar = false;
 };
 
 /// @brief The instrument written after `on`, as in `voice melody on trumpet`.
@@ -188,7 +204,17 @@ struct Call {
     std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written before it.
     std::optional<Tempo> tempo;      ///< Written before it, `tempo 120 chorus`: from its start.
     std::optional<TempoChangeMark> tempo_change;  ///< `tempo rit` written before it.
+    std::optional<KeySig> key;    ///< Written before it, `key D major chorus`: from its start.
+    std::optional<TimeSig> time;  ///< Written before it, `time 3/4 waltz`: from its start.
 };
+
+/// @brief A call to @p name, written at @p loc, with nothing written before it.
+inline Call call_to(std::string name, SourceLoc loc) {
+    Call call;
+    call.name = std::move(name);
+    call.loc = loc;
+    return call;
+}
 
 /// @brief What the body of a voice, phrase or list of chords is made of: bars
 ///        written there, or calls. `BarT` is Bar for notes and ChordBar for chords.
@@ -284,6 +310,8 @@ struct ChordEvent {
     std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
     std::optional<Tempo> tempo;      ///< A tempo written just before it.
     std::optional<TempoChangeMark> tempo_change;  ///< `tempo rit` written just before it.
+    std::optional<KeySig> key;    ///< A new key, at the start of a bar: `key D major D`.
+    std::optional<TimeSig> time;  ///< A new time signature, at the start of a bar.
 };
 
 /// @brief The chords between two bar lines. Either all have a duration or none.
@@ -310,11 +338,28 @@ struct Chords {
     InstrumentRef instrument;           ///< What plays them. Empty for a piano.
 };
 
+/// @brief A key written in the music, in force from the start of a bar on.
+struct KeyChange {
+    std::size_t bar = 0;  ///< Which bar, from 0: the pickup, if there is one, is bar 0.
+    KeySig key;           ///< The new key, where it was written.
+};
+
+/// @brief A time signature written in the music, in force from the start of a bar on.
+struct TimeChange {
+    std::size_t bar = 0;  ///< Which bar, from 0: the pickup, if there is one, is bar 0.
+    TimeSig time;         ///< The new time signature, where it was written.
+};
+
 /// @brief A whole `.fuga` file.
 struct Score {
-    std::vector<Use> uses;                  ///< The libraries it uses, in order. Empty if none.
-    KeySig key;                             ///< Key signature.
-    TimeSig time;                           ///< Time signature.
+    std::vector<Use> uses;  ///< The libraries it uses, in order. Empty if none.
+    KeySig key;             ///< The key it starts in.
+    TimeSig time;           ///< The time signature it starts with.
+    /// @brief Where the music changes the key, by bar, written in any voice or in the
+    ///        chords. Filled by expand(). Empty if it never changes.
+    std::vector<KeyChange> key_changes;
+    /// @brief Where the music changes the time signature, likewise.
+    std::vector<TimeChange> time_changes;
     std::optional<Tempo> tempo;             ///< The tempo it starts with, if the header has one.
     std::vector<Voice> voices;              ///< The voices. At least one, unless there are chords.
     std::vector<Phrase> phrases;            ///< Zero or more phrases.
@@ -334,6 +379,18 @@ const T* find_by_name(const std::vector<T>& declared, std::string_view name) {
     }
     return nullptr;
 }
+
+/// @brief The key of bar @p bar (from 0) of @p score: the last one written up to it.
+const KeySig& key_at(const Score& score, std::size_t bar);
+
+/// @brief The time signature of bar @p bar (from 0) of @p score, likewise.
+const TimeSig& time_at(const Score& score, std::size_t bar);
+
+/// @brief True if @p a and @p b are the same key: same tonic and mode.
+bool same_key(const KeySig& a, const KeySig& b);
+
+/// @brief True if @p a and @p b are the same time signature: `time 6/8` is not `time 3/4`.
+bool same_time(const TimeSig& a, const TimeSig& b);
 
 /// @brief The style of @p score: the one it declares, or classical.
 Style style_of(const Score& score);

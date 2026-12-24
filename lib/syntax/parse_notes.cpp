@@ -120,7 +120,7 @@ std::optional<int> Parser::parse_transposition() {
 }
 
 void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
-    ast::Call call{std::string(tok_.text), 0, tok_.loc, {}, {}, {}, {}};
+    ast::Call call = ast::call_to(std::string(tok_.text), tok_.loc);
     take_marks(call);
 
     // A note right after a name that is not a phrase written above is most
@@ -153,6 +153,8 @@ void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
             parse_dynamic();
         } else if (check(TokenKind::KwTempo)) {
             parse_tempo_mark();
+        } else if (check(TokenKind::KwKey) || check(TokenKind::KwTime)) {
+            parse_signature_mark(bar.events.empty());
         } else if (check(TokenKind::Note) || check(TokenKind::Rest)) {
             ast::Event event;
             take_marks(event);
@@ -179,6 +181,10 @@ void Parser::parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::stri
         }
         if (check(TokenKind::KwTempo)) {
             parse_tempo_mark();  // likewise
+            continue;
+        }
+        if (check(TokenKind::KwKey) || check(TokenKind::KwTime)) {
+            parse_signature_mark(true);  // a bar or a call starts after it
             continue;
         }
         if (check(TokenKind::Bar)) {

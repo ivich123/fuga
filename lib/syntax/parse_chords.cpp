@@ -48,6 +48,10 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
             parse_tempo_mark();  // likewise
             continue;
         }
+        if (check(TokenKind::KwKey) || check(TokenKind::KwTime)) {
+            parse_signature_mark(true);  // a bar or a call starts after it
+            continue;
+        }
         if (check(TokenKind::Bar)) {
             error_here("empty bar");
             advance();
@@ -85,7 +89,7 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
 
 void Parser::parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts) {
     const std::string name(tok_.text);
-    ast::Call call{name, 0, tok_.loc, {}, {}, {}, {}};
+    ast::Call call = ast::call_to(name, tok_.loc);
     take_marks(call);
     advance();
     add_calls(parts, call, parse_repeat());
@@ -109,6 +113,10 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
         }
         if (check(TokenKind::KwTempo)) {
             parse_tempo_mark();
+            continue;
+        }
+        if (check(TokenKind::KwKey) || check(TokenKind::KwTime)) {
+            parse_signature_mark(bar.events.empty());
             continue;
         }
         if (check(TokenKind::Slash)) {

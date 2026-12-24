@@ -47,7 +47,7 @@ public:
     /// @brief Expands every declaration, used or not.
     void expand_all() {
         for (const Decl& decl : declared_) {
-            if (!drums_.contains(decl.name)) bars_of({decl.name, 0, decl.loc, {}, {}, {}, {}});
+            if (!drums_.contains(decl.name)) bars_of(ast::call_to(decl.name, decl.loc));
         }
     }
 
@@ -212,8 +212,7 @@ public:
     /// @brief Expands every phrase of drums, used or not, so its mistakes are found.
     void expand_all() {
         for (const ast::Phrase& phrase : score_.phrases) {
-            if (drum_phrases_.contains(phrase.name))
-                of({phrase.name, 0, phrase.loc, {}, {}, {}, {}});
+            if (drum_phrases_.contains(phrase.name)) of(ast::call_to(phrase.name, phrase.loc));
         }
     }
 

@@ -53,6 +53,27 @@ bool Parser::parse_pattern(ast::Pattern& pattern) {
             if (check(TokenKind::Integer) || tok_.text == "rit" || tok_.text == "accel") advance();
             continue;
         }
+        if (check(TokenKind::KwKey) || check(TokenKind::KwTime)) {
+            const bool key = check(TokenKind::KwKey);
+            error_here(key ? "a pattern has no key: write it in the voice that plays it"
+                           : "a pattern has no time signature: it fills the bar where it is "
+                             "played, so write it in the voice that plays it");
+            advance();
+            // Skip the rest of it, `D major` or `3/4`: one mistake is enough.
+            if (key) {
+                if (check(TokenKind::PitchClass)) advance();
+                if (check(TokenKind::KwMajor) || check(TokenKind::KwMinor) ||
+                    (check(TokenKind::Identifier) && ast::mode_from_name(tok_.text))) {
+                    advance();
+                }
+            } else {
+                for (const TokenKind kind :
+                     {TokenKind::Integer, TokenKind::Slash, TokenKind::Integer}) {
+                    if (!accept(kind)) break;
+                }
+            }
+            continue;
+        }
         if (!check(TokenKind::Identifier)) {
             // One error for the whole run of cells without a drum.
             error_here("expected the name of a drum (e.g. kick), found " + describe_current());
