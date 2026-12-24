@@ -53,6 +53,22 @@ exit with code 1; **warnings** don't.
 The semantic checks (`unknown-instrument`, `unknown-chord`, `non-chord-tone`, `pickup`, `bar-length`, `voice-length`, `tie`, `range`,
 parallels, `voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
 
+## Styles
+
+`style jazz`, the last line of the header, says which warnings suit the music. Errors are
+the same in every style.
+
+| Warning                                | `classical` (default) | `jazz`             | `free` |
+|----------------------------------------|-----------------------|--------------------|--------|
+| `range`, `voice-length`                | yes                   | yes                | yes    |
+| `non-chord-tone`                       | yes                   | yes, with tensions | no     |
+| `parallel-fifths`, `parallel-octaves`  | yes                   | no                 | no     |
+| `voice-crossing`                       | yes                   | no                 | no     |
+
+In jazz, the tensions of a chord count as its notes: the 9th, #11 and 13th of a major chord,
+the 9th, 11th and 13th of a minor one, and on a dominant the altered ones too (b9, #9, b13).
+The natural 11th of a major chord still clashes with its third, so it is still reported.
+
 ## Allowing a warning
 
 `// fuga: allow <rule>` silences a rule where breaking it is intended:

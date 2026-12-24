@@ -14,7 +14,7 @@
    - Numbers (beats, beat units, durations) have no leading zeros: ":04"
      and "time 4/04" are errors.
    - Keywords are reserved and cannot be voice or phrase names:
-     key, time, pickup, tempo, phrase, voice, progression, chords, use, major,
+     key, time, pickup, tempo, style, phrase, voice, progression, chords, use, major,
      minor, r.
    - A string is a file path in double quotes: "lib/riffs.fuga". It ends on
      its line and has no escapes.
@@ -38,13 +38,15 @@ library      = { use_decl } , { phrase | progression } ;
 parts        = { use_decl } , { phrase | progression | voice } ;
 use_decl     = "use" , string ;
 
-header       = key_decl , time_decl , [ pickup_decl ] , [ tempo_decl ] ;   (* in this order *)
+header       = key_decl , time_decl , [ pickup_decl ] , [ tempo_decl ] , [ style_decl ] ;
+               (* in this order *)
 key_decl     = "key" , pitch_class , mode ;
 mode         = "major" | "minor" | "dorian" | "phrygian" | "lydian" | "mixolydian" | "locrian" ;
                (* the church modes are not reserved words: they only mean a mode here *)
 time_decl    = "time" , beats , "/" , denominator ;
 pickup_decl  = "pickup" , beats , "/" , denominator ;   (* shorter than a bar *)
 tempo_decl   = "tempo" , integer ;               (* quarter notes per minute, 1 to 400 *)
+style_decl   = "style" , ( "classical" | "jazz" | "free" ) ;   (* which warnings apply *)
 beats        = integer ;                        (* 1 to 64 *)
 
 voice        = "voice" , identifier , ( [ instrument ] , body | "from" , string ) ;

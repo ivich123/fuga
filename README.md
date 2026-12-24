@@ -129,7 +129,8 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Header          | `key D major`, `key Bb minor`, `time 3/4`, `time 6/8`   |
 | Modes           | `key D dorian`, `key G mixolydian`, and the other modes |
 | Pickup          | `pickup 1/4` (optional, after `time`): short first bar  |
-| Tempo           | `tempo 80` (optional, last in the header; quarters/min) |
+| Tempo           | `tempo 80` (optional, after `time`; quarters/min)       |
+| Style           | `style jazz` (optional, last in the header): see below  |
 | Notes           | `C4` (middle C), `F#3`, `Bb2`, `E##5`, `Dbb4`           |
 | Durations       | `:1` whole, `:2` half, `:4` quarter, `:8`, `:16`, `:32` |
 | Dotted values   | `:4.` (dotted quarter)                                  |
@@ -316,6 +317,18 @@ voices, chords or a header (`[not-a-library]`), a voice that its file does not h
   C–Abb is a diminished sixth, even though both span 7 semitones.
 
 Errors stop the MIDI output; warnings don't. Details: [`docs/rules.md`](docs/rules.md).
+
+### Styles
+
+A ninth is a mistake in a chorale and a colour in jazz. `style`, the last line of the header,
+says which kind of music a piece is, and so which warnings apply:
+
+- **`classical`**, the default: every rule.
+- **`jazz`**: no parallels or crossings, and the tensions of a chord (its 9th, its 13th,
+  the b9 of a dominant...) are not clashes.
+- **`free`**: only range and the length of the parts. For pop, rock or anything else.
+
+Errors are the same in every style. Details: [`docs/rules.md`](docs/rules.md#styles).
 
 ### Allowing a warning
 
