@@ -204,6 +204,20 @@ Chords share their bar equally, so `F G7` is half a bar each, unless they have a
 Any root works, such as `F#` or `Bb`, with these types: major (nothing), `m`, `dim`, `aug`,
 `sus2`, `sus4`, `6`, `m6`, `7`, `maj7`, `m7`, `m7b5`, `dim7`, `add9`, `9`, `maj9` and `m9`.
 
+`fugac --analyze` names every chord by what it does in the key, as a roman numeral, so the
+same progression reads the same in any key. Here, *Last Metro*:
+
+```console
+$ fugac --analyze examples/last_metro.fuga
+key C major
+bar   1  Fmaj9          IVmaj9
+bar   2  E7             V7/vi
+bar   3  Am9            vi9
+bar   4  Gm9 C9         v9 V9/IV
+```
+
+`V7/vi` is a secondary dominant: E7 does not belong to C major, but leads to Am, the vi.
+
 ### Using other files
 
 Phrases and progressions you use in many pieces can live in a file of their own, a
@@ -322,6 +336,7 @@ cannot be allowed, and a misspelled rule is reported.
 ```
 fugac <file.fuga> [-o <out.mid>] [--tempo <bpm>]   check and compile to MIDI
 fugac --check <file.fuga>                           diagnostics only
+fugac --analyze <file.fuga>                         the chords, bar by bar, as roman numerals
 fugac --dump-tokens <file.fuga>                     print the tokens
 fugac --dump-ast <file.fuga>                        print the syntax tree
 fugac --help | --version
