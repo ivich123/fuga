@@ -35,6 +35,7 @@
 
 - *The Crossing*: an original piece in six parts, with changes of key, time signature,
   tempo and dynamics, chords with another bass note, and each part in a file of its own.
+- *Für Elise*, by Beethoven, for piano, from a public domain edition.
 
 ## 0.4.0 — 2026-12-24
 

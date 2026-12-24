@@ -1,0 +1,115 @@
+// Für Elise (Bagatelle in A minor, WoO 59), by Ludwig van Beethoven, 1810.
+//
+// The notes are those of the Breitkopf & Härtel edition of 1888, as typeset by Stelios
+// Samelis for the Mutopia Project and placed in the public domain. The grace notes are
+// left out. Beethoven wrote few dynamics here: the pp at the start and at the arpeggio
+// are his, the others and the rit. before the last theme are a reading of the music.
+//
+// A rondo, A B A C A D A, written for a piano in seven voices: four for the right hand
+// and three for the left, because a voice plays one note at a time and the chords of
+// C and D need more. The theme and the episode in C major come back as phrases.
+//
+//   fugac examples/fur_elise.fuga -o fur_elise.mid
+
+key A minor
+time 3/8
+pickup 1/8
+tempo 72
+
+voice right on piano {
+  // A: the theme
+  @pp E5:16 D#5 | theme_right | A4:4 E5:16 D#5 | theme_right |
+  // B: the episode in C major
+  A4:8 r:16 B4 C5 D5 | episode_right | E5:8 r:16 D#5 E5 D#5 | theme_right |
+  A4:8 r:16 B4 C5 D5 | episode_right | E5:8 r:16 D#5 E5 D#5 | theme_right |
+  // C: the episode in F major
+  A4:8 r:16 C5 C5 C5 | key F major @p C5:4 F5:16. E5:32 | E5:8 D5 Bb5:16. A5:32 |
+  A5:16 G5 F5 E5 D5 C5 | Bb4:8 A4 A4:32 G4 A4 Bb4 | C5:4 D5:16 D#5 | E5:8. E5:16 F5 A4 |
+  C5:4 D5:16. B4:32 | @cresc C5:32 G5 G4 G5 A4 G5 B4 G5 C5 G5 D5 G5 |
+  E5:32 G5 C6 B5 A5 G5 F5 E5 D5 G5 F5 D5 | C5:32 G5 G4 G5 A4 G5 B4 G5 C5 G5 D5 G5 |
+  E5:32 G5 C6 B5 A5 G5 F5 E5 D5 G5 F5 D5 | @f E5:32 F5 E5 D#5 E5 B4 E5 D#5 E5 B4 E5 D#5 |
+  // back to the theme
+  key A minor @dim E5:8. B4:16 E5 D#5 | E5:8. B4:16 E5 D#5 | E5:16 D#5 E5 D#5 E5 D#5 |
+  @pp theme_right | A4:8 r:16 B4 C5 D5 | episode_right | E5:16 r r D#5 E5 D#5 |
+  theme_right |
+  // D: over a pedal on A
+  A4:8 r r | @p C#5:4. | D5:4 E5:16 F5 | F5:4 F5:8 | E5:4. | D5:4 C5:16 B4 | A4:4 A4:8 |
+  A4:8 C5 B4 | @cresc A4:4. | C#5:4. | D5:4 E5:16 F5 | F5:4 F5:8 | @ff F5:4. |
+  Eb5:4 D5:16 C5 | Bb4:4 A4:8 | @dim G#4:4 G#4:8 | A4:4 r:8 | B4:8 r r |
+  // an arpeggio, and down chromatically
+  @pp A3:16t C4 E4 A4 C5 E5 D5 C5 B4 | A4:16t C5 E5 A5 C6 E6 D6 C6 B5 |
+  tempo rit A5:16t C6 E6 A6 C7 E7 D7 C7 B6 | Bb6:16t A6 G#6 G6 F#6 F6 E6 D#6 D6 |
+  tempo 56 C#6:16t C6 B5 Bb5 A5 G#5 G5 F#5 F5 |
+  // A: the theme, the last time
+  tempo 72 @pp theme_right | A4:8 r:16 B4 C5 D5 | episode_right | E5:16 r r D#5 E5 D#5 |
+  theme_right | A4:8 r
+}
+
+voice right2 on piano {
+  @pp r:8 | r:4. * 43 | r:8 r:16 E4 F4 G4 | r:4. * 37 | @p Bb4:4. | A4:4 C#5:16 D5 |
+  D5:4 D5:8 | C5:4. | F4:4 E4:16 D4 | F#4:4 C4:8 | C4:8 E4 D4 | @cresc C4:4. | Bb4:4. |
+  A4:4 C#5:16 D5 | D5:4 D5:8 | @ff D5:4. | G4:4 F4:16 Eb4 | F4:4 F4:8 | @dim F4:4 F4:8 |
+  E4:4 r:8 | E4:8 r r | @pp r:4. | r:4. * 25 | r:4
+}
+
+voice right3 on piano {
+  @pp r:8 | r:4. * 43 | r:8 r:16 r r E4 | r:4. * 37 | @p G4:4. | F4:4 r:16 r | G#4:4 G#4:8 |
+  A4:4. | r:4. | C4:4 r:8 | r:4. | @cresc r:4. | G4:4. | F4:4 r:16 r | r:4. | @ff r:4. |
+  r:4. | D4:4 D4:8 | @dim D4:4 D4:8 | C4:4 r:8 | r:4. | @pp r:4. | r:4. * 25 | r:4
+}
+
+voice right4 on piano {
+  r:8 | r:4. * 81 | @p E4:4. | r:4. * 6 | @cresc r:4. | E4:4. | r:4. * 2 | @ff r:4. |
+  r:4. * 31 | r:4
+}
+
+voice left on piano {
+  @pp r:8 | theme_left | A2:16 E3 A3 r r:8 | theme_left | A2:16 E3 A3 r r:8 | episode_left |
+  r:16 D#5 E5 r r:8 | theme_left | A2:16 E3 A3 r r:8 | episode_left | r:16 D#5 E5 r r:8 |
+  theme_left | A2:16 E3 A3 Bb3 A3 G3 | @p F3:16 A3 C4 A3 C4 A3 | F3:16 Bb3 D4 Bb3 D4 Bb3 |
+  F3:16 E4 F3 E4 F3 E4 | F3:16 A3 C4 A3 C4 A3 * 2 | E3:16 A3 C4 A3 D3 F3 |
+  G3:16 E4 G3 E4 G3 F4 | @cresc C4:8 r:16 F4 E4 D4 | C4:8 F3 G3 | C4:8 r:16 F4 E4 D4 |
+  C4:8 F3 G3 | @f G#3:8 r r | r:4. * 3 | @pp theme_left | A2:16 E3 A3 r r:8 | episode_left |
+  r:16 D#5 E5 r r:8 | theme_left | A2:16 A2 A2 A2 A2 A2 | @p A2:16 A2 A2 A2 A2 A2 |
+  A2:16 A2 A2 A2 A2 A2 * 3 | D2:16 D2 D2 D2 D2 D2 | D#2:16 D#2 D#2 D#2 D#2 D#2 |
+  E2:16 E2 E2 E2 E2 E2 | @cresc A1:16 A2 A2 A2 A2 A2 | A2:16 A2 A2 A2 A2 A2 * 3 |
+  @ff Bb2:16 Bb2 Bb2 Bb2 Bb2 Bb2 | Bb2:16 Bb2 Bb2 Bb2 Bb2 Bb2 * 2 |
+  @dim B2:16 B2 B2 B2 B2 B2 | C3:4 r:8 | E3:8 r r | @pp A1:8 r A3 | A3:8 r A3 * 2 |
+  A3:8 r r | r:4. | @pp theme_left | A2:16 E3 A3 r r:8 | episode_left | r:16 D#5 E5 r r:8 |
+  theme_left | A1:8 r
+}
+
+voice left2 on piano {
+  @pp r:8 | r:4. * 43 | r:16 r r C4 C4 Bb3 | @p r:4. | r:4. | r:16 r G3 r G3 r | r:4. * 2 |
+  r:16 r r r D4 r | r:4. | @cresc E4:8 r:16 G4 G4 F4 | E4:8 A3 B3 | r:8 r:16 G4 G4 F4 |
+  E4:8 A3 B3 | @f B3:8 r r | r:4. * 25 | @p r:4. | r:4. * 3 | A2:16 A2 A2 A2 A2 A2 * 2 |
+  A2:16 A2 A2 A2 G#2 G#2 | @cresc A2:16 r r r r r | r:4. * 3 | @ff r:4. | r:4. * 2 |
+  @dim r:4. | r:4. | G#3:8 r r | @pp r:8 r C4 | C4:8 r C4 * 2 | C4:8 r r | r:4. | @pp r:4. |
+  r:4. * 20 | A2:8 r
+}
+
+voice left3 on piano {
+  @pp r:8 | r:4. * 43 | r:16 r r r r C4 | @p r:4. | r:4. | r:16 r Bb3 r Bb3 r | r:4. * 4 |
+  @cresc r:8 r:16 r r G4 | G4:8 r r | r:8 r:16 r r G4 | G4:8 r r | @f r:4. | r:4. * 42 |
+  @pp r:8 r E4 | E4:8 r E4 * 2 | E4:8 r r | r:4. * 22 | r:4
+}
+
+// --- The theme and the episode, one phrase per voice ---
+
+phrase theme_right {
+  E5:16 D#5 E5 B4 D5 C5 | A4:8 r:16 C4 E4 A4 | B4:8 r:16 E4 G#4 B4 | C5:8 r:16 E4 E5 D#5 |
+  E5:16 D#5 E5 B4 D5 C5 | A4:8 r:16 C4 E4 A4 | B4:8 r:16 E4 C5 B4
+}
+phrase theme_left {
+  r:4. | A2:16 E3 A3 r r:8 | E2:16 E3 G#3 r r:8 | A2:16 E3 A3 r r:8 | r:4. |
+  A2:16 E3 A3 r r:8 | E2:16 E3 G#3 r r:8
+}
+
+phrase episode_right {
+  E5:8. G4:16 F5 E5 | D5:8. F4:16 E5 D5 | C5:8. E4:16 D5 C5 | B4:8 r:16 E4 E5 r |
+  r:16 E5 E6 r r D#5
+}
+phrase episode_left {
+  C3:16 G3 C4 r r:8 | G2:16 G3 B3 r r:8 | A2:16 E3 A3 r r:8 | E2:16 E3 E4 r r E4 |
+  E5:16 r r D#5 E5 r
+}
