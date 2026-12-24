@@ -46,6 +46,7 @@ exit with code 1; **warnings** don't.
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
 | `dynamics`         | error    | [`lib/sema/checks/dynamics.cpp`](../lib/sema/checks/dynamics.cpp)      |
+| `tempo`            | error    | [`lib/sema/checks/tempo.cpp`](../lib/sema/checks/tempo.cpp)            |
 | `range`            | warning  | [`lib/sema/checks/range.cpp`](../lib/sema/checks/range.cpp)            |
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
@@ -54,7 +55,7 @@ exit with code 1; **warnings** don't.
 | `non-chord-tone`   | warning  | [`lib/sema/checks/chord_tones.cpp`](../lib/sema/checks/chord_tones.cpp) |
 | `directive`        | warning  | [`lib/sema/directives.cpp`](../lib/sema/directives.cpp)                |
 
-The semantic checks (`unknown-instrument`, `unknown-chord`, `non-chord-tone`, `pickup`, `bar-length`, `voice-length`, `tie`, `range`,
+The semantic checks (`unknown-instrument`, `unknown-chord`, `non-chord-tone`, `pickup`, `bar-length`, `voice-length`, `tie`, `dynamics`, `tempo`, `range`,
 parallels, `voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
 
 ## Styles
@@ -359,6 +360,25 @@ dynamics_mistakes.fuga:9:28: error: @dim goes from @f to @ff: a diminuendo ends 
 
 A dynamic that is not one of `@ppp` to `@fff`, `@cresc` and `@dim`, two levels or two changes
 in a row, or a dynamic with nothing after it, is a `syntax` error.
+
+## `tempo` (error)
+
+A tempo written in the music changes it for the whole piece, so the parts must agree: two
+different tempos, or a `rit` and an `accel`, at the same moment are an error, wherever they
+are written. The same tempo in several parts is fine.
+
+`tempo rit` must lead to a slower tempo written after it, and `tempo accel` to a faster one:
+from the tempo it starts at (that of the header, or 90) to the next one, which may be in
+another part.
+
+```
+tempo_mistakes.fuga:11:44: error: tempo rit goes from 120 to 140: a ritardando ends slower [tempo]
+tempo_mistakes.fuga:12:27: error: tempo 100 at the same moment as tempo 120 (line 11): the piece has one tempo at a time [tempo]
+tempo_mistakes.fuga:13:22: error: tempo accel needs a tempo to reach after it, faster than 140 [tempo]
+```
+
+A tempo that is not a number from 1 to 400, `rit` or `accel`, two tempos or two changes in
+a row, a tempo with nothing after it, or a tempo inside a pattern, is a `syntax` error.
 
 ## `tie` (error)
 
