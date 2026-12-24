@@ -111,3 +111,14 @@ TEST(Directives, OnlyActOnTheirOwnFile) {
     ASSERT_EQ(diags.all().size(), 1u);
     EXPECT_EQ(diags.all()[0].loc.file, 0u);
 }
+
+TEST(Directives, TheErrorsOfOtherFilesCannotBeAllowed) {
+    for (const char* rule : {"use-not-found", "recursive-use", "misplaced-use", "not-a-library",
+                             "unknown-voice", "not-a-part"}) {
+        const Checked c(low_bass(std::string("// fuga: allow ") + rule));
+        ASSERT_EQ(c.count("directive"), 1) << rule;
+        EXPECT_EQ(c.diags.all().front().message,
+                  "'" + std::string(rule) + "' is an error and cannot be allowed")
+            << rule;
+    }
+}
