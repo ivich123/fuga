@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### The theory library
+
+- `recognize_chords` names the chords some notes can be, the most likely first: inversions
+  (`C/E`), a missing fifth (C E Bb is `C7`), and every reading of ambiguous notes (C E G A
+  is `C6`, or `Am7/C`).
+
 ## 0.2.0 — 2026-12-23
 
 The first release. Download `fugac` for Linux (x86_64) or macOS (Apple Silicon) below, or

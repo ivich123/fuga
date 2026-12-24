@@ -4,8 +4,10 @@
 #include "fuga/theory/chord.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdlib>
+#include <tuple>
 
 namespace fuga::theory {
 
@@ -80,6 +82,25 @@ Pitch place(Pitch p, int lowest) {
     return p;
 }
 
+/// @brief Which of the twelve notes of the octave a pitch sounds as: C is 0, B is 11.
+int pitch_class(const Pitch& p) { return ((natural_semitone(p.letter) + p.alter) % 12 + 12) % 12; }
+
+/// @brief True if both are written with the same letter and accidental, in any octave.
+bool same_spelling(const Pitch& a, const Pitch& b) {
+    return a.letter == b.letter && a.alter == b.alter;
+}
+
+/// @brief A candidate and what decides its place in the list.
+struct Candidate {
+    ChordMatch match;
+    std::size_t misspelled = 0;  ///< Notes not written as the chord writes them.
+    std::size_t type_index = 0;  ///< Position of its type in chord_types(): simpler first.
+
+    [[nodiscard]] auto rank() const {
+        return std::tuple(match.no_fifth, misspelled, match.bass.has_value(), type_index);
+    }
+};
+
 }  // namespace
 
 std::optional<Chord> parse_chord(std::string_view symbol) {
@@ -129,6 +150,82 @@ std::string to_string(const Chord& chord) {
     std::string text(1, to_char(chord.root));
     text.append(static_cast<std::size_t>(std::abs(chord.alter)), chord.alter > 0 ? '#' : 'b');
     return text + chord.type;
+}
+
+std::vector<ChordMatch> recognize_chords(const std::vector<Pitch>& played) {
+    // What sounds: each pitch class once.
+    std::array<bool, 12> sounds{};
+    std::size_t different = 0;
+    for (const Pitch& p : played) {
+        bool& seen = sounds[static_cast<std::size_t>(pitch_class(p))];
+        if (!seen) ++different;
+        seen = true;
+    }
+    if (different < 3) return {};
+
+    const Pitch& lowest =
+        *std::min_element(played.begin(), played.end(),
+                          [](const Pitch& a, const Pitch& b) { return a.midi() < b.midi(); });
+
+    std::vector<Candidate> candidates;
+    const std::vector<ChordType>& types = chord_types();
+    for (const Pitch& root : played) {
+        // A root written twice (C3 and C4) gives the same chords: try it once.
+        const auto first = std::find_if(played.begin(), played.end(),
+                                        [&](const Pitch& p) { return same_spelling(p, root); });
+        if (&*first != &root) continue;
+
+        for (std::size_t t = 0; t < types.size(); ++t) {
+            const Chord chord{root.letter, root.alter, std::string(types[t].name),
+                              types[t].intervals};
+            const std::vector<Pitch> tones = notes(chord, 4);
+
+            std::array<bool, 12> in_chord{};
+            for (const Pitch& tone : tones)
+                in_chord[static_cast<std::size_t>(pitch_class(tone))] = true;
+            bool extra = false;
+            for (std::size_t pc = 0; pc < 12; ++pc) extra = extra || (sounds[pc] && !in_chord[pc]);
+            if (extra) continue;  // a note that is not in this chord
+
+            // Only a perfect fifth may be missing.
+            bool no_fifth = false;
+            bool other_missing = false;
+            for (std::size_t i = 0; i < tones.size(); ++i) {
+                if (sounds[static_cast<std::size_t>(pitch_class(tones[i]))]) continue;
+                (chord.intervals[i].is_perfect_fifth() ? no_fifth : other_missing) = true;
+            }
+            if (other_missing) continue;
+
+            std::size_t misspelled = 0;
+            for (const Pitch& p : played) {
+                const bool written_so =
+                    std::any_of(tones.begin(), tones.end(),
+                                [&](const Pitch& tone) { return same_spelling(p, tone); });
+                misspelled += written_so ? 0 : 1;
+            }
+
+            ChordMatch match{chord, std::nullopt, no_fifth};
+            if (pitch_class(lowest) != pitch_class(root)) match.bass = lowest;
+            candidates.push_back({std::move(match), misspelled, t});
+        }
+    }
+
+    std::stable_sort(candidates.begin(), candidates.end(),
+                     [](const Candidate& a, const Candidate& b) { return a.rank() < b.rank(); });
+    std::vector<ChordMatch> result;
+    for (Candidate& c : candidates) result.push_back(std::move(c.match));
+    return result;
+}
+
+std::string to_string(const ChordMatch& match) {
+    std::string text = to_string(match.chord);
+    if (match.bass) {
+        text += '/';
+        text += to_char(match.bass->letter);
+        text.append(static_cast<std::size_t>(std::abs(match.bass->alter)),
+                    match.bass->alter > 0 ? '#' : 'b');
+    }
+    return text;
 }
 
 }  // namespace fuga::theory

@@ -1,5 +1,5 @@
 /// @file chord.hpp
-/// @brief Chords: from a symbol such as `Am7` to its notes.
+/// @brief Chords: from a symbol such as `Am7` to its notes, and from notes back to a chord.
 
 #pragma once
 
@@ -46,5 +46,30 @@ std::vector<Pitch> voicing(const Chord& chord);
 
 /// @brief Writes the symbol of a chord: `Am7`.
 std::string to_string(const Chord& chord);
+
+/// @brief A chord that some notes can be.
+struct ChordMatch {
+    Chord chord;                ///< Its root and type.
+    std::optional<Pitch> bass;  ///< The lowest note, if it is not the root: the E of `C/E`.
+    bool no_fifth = false;      ///< Its perfect fifth is not played: C E Bb is a C7 without it.
+};
+
+/// @brief The chords that some notes can be, the most likely first.
+///
+/// Every note must belong to the chord, in any octave and as often as it likes. Only a
+/// perfect fifth may be missing, as players often leave it out. Notes are compared by
+/// how they sound, so the order is decided by, in turn:
+/// - no missing fifth;
+/// - the notes spelled as the chord spells them: E G# C is Caug/E before Eaug, which is
+///   spelled E G# B#, since how a note is written says what it is;
+/// - the root in the bass: C E G A is C6 before Am7/C;
+/// - the simpler type of chord.
+///
+/// @return An empty list if the notes are not a chord Fuga knows, or are fewer than three
+///         different ones: C and G alone could be major or minor.
+std::vector<ChordMatch> recognize_chords(const std::vector<Pitch>& notes);
+
+/// @brief Writes a match as a chord symbol, with its bass if it is not the root: `C/E`.
+std::string to_string(const ChordMatch& match);
 
 }  // namespace fuga::theory
