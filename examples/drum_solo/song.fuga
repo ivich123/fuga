@@ -1,0 +1,13 @@
+// Drum Solo. An original solo for Fuga, written as a small project in several files.
+//
+// lib/ holds patterns for any song: grooves and rudiments. parts/solo.fuga uses both
+// libraries and puts the solo together in sections, as phrases of patterns. This file only
+// says the tempo and takes the voice from there.
+//
+//   fugac examples/drum_solo/song.fuga -o drum_solo.mid
+
+key C major
+time 4/4
+tempo 100
+
+voice solo from "parts/solo.fuga"

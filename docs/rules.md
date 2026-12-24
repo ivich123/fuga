@@ -282,6 +282,10 @@ pattern is `unknown-phrase`, with a hint:
 unknown_pattern.fuga:12:20: error: 'rock' is a drum pattern: only a voice on drums plays it, as in `voice beat on drums { rock }` [unknown-phrase]
 ```
 
+A phrase that calls a pattern is a phrase of drums: only a voice on drums plays it, and the
+same hint is given if another voice calls it. A voice on drums can also call a phrase of
+rests, but not one with notes.
+
 The grid of a pattern is checked as it is read: every row must have the bars of the first
 one, with as many cells in each, and no bar may be empty. Those mistakes are `syntax`. A
 pattern lasts whole bars, so in a pickup the drums start with a rest: `r:4 | rock * 8`.

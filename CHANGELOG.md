@@ -6,7 +6,8 @@
 
 - Drums: a `pattern` is a grid with one row per drum, where `x` is a hit, `X` an accent, `g`
   a ghost note and `.` nothing, and the cells split the bar equally. A voice `on drums`
-  plays patterns, repeated with `* N`, on the drum channel of General MIDI.
+  plays patterns, repeated with `* N`, on the drum channel of General MIDI. A phrase can
+  group patterns, and patterns can live in libraries and files of parts, like phrases.
 
 ### The checks
 
@@ -14,6 +15,12 @@
   checked as it is read.
 - The errors of `use` and of files of parts are now reported as errors that cannot be
   allowed, instead of as unknown rules, in a `// fuga: allow`.
+
+### Examples
+
+- *Night Bus* has drums, in a file of their own, written as phrases of patterns.
+- *Drum Solo*, a solo with grooves and rudiments in libraries, and *Metal Solo*, a fast one
+  with double bass, a blast beat and sextuplets down the toms.
 
 ## 0.3.0 — 2026-12-24
 

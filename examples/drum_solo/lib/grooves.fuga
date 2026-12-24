@@ -1,0 +1,31 @@
+// Grooves: what the drums play under a band, for any song. Used by parts/solo.fuga.
+
+// Funk in sixteenths: the hi-hat leans on the eighths, the snare has ghost notes around
+// its backbeat, and the kick plays off the beat.
+pattern funk {
+  hat   X x x x X x x x X x x x X x x x
+  snare . . . . X . . g . g . . X . . g
+  kick  x . . x . . x . . . x . . . . .
+}
+
+// The same, with the hi-hat opening on the last sixteenth, into the next bar.
+pattern funk_open {
+  ohat  . . . . . . . . . . . . . . . x
+  hat   X x x x X x x x X x x x X x x .
+  snare . . . . X . . g . g . . X . . g
+  kick  x . . x . . x . . . x . . . . .
+}
+
+// A shuffle: twelve cells, the eighth-note triplets of a 4/4 bar. The ride swings, and
+// the snare lands on 3 with ghost notes in between: a half-time shuffle.
+pattern shuffle {
+  ride  x . x x . x x . x x . x
+  snare . . g . . g X . g . . g
+  kick  x . . . . x . . . x . .
+}
+
+pattern half_time {
+  hat   x x x x x x x x
+  snare . . . . X . . .
+  kick  x . . x . . x .
+}

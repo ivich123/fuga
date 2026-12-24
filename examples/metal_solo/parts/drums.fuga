@@ -1,0 +1,18 @@
+// The metal solo: the grooves and fills of the libraries, put together in sections of four
+// or eight bars.
+
+use "../lib/grooves.fuga"
+use "../lib/fills.fuga"
+
+phrase intro          { stops * 3 | sextuplet_run }
+phrase double_part    { double_bass * 3 | linear | double_bass * 3 | sextuplet_run }
+phrase gallop_part    { gallop * 3 | doubles_around | gallop * 3 | snare_rise }
+phrase blast_part     { blast * 7 | sextuplet_run }
+phrase breakdown_part { breakdown * 3 | stops | breakdown * 3 | triplet_bass }
+phrase fills_part     { linear | sextuplet_run | doubles_around | sextuplet_run |
+                        linear * 2 | sextuplet_run * 2 }
+phrase ending         { double_bass * 2 | snare_rise | last_hit }
+
+voice solo on drums {
+  intro | double_part | gallop_part | blast_part | breakdown_part | fills_part | ending
+}

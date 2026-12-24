@@ -1,0 +1,7 @@
+// Used by 08: patterns in a library, for any song.
+
+pattern rock {
+  hat   x x x x x x x x
+  snare . . x . . . x .
+  kick  x . . x x . . .
+}

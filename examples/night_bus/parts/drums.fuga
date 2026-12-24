@@ -1,0 +1,82 @@
+// The drums of Night Bus: a pop groove, with ghost notes on the snare in the verse, the kick
+// pushing on eighths in the pre-chorus, and a crash and an open hi-hat in the choruses.
+// Each section is a phrase made of patterns.
+
+// --- Patterns: one bar each, eighths unless they say otherwise ---
+
+pattern intro_beat {
+  hat   x . x . x . x .
+  rim   . . x . . . x .
+}
+
+pattern groove {
+  hat   x x x x x x x x
+  snare . . X . . g X .
+  kick  x . . x . . x .
+}
+
+pattern build {
+  hat   x x x x x x x x
+  snare . . X . . . X .
+  kick  x . x . x . x .
+}
+
+pattern drive {
+  ohat  . . . . . . . x
+  hat   x x x x x x x .
+  snare . . X . . . X .
+  kick  x . . x x . x .
+}
+
+pattern drive_crash {
+  crash X . . . . . . .
+  ohat  . . . . . . . x
+  hat   . x x x x x x .
+  snare . . X . . . X .
+  kick  x . . x x . x .
+}
+
+pattern half {
+  ride  x x x x x x x x
+  snare . . . . X . . .
+  kick  x . . . . . x .
+}
+
+pattern fill {
+  hat   x x x x . . . .
+  snare . . . . x x X X
+  kick  x . . . . . . .
+}
+
+// Sixteenths, getting louder.
+pattern build_fill {
+  snare g g g g x x x x x x x x X X X X
+  kick  x . . . x . . . x . . . x . . .
+}
+
+pattern tom_fill {
+  snare x x x x . . . . . . . . . . . .
+  tom1  . . . . x x x x . . . . . . . .
+  tom2  . . . . . . . . x x x x . . . .
+  floor . . . . . . . . . . . . x x X X
+}
+
+pattern ending {
+  crash X . . . . . . .
+  kick  x . . . . . . .
+}
+
+// --- Sections ---
+
+phrase verse_drums  { groove * 7 | fill }
+phrase pre_drums    { build * 3 | build_fill }
+phrase chorus_drums { drive_crash | drive * 6 | fill }
+
+voice drums on drums {
+  r:1 * 2 | intro_beat * 2 |              // intro: they come in on bar 3
+  verse_drums | pre_drums | chorus_drums |
+  verse_drums | pre_drums | chorus_drums |
+  half * 3 | tom_fill |                   // bridge, in half time
+  drive_crash | drive * 7 |               // last chorus
+  half * 3 | ending                       // outro
+}

@@ -1,0 +1,12 @@
+// Used by 08: the drums of a song, in a file of parts, with the patterns of a library.
+
+use "grooves.fuga"
+
+pattern fill {
+  snare x x x x x x . .
+  floor . . . . . . x x
+}
+
+phrase verse_drums { rock * 3 | fill }
+
+voice beat on drums { verse_drums * 2 }

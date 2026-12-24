@@ -217,3 +217,35 @@ TEST(Loader, PhrasesOfAFileOfPartsComeWithIt) {
     EXPECT_EQ(l.diags.all()[0].rule, "duplicate-phrase");
     EXPECT_EQ(l.file_of(l.diags.all()[0]), "song.fuga");
 }
+
+// --- Drums from other files -----------------------------------------------------
+
+TEST(Loader, DrumsFromLibrariesAndFilesOfParts) {
+    const auto dir = scratch("drums");
+    write(dir / "lib" / "grooves.fuga", "pattern rock { hat x x x x\n kick x . x . }\n");
+    write(dir / "parts" / "drums.fuga",
+          "use \"../lib/grooves.fuga\"\npattern fill { snare x x x x }\n"
+          "phrase verse { rock * 3 | fill }\nvoice beat on drums { verse * 2 }\n");
+    write(dir / "song.fuga",
+          "key C major\ntime 4/4\nvoice bass on bass { C2:1 * 8 }\n"
+          "voice beat from \"parts/drums.fuga\"\n");
+    LoadedFile l((dir / "song.fuga").string());
+    EXPECT_FALSE(l.diags.has_errors());
+    ASSERT_EQ(l.score.voices.size(), 2u);
+    EXPECT_TRUE(l.score.voices[1].is_drums());
+    EXPECT_EQ(l.score.voices[1].bars.size(), 8u);
+    EXPECT_EQ(l.score.patterns.size(), 2u);  // rock from the library, fill from the part
+}
+
+TEST(Loader, DuplicatePatternInTwoFiles) {
+    const auto dir = scratch("duplicate_pattern");
+    write(dir / "a.fuga", "pattern rock { hat x }\n");
+    write(dir / "b.fuga", "pattern rock { kick x }\n");
+    write(dir / "song.fuga",
+          "use \"a.fuga\"\nuse \"b.fuga\"\nkey C major\ntime 4/4\n"
+          "voice d on drums { rock }\n");
+    LoadedFile l((dir / "song.fuga").string());
+    ASSERT_EQ(l.diags.all().size(), 1u);
+    EXPECT_EQ(l.diags.all()[0].rule, "duplicate-pattern");
+    EXPECT_EQ(l.file_of(l.diags.all()[0]), "b.fuga");
+}

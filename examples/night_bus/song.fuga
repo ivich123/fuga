@@ -1,5 +1,6 @@
 // Night Bus. An original song for Fuga, in the style of today's pop: four chords that go
-// round, a lead that answers itself, and a band that comes in one part at a time.
+// round, a lead that answers itself, and a band with drums that comes in one part at a
+// time.
 //
 // A project in several files. The harmony is a library in lib/, and every part of the band
 // lives in a file of its own in parts/, which this song takes with `voice ... from`. So this
@@ -17,6 +18,7 @@ voice lead from "parts/lead.fuga"
 voice guitar from "parts/rhythm.fuga"
 voice bass from "parts/rhythm.fuga"
 voice pad from "parts/strings.fuga"
+voice drums from "parts/drums.fuga"
 
 chords on electric_piano {
   loop |                                  // intro

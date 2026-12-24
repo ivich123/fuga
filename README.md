@@ -73,9 +73,16 @@ that the song [uses](#using-other-files):
 ([listen](examples/rain_on_glass/song.mp3)).
 
 *Night Bus* is an original song in the style of today's pop, for flute, electric guitar,
-bass, strings and electric piano. Every part of the band is in a file of its own, and the
+bass, strings, electric piano and drums. Every part of the band is in a file of its own, and the
 song is the index that brings them together:
 [`examples/night_bus/`](examples/night_bus/) ([listen](examples/night_bus/song.mp3)).
+
+And a *Drum Solo*, with grooves and rudiments in libraries: funk in sixteenths with ghost
+notes, a shuffle in triplets, and a paradiddle around the toms:
+[`examples/drum_solo/`](examples/drum_solo/) ([listen](examples/drum_solo/song.mp3)).
+*Metal Solo* goes faster: double bass, a gallop, a blast beat and sextuplets down the toms
+at 180 BPM: [`examples/metal_solo/`](examples/metal_solo/)
+([listen](examples/metal_solo/song.mp3)).
 
 ## Quick start
 
@@ -258,7 +265,7 @@ voice bass from "parts/rhythm.fuga"     // a file can hold several voices
 ```
 
 The instrument and the phrases come with the voice, so the piece reads as an index: the key,
-the chords and who plays. [`examples/night_bus/`](examples/night_bus/) is a song of five
+the chords and who plays. [`examples/night_bus/`](examples/night_bus/) is a song of six
 parts written this way.
 
 ### Instruments
@@ -299,7 +306,16 @@ voice beat on drums { r:1 | rock * 7 | fill }
 The cells split the bar equally, so 8 cells in 4/4 are eighths, 16 are sixteenths and 12 are
 triplet eighths; each bar of a pattern can have its own number, and bars are split with `|`.
 A voice `on drums` plays the patterns, repeated with `* N`, with bars of rest between them,
-on the drum channel of General MIDI. The drums are `kick`, `snare`, `rim`, `clap`, `hat`,
+on the drum channel of General MIDI. A phrase can group patterns, to write the drums of a
+section once, and patterns can live in a library or in a file of parts, like phrases
+([`examples/drum_solo/`](examples/drum_solo/) is written this way):
+
+```
+phrase verse_drums { groove * 7 | fill }
+
+voice beat on drums { verse_drums * 2 | chorus_drums }
+```
+ The drums are `kick`, `snare`, `rim`, `clap`, `hat`,
 `ohat`, `pedal`, `tom1`, `tom2`, `floor`, `crash`, `ride`, `bell`, `splash`, `china`,
 `cowbell` and `tambourine`.
 

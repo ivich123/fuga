@@ -1,0 +1,44 @@
+// Fast fills, for the end of a phrase or for a solo. Used by parts/drums.fuga.
+
+// Sextuplets down the kit: twenty-four cells, six on each drum, the kick on every beat.
+pattern sextuplet_run {
+  snare X x x x x x . . . . . . . . . . . . . . . . . .
+  tom1  . . . . . . X x x x x x . . . . . . . . . . . .
+  tom2  . . . . . . . . . . . . X x x x x x . . . . . .
+  floor . . . . . . . . . . . . . . . . . . X x x x x x
+  kick  x . . . . . x . . . . . x . . . . . x . . . . .
+}
+
+// A linear fill: right hand, left hand, foot, never two at once.
+pattern linear {
+  snare X . . X . . X . . X . . X . . .
+  tom1  . x . . x . . x . . x . . x . .
+  kick  . . x . . x . . x . . x . . x x
+}
+
+// Double strokes around the toms, and two on the snare.
+pattern doubles_around {
+  tom1  x x . . . . . . x x . . . . . .
+  tom2  . . x x . . . . . . x x . . . .
+  floor . . . . x x . . . . . . x x . .
+  snare . . . . . . X X . . . . . . X X
+  kick  x . . . x . . . x . . . x . . .
+}
+
+// The snare growing over the double bass: from ghost notes to accents.
+pattern snare_rise {
+  snare g g g g x x x x x x x x X X X X
+  kick  x x x x x x x x x x x x x x x x
+}
+
+// Stops: the china and the kick together, and silence between them.
+pattern stops {
+  china X . X . . X . .
+  kick  x . x . . x . .
+}
+
+pattern last_hit {
+  crash X . . . . . . .
+  china X . . . . . . .
+  kick  x . . . . . . .
+}
