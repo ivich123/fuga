@@ -15,9 +15,6 @@ namespace fuga::sema {
 
 namespace {
 
-/// @brief Which of the twelve notes of the octave a pitch sounds as: C is 0, B is 11.
-int pitch_class(const theory::Pitch& p) { return ((p.midi() % 12) + 12) % 12; }
-
 /// @brief The chord sounding at @p time, or nullptr after the last chord.
 const TimedChord* chord_at(const std::vector<TimedChord>& chords, theory::Rational time) {
     for (const TimedChord& c : chords) {
@@ -83,10 +80,10 @@ void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags) {
                 const bool new_chord = start == timed->start && changes(chords, *timed);
                 if (in_bar != theory::Rational(0) && !new_chord) continue;
 
-                const int pc = pitch_class(to_theory(ev.pitch));
+                const int pc = theory::pitch_class(to_theory(ev.pitch));
                 bool belongs = false;
                 for (const theory::Pitch& tone : theory::notes(*chord, 4)) {
-                    belongs = belongs || pitch_class(tone) == pc;
+                    belongs = belongs || theory::pitch_class(tone) == pc;
                 }
                 if (belongs) continue;
 

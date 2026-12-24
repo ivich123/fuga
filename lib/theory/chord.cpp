@@ -82,9 +82,6 @@ Pitch place(Pitch p, int lowest) {
     return p;
 }
 
-/// @brief Which of the twelve notes of the octave a pitch sounds as: C is 0, B is 11.
-int pitch_class(const Pitch& p) { return ((natural_semitone(p.letter) + p.alter) % 12 + 12) % 12; }
-
 /// @brief True if both are written with the same letter and accidental, in any octave.
 bool same_spelling(const Pitch& a, const Pitch& b) {
     return a.letter == b.letter && a.alter == b.alter;
