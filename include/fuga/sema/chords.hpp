@@ -14,9 +14,12 @@ namespace fuga::sema {
 
 /// @brief A chord and when it sounds, in whole notes from the start.
 struct TimedChord {
-    theory::Rational start;              ///< When it starts.
-    theory::Rational end;                ///< When it ends.
-    std::optional<theory::Chord> chord;  ///< The chord, or std::nullopt for a rest.
+    theory::Rational start;               ///< When it starts.
+    theory::Rational end;                 ///< When it ends.
+    std::optional<theory::Chord> chord;   ///< The chord, or std::nullopt for a rest.
+    std::optional<ast::Dynamic> dynamic;  ///< A level written just before it.
+    std::optional<ast::Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
+    SourceLoc loc;                        ///< Where it was written.
 };
 
 /// @brief Places the chords of a score in time.

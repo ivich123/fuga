@@ -53,6 +53,10 @@ void check_voice_crossing(const ast::Score& score, DiagnosticEngine& diags);
 ///        theory::instruments.
 void check_instruments(const ast::Score& score, DiagnosticEngine& diags);
 
+/// @brief Rule `dynamics` (error): `@cresc` must lead to a louder level written after it,
+///        and `@dim` to a softer one: `@p @cresc C4 D4 @f E4`.
+void check_dynamics(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Rule `unknown-drum` (error): each row of a pattern must name a drum of the kit:
 ///        `kick`, `snare`, `hat`... (see theory::drums()).
 void check_drums(const ast::Score& score, DiagnosticEngine& diags);
