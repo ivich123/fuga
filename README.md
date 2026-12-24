@@ -72,6 +72,11 @@ that the song [uses](#using-other-files):
 [`examples/rain_on_glass/`](examples/rain_on_glass/)
 ([listen](examples/rain_on_glass/song.mp3)).
 
+*Night Bus* is an original song in the style of today's pop, for flute, electric guitar,
+bass, strings and electric piano. Every part of the band is in a file of its own, and the
+song is the index that brings them together:
+[`examples/night_bus/`](examples/night_bus/) ([listen](examples/night_bus/song.mp3)).
+
 ## Quick start
 
 ### Download
@@ -236,7 +241,8 @@ voice bass from "parts/rhythm.fuga"     // a file can hold several voices
 ```
 
 The instrument and the phrases come with the voice, so the piece reads as an index: the key,
-the chords and who plays.
+the chords and who plays. [`examples/night_bus/`](examples/night_bus/) is a song of five
+parts written this way.
 
 ### Instruments
 

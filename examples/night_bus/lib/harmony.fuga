@@ -1,0 +1,16 @@
+// The harmony of Night Bus, in E minor. The electric piano plays every chord on a
+// 3 + 3 + 2 rhythm (dotted quarter, dotted quarter, quarter), the pulse of a lot of pop.
+
+// i - VI - III - VII: it never settles, so it can go round and round.
+progression loop { Em:4. Em Em:4 | C:4. C C:4 | G:4. G G:4 | D:4. D D:4 }
+
+// Up to D and held there: the chorus is coming.
+progression pre { Am:4. Am Am:4 | C:4. C C:4 | D:4. D D:4 | D:2 D }
+
+// It starts on C, a lift after the verse, and comes home to Em.
+progression chorus_chords {
+  C:4. C C:4 | D:4. D D:4 | Bm:4. Bm Bm:4 | Em:4. Em Em:4 |
+  C:4. C C:4 | D:4. D D:4 | Em:4. Em Em:4 | Em:1
+}
+
+progression bridge { Am:1 | Em:1 | C:1 | D:1 }

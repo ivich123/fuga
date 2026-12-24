@@ -1,0 +1,50 @@
+// The rhythm section of Night Bus: an electric guitar and a bass, two voices in one file.
+// The song takes each one by its name: `voice bass from "parts/rhythm.fuga"`.
+
+// --- Guitar: one arpeggio per chord, in eighths ---
+
+phrase arp_em { E3:8 B3 E4 G4 B4 G4 E4 B3 }
+phrase arp_c  { C3:8 G3 C4 E4 G4 E4 C4 G3 }
+phrase arp_g  { G3:8 D4 G4 B4 D5 B4 G4 D4 }
+phrase arp_d  { D3:8 A3 D4 F#4 A4 F#4 D4 A3 }
+phrase arp_am { A3:8 E4 A4 C5 E5 C5 A4 E4 }
+phrase arp_bm { B2:8 F#3 B3 D4 F#4 D4 B3 F#3 }
+
+phrase guitar_loop   { arp_em | arp_c | arp_g | arp_d }
+phrase guitar_pre    { arp_am | arp_c | arp_d | arp_d }
+phrase guitar_chorus { arp_c | arp_d | arp_bm | arp_em | arp_c | arp_d | arp_em | arp_em }
+
+voice guitar on electric_guitar {
+  guitar_loop |                                     // intro: the guitar starts alone
+  guitar_loop * 2 | guitar_pre | guitar_chorus |
+  guitar_loop * 2 | guitar_pre | guitar_chorus |
+  r:1 * 4 | guitar_chorus |                         // it rests in the bridge
+  arp_em | arp_c | arp_g | E3:1
+}
+
+// --- Bass: the root on the beat, and a push just before the next one ---
+
+phrase bass_loop {
+  E2:4. E2:8 r E2 B1:4 | C2:4. C2:8 r C2 G1:4 | G1:4. G1:8 r G1 D2:4 | D2:4. D2:8 r D2 A1:4
+}
+
+phrase bass_pre {
+  A1:4. A1:8 r A1 E2:4 | C2:4. C2:8 r C2 G1:4 | D2:4. D2:8 r D2 A1:4 | D2:4. D2:8 F#2 A2 F#2:4
+}
+
+// Straight eighths in the chorus, to drive it.
+phrase bass_chorus {
+  C2:8 C2 C2 C2 C2 C2 G1 G1 | D2:8 D2 D2 D2 D2 D2 A1 A1 | B1:8 B1 B1 B1 B1 B1 F#1 F#1 |
+  E2:8 E2 E2 E2 E2 E2 B1 B1 | C2:8 C2 C2 C2 C2 C2 G1 G1 | D2:8 D2 D2 D2 D2 D2 A1 A1 |
+  E2:8 E2 E2 E2 E2 E2 B1 B1 | E2:4 r B1 D2
+}
+
+phrase bass_bridge { A1:2. E2:4 | E2:2. B1:4 | C2:2. G1:4 | D2:2 F#2:4 A2 }
+
+voice bass on bass {
+  r:1 * 4 |                                         // it comes in with the verse
+  bass_loop * 2 | bass_pre | bass_chorus |
+  bass_loop * 2 | bass_pre | bass_chorus |
+  bass_bridge | bass_chorus |
+  E2:1 | C2:1 | G1:1 | E1:1
+}

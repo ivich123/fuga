@@ -1,0 +1,27 @@
+// The lead of Night Bus, on a flute. Short phrases that start after the beat and answer
+// each other, as a singer would.
+
+voice lead on flute {
+  r:1 * 4 |                       // intro
+  verse | pre | chorus |
+  verse | pre | chorus |
+  bridge | chorus |
+  outro
+}
+
+phrase verse {
+  r:4 E4:8 G4 B4:4 A4:8 G4 | G4:4. E4:8 E4:2 | r:4 D4:8 G4 B4:4 A4:8 G4 | A4:2. r:4 |
+  r:4 E4:8 G4 B4:4 D5:8 B4 | C5:4. B4:8 G4:2 | r:4 B4:8 D5 D5:4 E5:8 D5 | F#5:2 E5:4 D5
+}
+
+phrase pre { E5:4. D5:8 C5:4 A4 | G4:4. A4:8 C5:4 E5 | F#5:4. E5:8 D5:4 A4 | A4:2 r:4 D5 }
+
+phrase chorus {
+  E5:4. E5:8 E5:4 D5:8 C5 | D5:4. D5:8 D5:4 C5:8 B4 | B4:4. A4:8 B4:4 D5 | E5:2. r:4 |
+  E5:4. E5:8 G5:4 E5:8 D5 | F#5:4. E5:8 D5:4 A4 | G5:4. F#5:8 E5:4 B4 | E5:1
+}
+
+// Triplets: three quarters in the time of two.
+phrase bridge { A4:4t C5 E5 A5:2 | G5:4t F#5 E5 B4:2 | C5:4t E5 G5 E5:2 | F#5:2 A5 }
+
+phrase outro { E5:2 B4 | C5:1 | B4:2 D5 | E5:1 }

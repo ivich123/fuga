@@ -1,0 +1,14 @@
+// The strings of Night Bus: a pad under the choruses and the bridge, one long note per
+// chord, below the lead so they never get in its way.
+
+phrase pad_chorus { G4:1 | F#4:1 | F#4:1 | G4:1 | G4:1 | A4:1 | B4:1 | B4:1 }
+phrase pad_bridge { E4:1 | E4:1 | E4:1 | F#4:1 }
+
+voice pad on strings {
+  r:1 * 16 |              // intro, verse and pre-chorus
+  pad_chorus |
+  r:1 * 12 |              // the second verse is lighter
+  pad_chorus |
+  pad_bridge | pad_chorus |
+  E4:1 | E4:1 | D4:1 | E4:1
+}
