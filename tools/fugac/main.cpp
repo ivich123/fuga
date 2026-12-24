@@ -136,8 +136,12 @@ void print_analysis(const fuga::ast::Score& score) {
         std::printf("no chords to analyze\n");
         return;
     }
-    std::printf("key %s\n", fuga::theory::to_string(fuga::sema::to_theory(score.key)).c_str());
+    std::string key;
     for (const fuga::sema::BarHarmony& bar : bars) {
+        if (bar.key != key) {  // the first bar, and where the music changes the key
+            key = bar.key;
+            std::printf("key %s\n", key.c_str());
+        }
         std::string chords;
         std::string numerals;
         for (std::size_t i = 0; i < bar.chords.size(); ++i) {
