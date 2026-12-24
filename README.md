@@ -23,9 +23,10 @@ parallel_fifths.fuga:10:22: warning: parallel fifths between 'soprano' and 'bass
 parallel_fifths.fuga:10:25: warning: parallel fifths between 'soprano' and 'bass' (D5-G2 -> C5-F2) [parallel-fifths]
 ```
 
-> **Status:** v0.4. The pipeline works end to end (lexer, parser, semantic checks, MIDI
-> output), it is enough to write whole songs with drums, and it understands their harmony.
-> See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
+> **Status:** v0.5. The pipeline works end to end (lexer, parser, semantic checks, MIDI
+> output), it is enough to write whole songs with drums, dynamics and changes of tempo, key
+> and time, and it understands their harmony. See the [changelog](CHANGELOG.md) and the
+> [roadmap](#roadmap).
 
 ## Why
 
@@ -111,8 +112,8 @@ Each [release](https://github.com/ivich123/fuga/releases) has `fugac` for Linux 
 and macOS (Apple Silicon):
 
 ```sh
-tar -xzf fugac-0.4.0-macos-arm64.tar.gz
-cd fugac-0.4.0-macos-arm64
+tar -xzf fugac-0.5.0-macos-arm64.tar.gz
+cd fugac-0.5.0-macos-arm64
 ./fugac --version
 ```
 
@@ -536,12 +537,14 @@ examples/      real pieces
   style profiles (classical, jazz, free).
 - **v0.4 — Drums:** done. Patterns written as a grid, with accents and ghost notes, voices
   on drums, phrases that group patterns, and patterns in other files.
-- **v0.5 — An accompanist:** a first version that listens to a MIDI keyboard, follows the
+- **v0.5 — Expression:** done. Dynamics with crescendos and diminuendos, chords with
+  another bass note (`C/E`), tempo changes with `rit` and `accel`, key and time changes in
+  the middle of a piece, and transpositions by an exact interval.
+- **v0.6 — An accompanist:** a first version that listens to a MIDI keyboard, follows the
   chords you play and plays along, sounding through any MIDI synthesizer.
-- **Later:** dynamics and articulations, key and time changes, chords with
-  another bass note (`C/E`); an audio backend with its own language for instruments,
-  compiled with LLVM, as a project of its own; a language server for editors, MusicXML and
-  LilyPond export, a web playground (WebAssembly).
+- **Later:** articulations and ornaments; an audio backend with its own language for
+  instruments, compiled with LLVM, as a project of its own; a language server for editors,
+  MusicXML and LilyPond export, a web playground (WebAssembly).
 
 ## License
 

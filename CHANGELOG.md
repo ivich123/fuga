@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-24
+
+Expression: dynamics, tempo changes, key and time changes in the middle of a piece, chords
+with another note in the bass, and transpositions by an exact interval. Download `fugac` for
+Linux (x86_64) or macOS (Apple Silicon) below.
 
 ### The language
 
