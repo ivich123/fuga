@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-24
+
+Drums: patterns written as a grid, as on a drum machine, with accents and ghost notes,
+played by a voice on drums on the drum channel of General MIDI. Download `fugac` for Linux
+(x86_64) or macOS (Apple Silicon) below.
 
 ### The language
 
