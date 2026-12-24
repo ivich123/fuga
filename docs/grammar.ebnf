@@ -40,7 +40,8 @@ use_decl     = "use" , string ;
 
 header       = key_decl , time_decl , [ pickup_decl ] , [ tempo_decl ] ;   (* in this order *)
 key_decl     = "key" , pitch_class , mode ;
-mode         = "major" | "minor" ;
+mode         = "major" | "minor" | "dorian" | "phrygian" | "lydian" | "mixolydian" | "locrian" ;
+               (* the church modes are not reserved words: they only mean a mode here *)
 time_decl    = "time" , beats , "/" , denominator ;
 pickup_decl  = "pickup" , beats , "/" , denominator ;   (* shorter than a bar *)
 tempo_decl   = "tempo" , integer ;               (* quarter notes per minute, 1 to 400 *)
