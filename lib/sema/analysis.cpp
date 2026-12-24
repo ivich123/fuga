@@ -13,10 +13,11 @@ std::vector<BarHarmony> analyze_harmony(const ast::Score& score) {
     std::vector<BarHarmony> result;
     if (!score.chords) return result;
 
-    const theory::Key key = to_theory(score.key);
     for (std::size_t i = 0; i < score.chords->bars.size(); ++i) {
+        const theory::Key key = to_theory(ast::key_at(score, i));
         BarHarmony bar;
         bar.bar = i + 1;
+        bar.key = theory::to_string(key);
         for (const ast::ChordEvent& event : score.chords->bars[i].events) {
             const std::string written = event.symbol.empty() ? "r" : event.symbol;
             if (!bar.chords.empty() && bar.chords.back() == written) continue;  // played again

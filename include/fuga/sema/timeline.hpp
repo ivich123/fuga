@@ -42,6 +42,13 @@ struct Slice {
 /// @brief Number of bars of a score: those of its longest voice, or its chords.
 std::size_t bar_count(const ast::Score& score);
 
+/// @brief How long bar @p index (from 0) should last: a bar of the time signature in force
+///        there, or the pickup for the first bar, if there is one.
+theory::Rational expected_length(const ast::Score& score, std::size_t index);
+
+/// @brief When bar @p index (from 0) starts, if every bar before it lasts what it should.
+theory::Rational bar_start(const ast::Score& score, std::size_t index);
+
 /// @brief Total duration of the notes of a bar, in whole notes.
 theory::Rational duration_of(const ast::Bar& bar);
 

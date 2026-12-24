@@ -15,10 +15,8 @@ namespace {
 
 /// @brief How long the bar @p index lasts, for the chords that share it.
 theory::Rational shared_length(const ast::Score& score, std::size_t index) {
-    const theory::Rational full = theory::bar_length(score.time.beats, score.time.beat_unit);
-    if (!score.pickup) return full;
-    if (index == 0) return theory::bar_length(score.pickup->beats, score.pickup->beat_unit);
-    if (index + 1 < bar_count(score)) return full;
+    const theory::Rational full = expected_length(score, index);
+    if (!score.pickup || index == 0 || index + 1 < bar_count(score)) return full;
 
     theory::Rational longest;
     for (const ast::Voice& voice : score.voices) {

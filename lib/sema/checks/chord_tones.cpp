@@ -79,18 +79,15 @@ void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags) {
     const std::vector<TimedChord> chords = chord_timeline(score);
     const bool jazz = ast::style_of(score) == ast::Style::Jazz;
 
-    const theory::Rational bar = theory::bar_length(score.time.beats, score.time.beat_unit);
-
-    // A pickup is the end of a bar: its first note is not on beat 1.
-    const theory::Rational pickup =
-        score.pickup ? theory::bar_length(score.pickup->beats, score.pickup->beat_unit) : bar;
-    const theory::Rational shift = pickup < bar ? bar - pickup : theory::Rational(0);
-
     for (const ast::Voice& voice : score.voices) {
         theory::Rational time;   // from the start of the piece
         bool continues = false;  // the previous note is tied to this one
-        for (const ast::Bar& b : voice.bars) {
-            for (const ast::Event& ev : b.events) {
+        for (std::size_t index = 0; index < voice.bars.size(); ++index) {
+            // Beat 1 of the bar, whatever its time signature. A pickup is the end of a
+            // bar: its first note is not on beat 1.
+            const theory::Rational downbeat =
+                index == 0 && score.pickup ? theory::Rational(-1) : time;
+            for (const ast::Event& ev : voice.bars[index].events) {
                 const theory::Rational start = time;
                 time += theory::note_value(ev.value.denominator, ev.value.dotted, ev.value.triplet);
 
@@ -104,10 +101,8 @@ void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags) {
 
                 // Only where a clash is heard: on the first beat of a bar, or when a new
                 // chord comes in. Elsewhere, passing notes and colours are normal.
-                theory::Rational in_bar = start + shift;
-                while (bar <= in_bar) in_bar -= bar;
                 const bool new_chord = start == timed->start && changes(chords, *timed);
-                if (in_bar != theory::Rational(0) && !new_chord) continue;
+                if (start != downbeat && !new_chord) continue;
 
                 const int pc = theory::pitch_class(to_theory(ev.pitch));
                 bool belongs = false;
