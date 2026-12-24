@@ -906,8 +906,7 @@ TEST(Parser, VoicesOnDrumsAndTheirMistakes) {
     const std::pair<const char*, const char*> cases[] = {
         {"voice d on drums { rok }", "unknown pattern 'rok'"},
         {"voice d on drums { C4:1 }", "a voice on drums plays patterns, not notes"},
-        {"pattern p { hat x }\nvoice d on drums { p(up 2) }",
-         "a pattern cannot be moved up or down"},
+        {"pattern p { hat x }\nvoice d on drums { p(up 2) }", "drums cannot be moved up or down"},
         {"pattern p { hat x }\nvoice v on piano { p }",
          "'p' is a drum pattern: only a voice on drums plays it, as in `voice beat on drums { p "
          "}`"},
