@@ -1,0 +1,19 @@
+// A voice on drums plays patterns: called by name, repeated with `* N`, with bars of rest
+// between them. It is as long as the others, so voice-length does not complain.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+pattern rock {
+  hat   x x x x x x X x
+  snare . . x . . . x g
+  kick  x . . x x . . .
+}
+pattern fill {
+  snare x x x x x x . .
+  floor . . . . . . x x
+}
+
+voice bass on bass { C2:4 C2 G1 G1 * 8 }
+voice beat on drums { r:1 | rock * 6 | fill }

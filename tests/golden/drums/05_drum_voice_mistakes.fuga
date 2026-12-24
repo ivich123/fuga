@@ -1,0 +1,12 @@
+// A voice on drums plays patterns, not notes; a pattern is played by a voice on drums only.
+// EXPECT: error unknown-pattern line 10
+// EXPECT: error syntax line 11
+// EXPECT: error unknown-phrase line 12
+
+key C major
+time 4/4
+
+pattern rock { hat x x x x }
+voice a on drums { rok }
+voice b on drums { C4:1 }
+voice c on piano { rock }
