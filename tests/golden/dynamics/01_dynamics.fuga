@@ -1,0 +1,16 @@
+// Dynamics come before what they shape: a note, a rest, a chord, a call or a pattern. A
+// level and then @cresc or @dim may go together, and a call can be louder than before.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+phrase tune { E5:2 D5 | C5:1 }
+pattern beat {
+  hat  x x x x
+  kick X . g .
+}
+
+voice lead on piano { @p C5:4 D5 E5 G5 | @f @dim E5:1 | @pp tune | @ff tune }
+voice drums on drums { @p beat * 3 | @cresc beat | @f beat * 2 }
+chords { @mp C | C | @pp C | C | @ff C | C }

@@ -259,3 +259,44 @@ TEST(Midi, DrumHitsTogetherStartTogether) {
     const Bytes ons{0x00, 0x99, 42, 90, 0x00, 0x99, 36, 90};
     EXPECT_NE(std::search(track.begin(), track.end(), ons.begin(), ons.end()), track.end());
 }
+
+// --- Dynamics ----------------------------------------------------------------------
+
+namespace {
+
+/// @brief The velocity of every note on in track @p n of a MIDI file, in order.
+std::vector<int> velocities(const Compiled& c, std::size_t n) {
+    const Bytes track = c.chunk(n);
+    std::vector<int> out;
+    for (std::size_t i = 0; i + 2 < track.size(); ++i) {
+        if ((track[i] & 0xF0) == 0x90 && track[i + 1] < 128 && track[i + 2] < 128) {
+            out.push_back(track[i + 2]);
+            i += 2;
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+TEST(Midi, NotesFollowTheirDynamics) {
+    const Compiled c(
+        "key C major\ntime 4/4\n"
+        "voice v on piano { @p C4:4 D4 @cresc E4 F4 | @f G4:1 }");
+    EXPECT_EQ(velocities(c, 2), (std::vector<int>{50, 50, 50, 73, 96}));
+}
+
+TEST(Midi, WithoutDynamicsNothingChanges) {
+    const Compiled c("key C major\ntime 4/4\nvoice v { C4:2 D4 }");
+    EXPECT_EQ(velocities(c, 2), (std::vector<int>{80, 80}));  // mf, as always
+}
+
+TEST(Midi, ChordsAndDrumsKeepTheirOwnBalance) {
+    const Compiled c(
+        "key C major\ntime 4/4\npattern p { kick X . g . }\n"
+        "voice d on drums { @p p }\nchords { @p C }");
+    EXPECT_EQ(velocities(c, 2), (std::vector<int>{75, 25}));  // accent and ghost, at p
+    const auto chords = velocities(c, 3);
+    ASSERT_FALSE(chords.empty());
+    EXPECT_EQ(chords.front(), 34);  // the chords, softer than the voices, at p
+}

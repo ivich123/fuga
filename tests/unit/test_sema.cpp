@@ -10,6 +10,7 @@
 
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/convert.hpp"
+#include "fuga/sema/dynamics.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/parser.hpp"
 #include "helpers.hpp"
@@ -685,4 +686,40 @@ TEST(MovedNotes, BackWhereItWasIsNotMoved) {
     const fuga::theory::Pitch c4{fuga::theory::Letter::C, 0, 4};
     EXPECT_EQ(fuga::sema::note_text(c4, c4), "C4");
     EXPECT_EQ(fuga::sema::note_text(c4, std::nullopt), "C4");
+}
+
+// --- dynamics --------------------------------------------------------------------
+
+TEST(Loudness, StepsAndRamps) {
+    using fuga::ast::Dynamic;
+    using fuga::theory::Rational;
+    // mf until 1, p from 1, a crescendo from 2 that reaches f at 3.
+    const fuga::sema::Loudness loudness({{Rational(1), Dynamic::P, {}},
+                                         {Rational(2), Dynamic::Cresc, {}},
+                                         {Rational(3), Dynamic::F, {}}});
+    EXPECT_EQ(loudness.scaled(80, Rational(0)), 80);     // mf before the first mark
+    EXPECT_EQ(loudness.scaled(80, Rational(1)), 50);     // p
+    EXPECT_EQ(loudness.scaled(80, Rational(5, 2)), 73);  // halfway from 50 to 96
+    EXPECT_EQ(loudness.scaled(80, Rational(3)), 96);     // f
+    EXPECT_EQ(loudness.scaled(120, Rational(1)), 75);    // an accent at p
+    EXPECT_EQ(loudness.scaled(127, Rational(3)), 127);   // never louder than 127
+}
+
+TEST(Dynamics, ACrescendoNeedsALouderLevel) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"voice v { @cresc C4:2 D4 }", "@cresc needs a level to reach after it, such as @f"},
+        {"voice v { @f @dim C4:2 D4 @f | C4:1 }",
+         "@dim goes from @f to @f: a diminuendo ends softer"},
+        {"voice v { @cresc C4:2 D4 @p | C4:1 }",
+         "@cresc goes from @mf to @p: a crescendo ends louder"},
+        {"chords { @dim C | F }", "@dim needs a level to reach after it, such as @p"},
+    };
+    for (const auto& [body, message] : cases) {
+        const Checked c(std::string("key C major\ntime 4/4\n") + body);
+        ASSERT_EQ(c.count("dynamics"), 1) << body;
+        EXPECT_EQ(c.diags.all().front().message, message) << body;
+    }
+    EXPECT_EQ(
+        Checked("key C major\ntime 4/4\nvoice v { @p @cresc C4:2 D4 @f | C4:1 }").count("dynamics"),
+        0);
 }

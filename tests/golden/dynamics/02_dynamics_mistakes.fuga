@@ -1,0 +1,9 @@
+// A crescendo leads to a louder level written after it, a diminuendo to a softer one.
+// EXPECT: error dynamics line 8
+// EXPECT: error dynamics line 9
+
+key C major
+time 4/4
+
+voice a on piano { @cresc C4:2 D4 | E4:1 }
+voice b on piano { @f @dim C4:2 D4 @ff | E4:1 }

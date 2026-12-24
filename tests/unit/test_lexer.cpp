@@ -209,3 +209,12 @@ TEST(Lexer, OutsideAGridXIsAWord) {
     EXPECT_EQ(after[7], TokenKind::Identifier);  // the name of the voice, after it
     EXPECT_EQ(kinds("voice x { C4 }")[1], TokenKind::Identifier);
 }
+
+TEST(Lexer, Dynamics) {
+    EXPECT_EQ(single("@mf").kind, TokenKind::Dynamic);
+    EXPECT_EQ(single("@cresc").text, "@cresc");
+    EXPECT_EQ(single("@loud").kind, TokenKind::Dynamic);  // checked by the parser
+    const Token alone = single("@");
+    EXPECT_EQ(alone.kind, TokenKind::Error);
+    EXPECT_EQ(alone.message, "expected a dynamic after '@' (e.g. @f)");
+}
