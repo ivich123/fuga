@@ -23,10 +23,11 @@ voice melody on piano {
   outro
 }
 
-// The last chorus again, a third lower: the key keeps every third in A minor.
+// The last chorus again, a sixth lower: the key keeps every sixth in A minor, and each
+// note that starts a bar falls on a note of its chord.
 voice harmony on piano {
   r:1 * 28 |
-  chorus(down 3) |
+  chorus(down 6) |
   r:1 * 3
 }
 

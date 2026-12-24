@@ -259,6 +259,7 @@ without one: in a band, parallel fifths are normal.
 | `parallel-octaves` | warning  | two voices don't move from an octave (or unison) to another       |
 | `voice-crossing`   | warning  | no voice sounds above a higher one, like the alto over the soprano |
 | `voice-length`     | warning  | every voice, and the chords, has as many bars as the longest part |
+| `non-chord-tone`   | warning  | a note that starts a bar, or a new chord, belongs to that chord   |
 
 Syntax errors are reported too, with the id `[syntax]`, and so are two voices with
 the same name (`[duplicate-voice]`), two phrases with the same name

@@ -1,0 +1,8 @@
+// An appoggiatura clashes with the chord on purpose: `// fuga: allow` says so.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice melody on piano { D5:2 C5 | C5:1 }  // fuga: allow non-chord-tone
+chords { C | C }
