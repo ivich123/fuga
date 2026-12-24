@@ -1,0 +1,9 @@
+// `C/E` puts another note in the bass: here a line that walks down under the chords, and
+// a G under an F. The note in the bass belongs to the chord, so the tune's G is no clash.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice lead on piano { E5:1 | D5:1 | C5:1 | G5:1 | E5:1 }
+chords { C | G/B | Am | F/G | C }

@@ -1,6 +1,7 @@
 /// @file chord_tones.cpp
 /// @brief Rule `non-chord-tone`: a note that starts with a bar or a chord belongs to the chord.
 
+#include <cctype>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -45,15 +46,29 @@ std::vector<int> tensions_of(const std::string& type) {
     return {2, 6, 9};
 }
 
-/// @brief `C (C E G)`: the symbol and the notes, so the clash is easy to see.
+/// @brief A note's name without the octave: `E` for E4.
+std::string name_of(const theory::Pitch& pitch) {
+    std::string name = to_string(pitch);
+    while (!name.empty() &&
+           (std::isdigit(static_cast<unsigned char>(name.back())) || name.back() == '-')) {
+        name.pop_back();
+    }
+    return name;
+}
+
+/// @brief `C (C E G)`: the symbol and the notes, so the clash is easy to see. A bass that
+/// is not one of them is named apart: `F/G (F A C, G in the bass)`.
 std::string chord_text(const theory::Chord& chord) {
     std::string text = to_string(chord) + " (";
     const std::vector<theory::Pitch> tones = theory::notes(chord, 4);
+    bool bass_in_chord = false;
     for (std::size_t i = 0; i < tones.size(); ++i) {
-        std::string name = to_string(tones[i]);
-        name.pop_back();  // without the octave
-        text += (i == 0 ? "" : " ") + name;
+        text += (i == 0 ? "" : " ") + name_of(tones[i]);
+        if (chord.bass && theory::pitch_class(tones[i]) == theory::pitch_class(*chord.bass)) {
+            bass_in_chord = true;
+        }
     }
+    if (chord.bass && !bass_in_chord) text += ", " + name_of(*chord.bass) + " in the bass";
     return text + ")";
 }
 
@@ -99,6 +114,8 @@ void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags) {
                 for (const theory::Pitch& tone : theory::notes(*chord, 4)) {
                     belongs = belongs || theory::pitch_class(tone) == pc;
                 }
+                // The note in the bass of `C/E` belongs to it, even when it is not in C.
+                if (chord->bass && theory::pitch_class(*chord->bass) == pc) belongs = true;
                 if (!belongs && jazz) {
                     const int above =
                         (pc - theory::pitch_class(theory::Pitch{chord->root, chord->alter, 4}) +

@@ -179,3 +179,33 @@ TEST(Recognize, NotAChord) {
     EXPECT_EQ(recognized("C4 Db4 D4 Eb4"), "");  // a cluster
     EXPECT_EQ(recognized(""), "");
 }
+
+// --- Another note in the bass ------------------------------------------------------
+
+TEST(Chord, AnotherNoteInTheBass) {
+    const auto c = parse_chord("C/E");
+    ASSERT_TRUE(c.has_value());
+    EXPECT_EQ(c->type, "");
+    ASSERT_TRUE(c->bass.has_value());
+    EXPECT_EQ(c->bass->letter, fuga::theory::Letter::E);
+    EXPECT_EQ(spelled("C/E"), "C4 E4 G4");  // the notes of the chord do not change
+    for (const char* symbol : {"C/E", "F/G", "F#m7/C#", "Bb/D", "Ab/Gb"}) {
+        EXPECT_EQ(to_string(*parse_chord(symbol)), symbol);
+    }
+}
+
+TEST(Chord, TheBassIsANoteName) {
+    for (const char* symbol : {"C/", "C/Em", "C/H", "C/E7", "/E", "C/E/G"}) {
+        EXPECT_FALSE(parse_chord(symbol).has_value()) << symbol;
+    }
+}
+
+TEST(Chord, TheBassIsTheLowestNoteOfTheVoicing) {
+    const auto midi = [](const char* symbol) {
+        std::vector<int> out;
+        for (const auto& p : fuga::theory::voicing(*parse_chord(symbol))) out.push_back(p.midi());
+        return out;
+    };
+    EXPECT_EQ(midi("C/E"), (std::vector<int>{40, 55, 60, 64}));  // E2, then G3 C4 E4
+    EXPECT_EQ(midi("F/G"), (std::vector<int>{43, 57, 60, 65}));  // G2: not a note of F
+}

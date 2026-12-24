@@ -45,6 +45,8 @@ struct Key {
 ///   borrowed from the other mode keeps its own case: `Fm` in C major is `iv`.
 /// - In a minor key, the raised seventh belongs to the key: in A minor, `E7` is `V7` and
 ///   `G#dim` is `vii°`.
+/// - Another note in the bass follows as its degree in the scale: in C major, `C/E` is
+///   `I/3`, `G/B` is `V/7` and `F/G` is `IV/5`.
 std::string roman_numeral(const Chord& chord, const Key& key);
 
 /// @brief Writes a key as in Fuga: `A minor`, `Bb major`, `D dorian`.

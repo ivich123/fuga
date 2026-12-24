@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdlib>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -135,6 +136,20 @@ struct Scale {
 
 }  // namespace
 
+namespace {
+
+/// @brief `/3`: the degree of the bass of @p chord in the scale, with its accidental, or
+///        nothing if the root is in the bass.
+std::string bass_degree(const Chord& chord, const Scale& scale) {
+    if (!chord.bass) return "";
+    const int alteration = scale.alteration(*chord.bass);
+    return "/" +
+           std::string(static_cast<std::size_t>(std::abs(alteration)), alteration < 0 ? 'b' : '#') +
+           std::to_string(scale.degree_of(chord.bass->letter) + 1);
+}
+
+}  // namespace
+
 std::string roman_numeral(const Chord& chord, const Key& key) {
     const Scale scale(key);
     const Pitch root{chord.root, chord.alter, 4};
@@ -150,14 +165,15 @@ std::string roman_numeral(const Chord& chord, const Key& key) {
         // V of I is just V, and a diminished chord has no dominant of its own.
         if (target != 0 && target_in_scale && !scale.triad_is_diminished(target)) {
             return "V" + std::string(notation.after) + "/" +
-                   numeral(target, scale.triad_is_major(target));
+                   numeral(target, scale.triad_is_major(target)) + bass_degree(chord, scale);
         }
     }
 
     const int alteration = scale.alteration(root);
     const std::string accidental(static_cast<std::size_t>(std::abs(alteration)),
                                  alteration < 0 ? 'b' : '#');
-    return accidental + numeral(degree, notation.upper) + std::string(notation.after);
+    return accidental + numeral(degree, notation.upper) + std::string(notation.after) +
+           bass_degree(chord, scale);
 }
 
 std::string to_string(const Key& key) {

@@ -109,7 +109,7 @@ TEST(Chords, SyntaxMistakesAreReportedOnce) {
              "progression { C }",
              "chords { C F:2 }",
              "chords { C:3 }",
-             "chords { C/E | F }",
+             "chords { C/ | F }",
              "chords { C ~ | F }",
              "chords { verse }",
              "progression a { a }",
@@ -230,6 +230,12 @@ TEST(NonChordTone, MovedNoteShowsHowItIsWritten) {
               std::vector<std::string>{"note D4 (written C4) is not in the chord C (C E G)"});
 }
 
+TEST(NonChordTone, ABassOutsideTheChordIsNamed) {
+    EXPECT_EQ(clashes("voice v { B4:1 | D4:1 }\nchords { F/G | C/E }"),
+              (std::vector<std::string>{"note B4 is not in the chord F/G (F A C, G in the bass)",
+                                        "note D4 is not in the chord C/E (C E G)"}));
+}
+
 // --- harmonic analysis -----------------------------------------------------------
 
 TEST(Analysis, BarByBarInTheKeyOfThePiece) {
@@ -311,4 +317,22 @@ TEST(Styles, RangeAndLengthAlwaysCount) {
 TEST(Styles, ErrorsAreTheSameInEveryStyle) {
     const Checked c("voice v { C4:2 }", "time 4/4\nstyle free\n");
     EXPECT_EQ(c.count("bar-length"), 1);
+}
+
+TEST(Chords, AnotherNoteInTheBass) {
+    const Checked c("voice v on piano { E5:1 | G5:1 }\nchords { C/E | F/G }");
+    EXPECT_TRUE(c.diags.all().empty());  // the G over F/G is its bass: not a clash
+    EXPECT_EQ(c.timeline(), "C/E@0 F/G@1");
+    const auto bars = fuga::sema::analyze_harmony(c.score);
+    ASSERT_EQ(bars.size(), 2u);
+    EXPECT_EQ(bars[0].chords.front() + " " + bars[0].numerals.front(), "C/E I/3");
+    EXPECT_EQ(bars[1].numerals.front(), "IV/5");
+}
+
+TEST(Chords, BassMistakes) {
+    EXPECT_EQ(Checked("chords { C/ }").only(),
+              "syntax: expected a bass note after '/' (e.g. C/E), found '}'");
+    EXPECT_EQ(Checked("chords { C/Em }").only(), "unknown-chord: unknown chord 'C/Em'");
+    EXPECT_EQ(Checked("chords { C | /E F }").only(),
+              "syntax: a '/' and a bass note come right after a chord: C/E");
 }

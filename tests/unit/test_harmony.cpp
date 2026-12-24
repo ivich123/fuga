@@ -124,3 +124,13 @@ TEST(Key, ModesAreWrittenAsInFuga) {
     EXPECT_EQ(to_string(kDDorian), "D dorian");
     EXPECT_EQ(to_string(kGMixolydian), "G mixolydian");
 }
+
+TEST(Roman, TheBassFollowsAsItsDegree) {
+    EXPECT_EQ(roman("C/E", kCMajor), "I/3");
+    EXPECT_EQ(roman("C/G", kCMajor), "I/5");
+    EXPECT_EQ(roman("G/B", kCMajor), "V/7");
+    EXPECT_EQ(roman("F/G", kCMajor), "IV/5");  // a bass from outside the chord
+    EXPECT_EQ(roman("G7/F", kCMajor), "V7/4");
+    EXPECT_EQ(roman("C/Bb", kCMajor), "I/b7");  // a bass from outside the key
+    EXPECT_EQ(roman("Am/G", kAMinor), "i/7");
+}

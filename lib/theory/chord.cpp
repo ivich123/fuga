@@ -98,27 +98,44 @@ struct Candidate {
     }
 };
 
+/// @brief Reads a letter and up to two accidentals of the same kind from the start of
+///        @p text, and removes them: `F#` of `F#m7`.
+/// @return The note, in the octave 4, or std::nullopt if @p text does not start with a letter.
+std::optional<Pitch> take_note_name(std::string_view& text) {
+    if (text.empty()) return std::nullopt;
+    const auto letter = letter_from_char(text.front());
+    if (!letter) return std::nullopt;
+    text.remove_prefix(1);
+
+    // No type of chord starts with '#' or 'b', so they are accidentals.
+    int alter = 0;
+    if (!text.empty() && (text.front() == '#' || text.front() == 'b')) {
+        const char accidental = text.front();
+        while (!text.empty() && text.front() == accidental && std::abs(alter) < 2) {
+            alter += accidental == '#' ? 1 : -1;
+            text.remove_prefix(1);
+        }
+    }
+    return Pitch{*letter, alter, 4};
+}
+
 }  // namespace
 
 std::optional<Chord> parse_chord(std::string_view symbol) {
-    if (symbol.empty()) return std::nullopt;
-    const auto root = letter_from_char(symbol.front());
-    if (!root) return std::nullopt;
-    symbol.remove_prefix(1);
-
-    // Up to two accidentals of the same kind. No type starts with '#' or 'b'.
-    int alter = 0;
-    if (!symbol.empty() && (symbol.front() == '#' || symbol.front() == 'b')) {
-        const char accidental = symbol.front();
-        while (!symbol.empty() && symbol.front() == accidental && std::abs(alter) < 2) {
-            alter += accidental == '#' ? 1 : -1;
-            symbol.remove_prefix(1);
-        }
+    // Another note in the bass, after a '/': only a note name, as `C/E` or `F/G`.
+    std::optional<Pitch> bass;
+    if (const std::size_t slash = symbol.find('/'); slash != std::string_view::npos) {
+        std::string_view after = symbol.substr(slash + 1);
+        bass = take_note_name(after);
+        if (!bass || !after.empty()) return std::nullopt;
+        symbol = symbol.substr(0, slash);
     }
 
+    const auto root = take_note_name(symbol);
+    if (!root) return std::nullopt;
     for (const ChordType& type : chord_types()) {
         if (type.name == symbol) {
-            return Chord{*root, alter, std::string(type.name), type.intervals};
+            return Chord{root->letter, root->alter, std::string(type.name), type.intervals, bass};
         }
     }
     return std::nullopt;
@@ -136,7 +153,7 @@ std::vector<Pitch> voicing(const Chord& chord) {
     constexpr int kG3 = 55;
     const std::vector<Pitch> all = notes(chord, 4);
 
-    std::vector<Pitch> result{place(all.front(), kE2)};
+    std::vector<Pitch> result{place(chord.bass ? *chord.bass : all.front(), kE2)};
     for (const Pitch& p : all) result.push_back(place(p, kG3));
     std::sort(result.begin() + 1, result.end(),
               [](const Pitch& a, const Pitch& b) { return a.midi() < b.midi(); });
@@ -146,7 +163,14 @@ std::vector<Pitch> voicing(const Chord& chord) {
 std::string to_string(const Chord& chord) {
     std::string text(1, to_char(chord.root));
     text.append(static_cast<std::size_t>(std::abs(chord.alter)), chord.alter > 0 ? '#' : 'b');
-    return text + chord.type;
+    text += chord.type;
+    if (chord.bass) {
+        text += '/';
+        text += to_char(chord.bass->letter);
+        text.append(static_cast<std::size_t>(std::abs(chord.bass->alter)),
+                    chord.bass->alter > 0 ? '#' : 'b');
+    }
+    return text;
 }
 
 std::vector<ChordMatch> recognize_chords(const std::vector<Pitch>& played) {
@@ -174,7 +198,7 @@ std::vector<ChordMatch> recognize_chords(const std::vector<Pitch>& played) {
 
         for (std::size_t t = 0; t < types.size(); ++t) {
             const Chord chord{root.letter, root.alter, std::string(types[t].name),
-                              types[t].intervals};
+                              types[t].intervals, std::nullopt};
             const std::vector<Pitch> tones = notes(chord, 4);
 
             std::array<bool, 12> in_chord{};

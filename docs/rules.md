@@ -257,7 +257,8 @@ lib/with_header.fuga:3:1: error: a file of parts can only declare voices, phrase
 ## `unknown-chord` (error)
 
 The symbol is not a chord that Fuga knows: the types are listed in the
-[grammar](grammar.ebnf). Progressions are checked even if they are never used.
+[grammar](grammar.ebnf). After `/` comes a note name for the bass, so `C/H` and `C/Em` are
+not chords either. Progressions are checked even if they are never used.
 
 ```
 unknown_chord.fuga:7:25: error: unknown chord 'Amin' [unknown-chord]
@@ -495,6 +496,7 @@ of a bar, or when a new chord comes in.
   is checked.
 - **A note tied from before is a suspension**, and is not checked.
 - **Notes are compared by how they sound:** B#3 over C is a C.
+- **The bass of `F/G` belongs to it:** a G over F/G is not a clash.
 - With a pickup, bars are counted from the first full bar.
 
 ```

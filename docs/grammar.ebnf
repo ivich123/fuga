@@ -99,7 +99,8 @@ chord_part   = ( chord_bar | identifier ) , [ repeat ] ;
    none has and they share the bar equally. *)
 chord_bar    = chord_event , { chord_event } ;
 chord_event  = [ dynamics ] , ( chord | rest ) , [ duration ] ;
-chord        = pitch_class , chord_type ;
+chord        = pitch_class , chord_type , [ "/" , pitch_class ] ;
+               (* "C/E": another note in the bass, in or out of the chord *)
 chord_type   = "" | "m" | "dim" | "aug" | "sus2" | "sus4" | "6" | "m6" | "7"
              | "maj7" | "m7" | "m7b5" | "dim7" | "add9" | "9" | "maj9" | "m9" ;
 
