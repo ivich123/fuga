@@ -1,0 +1,11 @@
+// With major, minor or perfect, a call moves the phrase by that exact interval, whatever
+// the key: the theme of D major, a major second up, is the theme of E major.
+// EXPECT: ok
+
+key D major
+time 4/4
+
+phrase theme { D5:4 E5 F#5 G5 | A5:2 F#5 }
+
+voice lead on oboe { theme | key E major theme(up major 2) }
+chords { D | D | key E major E | E }

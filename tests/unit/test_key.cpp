@@ -29,6 +29,16 @@ std::string moved(std::string_view note, int steps, const fuga::ast::KeySig& k) 
     return text + std::to_string(p.octave);
 }
 
+/// @brief The same, by an exact interval of @p steps letters and @p semitones semitones.
+std::string moved_exactly(std::string_view note, int steps, int semitones) {
+    fuga::ast::Pitch p = *fuga::decode_note(note);
+    if (!fuga::transpose_exactly(p, steps, semitones)) return "-";
+    std::string text(1, p.pc.letter);
+    for (int i = 0; i < p.pc.alter; ++i) text += '#';
+    for (int i = 0; i > p.pc.alter; --i) text += 'b';
+    return text + std::to_string(p.octave);
+}
+
 /// @brief The alterations of C D E F G A B in a key, e.g. `0 0 0 + 0 0 0` for G major.
 std::string signature(const fuga::ast::KeySig& k) {
     std::string text;
@@ -100,6 +110,27 @@ TEST(Transpose, ImpossibleNotesAreNotChanged) {
     EXPECT_EQ(moved("C0", -1, key("C")), "-");
     EXPECT_EQ(moved("B9", 1, key("C")), "-");
     EXPECT_EQ(moved("G##4", -1, key("G")), "-");  // would be F###
+}
+
+TEST(TransposeExactly, MovesByTheInterval) {
+    // A major second up: every note of D major lands in E major.
+    EXPECT_EQ(moved_exactly("D5", 1, 2), "E5");
+    EXPECT_EQ(moved_exactly("F#5", 1, 2), "G#5");
+    EXPECT_EQ(moved_exactly("G5", 1, 2), "A5");
+    EXPECT_EQ(moved_exactly("C#6", 1, 2), "D#6");
+    EXPECT_EQ(moved_exactly("B4", 1, 2), "C#5");  // across the octave, at C
+    // Spelled as the interval says: a minor third above E is G, not F##.
+    EXPECT_EQ(moved_exactly("E4", 2, 3), "G4");
+    EXPECT_EQ(moved_exactly("F4", 3, 6), "B4");  // an augmented fourth, if asked for
+    EXPECT_EQ(moved_exactly("D5", -2, -3), "B4");
+    EXPECT_EQ(moved_exactly("Bb3", 4, 7), "F4");
+    EXPECT_EQ(moved_exactly("C4", 8, 14), "D5");  // a ninth
+}
+
+TEST(TransposeExactly, ImpossibleNotesAreNotChanged) {
+    EXPECT_EQ(moved_exactly("C0", -1, -2), "-");
+    EXPECT_EQ(moved_exactly("B9", 1, 2), "-");
+    EXPECT_EQ(moved_exactly("B##4", 1, 2), "-");  // would be C###5
 }
 
 // --- Modes -------------------------------------------------------------------------

@@ -522,6 +522,59 @@ TEST(Parser, ATranspositionTooFarIsReportedOncePerCall) {
     EXPECT_EQ(p.diags.all()[1].loc.column, 21u);
 }
 
+TEST(Parser, ExactIntervalsMoveTheSameInAnyKey) {
+    // A major second up, in E major: D5 F#5 G5 become E5 G#5 A5, all in the key.
+    const Parsed p(std::string(kHeader) +
+                       "phrase x { D5:4 F#5 G5:2 }\n"
+                       "voice s { key E major x(up major 2) | x(down minor 3) | x(up perfect 5) }",
+                   fuga::test::Syntax::Valid);
+    const auto text = [&](std::size_t bar) {
+        std::string out;
+        for (const auto& ev : p.score.voices.at(0).bars.at(bar).events) {
+            out += ev.pitch.pc.letter;
+            out += ev.pitch.pc.alter > 0 ? "#" : ev.pitch.pc.alter < 0 ? "b" : "";
+            out += std::to_string(ev.pitch.octave) + " ";
+        }
+        return out;
+    };
+    EXPECT_EQ(text(0), "E5 G#5 A5 ");
+    EXPECT_EQ(text(1), "B4 D#5 E5 ");
+    EXPECT_EQ(text(2), "A5 C#6 D6 ");
+    EXPECT_EQ(p.score.voices.at(0).bars.at(0).events.at(0).written->pc.letter, 'D');
+}
+
+TEST(Parser, MovesAlongTheScaleAndExactOnesKeepTheirOrder) {
+    // In C major: one step up the scale (E4 to F4), then a major second (F4 to G4). The
+    // other way round, E4 to F#4 and then a step of the scale to G#4.
+    const Parsed p(std::string(kHeader) +
+                       "phrase a { E4:1 }\nphrase b { a(up 2) }\nphrase c { a(up major 2) }\n"
+                       "voice s { b(up major 2) | c(up 2) }",
+                   fuga::test::Syntax::Valid);
+    const auto& bars = p.score.voices.at(0).bars;
+    EXPECT_EQ(bars.at(0).events.at(0).pitch.pc.letter, 'G');
+    EXPECT_EQ(bars.at(0).events.at(0).pitch.pc.alter, 0);
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.letter, 'G');
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.alter, 1);
+}
+
+TEST(Parser, ExactIntervalMistakes) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"x(up major 5)", "5 is a perfect interval, not major: (up perfect 5)"},
+        {"x(down perfect 3)", "3 is a major or minor interval, not perfect: (down major 3)"},
+        {"x(up minor 8)", "8 is a perfect interval, not minor: (up perfect 8)"},
+        {"x(up major)", "expected an interval (e.g. 8, an octave), found ')'"},
+        {"x(up major 1)", "invalid interval '1' (expected 2 to 70; 8 is an octave)"},
+    };
+    for (const auto& [call, message] : cases) {
+        const Parsed p(std::string(kHeader) + "phrase x { C4:1 }\nvoice s { " + call + " | D4:1 }");
+        ASSERT_EQ(p.diags.all().size(), 1u) << call;
+        EXPECT_EQ(p.diags.all()[0].message, message) << call;
+    }
+    const Parsed drums(std::string(kHeader) +
+                       "pattern p { kick x }\nvoice d on drums { p(up major 2) }");
+    EXPECT_EQ(drums.only(), "syntax: drums cannot be moved up or down");
+}
+
 // --- key and time changes -----------------------------------------------------
 
 TEST(Parser, KeyAndTimeChangesStartABar) {
