@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-24
+
+Harmony: Fuga now understands the chords it checks. It names them in roman numerals, warns
+about notes that clash with them, knows the church modes, and adapts its warnings to the
+style of the music. Download `fugac` for Linux (x86_64) or macOS (Apple Silicon) below.
 
 ### The language
 
@@ -30,6 +34,13 @@
 - `recognize_chords` names the chords some notes can be, the most likely first: inversions
   (`C/E`), a missing fifth (C E Bb is `C7`), and every reading of ambiguous notes (C E G A
   is `C6`, or `Am7/C`).
+
+### Examples
+
+- *Night Bus*, an original song in the style of today's pop for five instruments, each part
+  in a file of its own.
+- *Rain on Glass*: its second voice now goes a sixth below the tune, so it no longer clashes
+  with the chords.
 
 ## 0.2.0 — 2026-12-23
 
