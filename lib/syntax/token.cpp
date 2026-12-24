@@ -45,6 +45,8 @@ std::string_view to_string(TokenKind kind) {
             return "Duration";
         case TokenKind::Cell:
             return "Cell";
+        case TokenKind::Dynamic:
+            return "Dynamic";
         case TokenKind::Integer:
             return "Integer";
         case TokenKind::String:

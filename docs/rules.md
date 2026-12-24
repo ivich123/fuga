@@ -45,6 +45,7 @@ exit with code 1; **warnings** don't.
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
 | `bar-length`       | error    | [`lib/sema/checks/bar_length.cpp`](../lib/sema/checks/bar_length.cpp)  |
 | `tie`              | error    | [`lib/sema/checks/ties.cpp`](../lib/sema/checks/ties.cpp)              |
+| `dynamics`         | error    | [`lib/sema/checks/dynamics.cpp`](../lib/sema/checks/dynamics.cpp)      |
 | `range`            | warning  | [`lib/sema/checks/range.cpp`](../lib/sema/checks/range.cpp)            |
 | `parallel-fifths`  | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
@@ -343,6 +344,20 @@ A voice that ends early is treated as silent from then on, and reported by
 [`voice-length`](#voice-length-warning).
 
 A bar played many times (`C4 D4 * 4`) is written once, so its mistake is reported once.
+
+## `dynamics` (error)
+
+`@cresc` must lead to a louder level written after it, and `@dim` to a softer one: from the
+level it starts at (`mf` if none was written) to the next one. Without a level after it, the
+music would not know how far to go.
+
+```
+dynamics_mistakes.fuga:8:27: error: @cresc needs a level to reach after it, such as @f [dynamics]
+dynamics_mistakes.fuga:9:28: error: @dim goes from @f to @ff: a diminuendo ends softer [dynamics]
+```
+
+A dynamic that is not one of `@ppp` to `@fff`, `@cresc` and `@dim`, two levels or two changes
+in a row, or a dynamic with nothing after it, is a `syntax` error.
 
 ## `tie` (error)
 

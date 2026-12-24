@@ -174,6 +174,33 @@ ast::Score Parser::parse_file(FileKind kind) {
     return score;
 }
 
+void Parser::parse_dynamic() {
+    const std::string_view name = tok_.text.substr(1);  // without the '@'
+    const auto dynamic = ast::dynamic_from_name(name);
+    const bool change = dynamic == ast::Dynamic::Cresc || dynamic == ast::Dynamic::Dim;
+    if (!dynamic) {
+        error_here("unknown dynamic " + describe_current() +
+                   " (expected @ppp, @pp, @p, @mp, @mf, @f, @ff, @fff, @cresc or @dim)");
+    } else if (change ? change_.has_value() : (dynamic_ || change_)) {
+        // A level and then a change may come together: `@f @cresc C4`.
+        error_here(
+            "two dynamics in a row: before a note, a rest, a chord or a call there can "
+            "be a level and then @cresc or @dim");
+    } else {
+        (change ? change_ : dynamic_) = dynamic;
+        dynamic_loc_ = tok_.loc;
+    }
+    advance();
+}
+
+void Parser::check_no_dynamic_left() {
+    if (!dynamic_ && !change_) return;
+    diags_.error(dynamic_loc_,
+                 "a dynamic is followed by a note, a rest, a chord or a call, not by the end");
+    dynamic_.reset();
+    change_.reset();
+}
+
 std::size_t Parser::parse_repeat() {
     if (!accept(TokenKind::Star)) return 1;
 

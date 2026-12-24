@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### The language
+
+- Dynamics: `@ppp` to `@fff`, and `@cresc` and `@dim` that grow or fade up to the next level.
+  They come before a note, a rest, a chord, a call or a pattern, and shape how hard each one
+  is played in the MIDI file.
+
+### The checks
+
+- `dynamics` checks that a crescendo leads to a louder level, and a diminuendo to a softer
+  one.
+
 ## 0.4.0 — 2026-12-24
 
 Drums: patterns written as a grid, as on a drum machine, with accents and ghost notes,

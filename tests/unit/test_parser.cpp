@@ -962,3 +962,56 @@ TEST(Parser, ABarOfDrumsIsWhereItIsCalled) {
     EXPECT_EQ(c.diags.all().front().loc.line, 5u);
     EXPECT_EQ(c.diags.all().front().loc.column, 20u);
 }
+
+// --- Dynamics -------------------------------------------------------------------
+
+TEST(Parser, DynamicsGoWithWhatFollowsThem) {
+    using fuga::ast::Dynamic;
+    const Parsed p(std::string(kHeader) +
+                   "phrase tune { C5:1 }\n"
+                   "voice v { @p C4:2 D4 @f @cresc | E4:1 | @ff tune }\n"
+                   "chords { @mp C | @dim F | @pp C }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices.at(0).bars;
+    EXPECT_EQ(bars[0].events[0].dynamic, Dynamic::P);
+    EXPECT_FALSE(bars[0].events[1].dynamic.has_value());
+    EXPECT_EQ(bars[1].events[0].dynamic, Dynamic::F);  // across the bar line
+    EXPECT_EQ(bars[1].events[0].change, Dynamic::Cresc);
+    EXPECT_EQ(bars[2].events[0].dynamic, Dynamic::FF);  // carried into the call
+    const auto& chords = p.score.chords->bars;
+    EXPECT_EQ(chords[0].events[0].dynamic, Dynamic::MP);
+    EXPECT_EQ(chords[1].events[0].change, Dynamic::Dim);
+}
+
+TEST(Parser, TheDynamicOfAPhraseWinsOverTheCall) {
+    const Parsed p(std::string(kHeader) + "phrase tune { @p C5:1 }\nvoice v { @ff tune }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.voices.at(0).bars.at(0).events.at(0).dynamic, fuga::ast::Dynamic::P);
+}
+
+TEST(Parser, DynamicMistakes) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"voice v { @loud C4:1 }",
+         "unknown dynamic '@loud' (expected @ppp, @pp, @p, @mp, @mf, @f, @ff, @fff, @cresc or "
+         "@dim)"},
+        {"voice v { @p @f C4:1 }",
+         "two dynamics in a row: before a note, a rest, a chord or a call there can be a level "
+         "and then @cresc or @dim"},
+        {"voice v { @cresc @f C4:1 }",
+         "two dynamics in a row: before a note, a rest, a chord or a call there can be a level "
+         "and then @cresc or @dim"},
+        {"voice v { C4:1 @f }",
+         "a dynamic is followed by a note, a rest, a chord or a call, not by the end"},
+    };
+    for (const auto& [body, message] : cases) {
+        const Parsed p(std::string(kHeader) + body);
+        ASSERT_EQ(p.diags.all().size(), 1u) << body;
+        EXPECT_EQ(p.diags.all()[0].message, message) << body;
+    }
+}
+
+TEST(Parser, ADynamicDoesNotLeakIntoTheNextDeclaration) {
+    const Parsed p(std::string(kHeader) + "voice a { C4:1 @f }\nvoice b { C4:1 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);  // reported once, at the end of a
+    EXPECT_FALSE(p.score.voices.at(1).bars.at(0).events.at(0).dynamic.has_value());
+}

@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "fuga/syntax/ast.hpp"
@@ -189,6 +190,16 @@ private:
     /// @return How many steps of the scale to move, negative for down: 7 for
     ///         `(up 8)`, 0 if there is no "(", or std::nullopt after an error.
     std::optional<int> parse_transposition();
+    /// @brief dynamic = "@" , ( "ppp" | "pp" | "p" | "mp" | "mf" | "f" | "ff" | "fff" |
+    ///        "cresc" | "dim" ). Kept until the next note, rest, chord or call takes it.
+    void parse_dynamic();
+    /// @brief The level kept for what comes next, if any, now taken by it.
+    std::optional<ast::Dynamic> take_dynamic() { return std::exchange(dynamic_, std::nullopt); }
+    /// @brief The `@cresc` or `@dim` kept for what comes next, if any, now taken by it.
+    std::optional<ast::Dynamic> take_change() { return std::exchange(change_, std::nullopt); }
+    /// @brief Reports a dynamic kept at the end of a body, with nothing after it.
+    void check_no_dynamic_left();
+
     /// @brief repeat = [ "*" , integer ]: how many times a part is played.
     /// @return 1 if there is no "*", and after an error (so the part is kept once).
     std::size_t parse_repeat();
@@ -209,6 +220,9 @@ private:
     Token tok_;                                   ///< Current token (the lookahead)
     std::vector<ast::Progression> progressions_;  ///< Progressions declared so far.
     std::vector<ast::Pattern> patterns_;          ///< Drum patterns declared so far.
+    std::optional<ast::Dynamic> dynamic_;         ///< A level read, for what comes next.
+    std::optional<ast::Dynamic> change_;          ///< A `@cresc` or `@dim` read, likewise.
+    SourceLoc dynamic_loc_;                       ///< Where the last of them was written.
     std::vector<ast::Phrase> phrases_;            ///< Phrases declared so far.
 };
 
