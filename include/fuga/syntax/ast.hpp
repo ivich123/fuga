@@ -199,6 +199,32 @@ struct ChordBar {
     std::size_t progression_bar = 0;  ///< Its number in that progression, starting at 1.
 };
 
+/// @brief How a cell of a drum grid is played.
+enum class Hit : std::uint8_t {
+    Rest,    ///< `.`: nothing.
+    Normal,  ///< `x`: a hit.
+    Accent,  ///< `X`: a louder hit.
+    Ghost,   ///< `g`: a ghost note, barely touched.
+};
+
+/// @brief One row of a drum grid: a drum and its cells, bar by bar.
+struct DrumRow {
+    std::string drum;                    ///< As written: `kick`. Checked against the kit later.
+    std::vector<std::vector<Hit>> bars;  ///< The cells of each bar. Never empty after a parse.
+    SourceLoc loc;                       ///< Location of the name of the drum.
+};
+
+/// @brief A drum pattern: `pattern rock { hat x x x x | kick x . . x }`.
+///
+/// A bar lasts a whole bar of the time signature, split into as many equal cells as it
+/// has: 8 cells in 4/4 are eighths, 12 are triplet eighths. Every row has the same bars,
+/// with the same number of cells in each.
+struct Pattern {
+    std::string name;           ///< e.g. `rock`.
+    std::vector<DrumRow> rows;  ///< One per drum, in the order written.
+    SourceLoc loc;              ///< Location of the `pattern` keyword.
+};
+
 /// @brief A named list of chords: `progression verse { C | Am7 }`.
 struct Progression {
     std::string name;                   ///< Progression name, e.g. `verse`.
@@ -224,6 +250,7 @@ struct Score {
     std::vector<Voice> voices;              ///< The voices. At least one, unless there are chords.
     std::vector<Phrase> phrases;            ///< Zero or more phrases.
     std::vector<Progression> progressions;  ///< Zero or more progressions.
+    std::vector<Pattern> patterns;          ///< Zero or more drum patterns.
     std::optional<Chords> chords;           ///< The chords, if the file has them.
     std::optional<Pickup> pickup;           ///< Pickup, if the file declares one.
     std::optional<StyleLine> style;         ///< Style, if the file declares one.

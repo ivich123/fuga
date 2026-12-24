@@ -89,12 +89,12 @@ private:
     /// @brief Skips tokens until one of @p kinds, a declaration (or Eof) is current.
     void skip_until(std::initializer_list<TokenKind> kinds);
 
-    /// @brief True if a declaration starts here: `use`, `phrase`, `voice`, `progression`
-    ///        or `chords`.
+    /// @brief True if a declaration starts here: `use`, `phrase`, `voice`, `progression`,
+    ///        `chords` or `pattern`.
     [[nodiscard]] bool at_declaration() const {
         return check(TokenKind::KwPhrase) || check(TokenKind::KwVoice) ||
                check(TokenKind::KwProgression) || check(TokenKind::KwChords) ||
-               check(TokenKind::KwUse);
+               check(TokenKind::KwUse) || check(TokenKind::KwPattern);
     }
 
     /// @brief True if a line of the header starts here: `key`, `time`, `tempo` or `pickup`.
@@ -150,6 +150,12 @@ private:
     /// @brief progression = "progression" , identifier , chord_body
     bool parse_progression(ast::Progression& progression);
 
+    /// @brief pattern = "pattern" , identifier , "{" , row , { row } , "}"
+    ///        where row = identifier , cells , { "|" , cells } , [ "|" ]
+    bool parse_pattern(ast::Pattern& pattern);
+    /// @brief Reports rows that do not have the bars and cells of the first one.
+    void check_grid(const ast::Pattern& pattern);
+
     /// @brief chords = "chords" , instrument , chord_body
     bool parse_chords(ast::Chords& chords);
 
@@ -202,6 +208,7 @@ private:
     DiagnosticEngine& diags_;                     ///< Error sink
     Token tok_;                                   ///< Current token (the lookahead)
     std::vector<ast::Progression> progressions_;  ///< Progressions declared so far.
+    std::vector<ast::Pattern> patterns_;          ///< Drum patterns declared so far.
     std::vector<ast::Phrase> phrases_;            ///< Phrases declared so far.
 };
 

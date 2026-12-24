@@ -10,6 +10,7 @@ add_library(fuga_syntax
   parse_header.cpp
   parse_notes.cpp
   parse_chords.cpp
+  parse_drums.cpp
   expand.cpp
   loader.cpp
 )

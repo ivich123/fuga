@@ -149,6 +149,24 @@ void dump(std::FILE* out, const Score& score) {
                      progression.loc.line, progression.loc.column);
         dump_bars(out, progression.bars);
     }
+    for (const Pattern& pattern : score.patterns) {
+        std::fprintf(out, "  Pattern %s  <%u:%u>\n", pattern.name.c_str(), pattern.loc.line,
+                     pattern.loc.column);
+        for (const DrumRow& row : pattern.rows) {
+            std::string cells;
+            for (const std::vector<Hit>& bar : row.bars) {
+                if (!cells.empty()) cells += " |";
+                for (const Hit hit : bar) {
+                    cells += hit == Hit::Normal   ? " x"
+                             : hit == Hit::Accent ? " X"
+                             : hit == Hit::Ghost  ? " g"
+                                                  : " .";
+                }
+            }
+            std::fprintf(out, "    Row %s%s  <%u:%u>\n", row.drum.c_str(), cells.c_str(),
+                         row.loc.line, row.loc.column);
+        }
+    }
     if (score.chords) {
         std::fprintf(out, "  Chords%s  <%u:%u>\n", to_text(score.chords->instrument).c_str(),
                      score.chords->loc.line, score.chords->loc.column);
