@@ -152,6 +152,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
 | Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
 | Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
+| Dynamics        | `@p C4 D4 @cresc E4 F4 \| @f G4:1`, `@ff chorus`        |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
 | Drums           | `pattern rock { hat x x x x \| kick x . x . }`           |
 | Other files     | `use "lib/riffs.fuga"` (first in the file)              |
@@ -287,6 +288,23 @@ without one: in a band, parallel fifths are normal.
 - **Guitars:** `guitar`, `electric_guitar`, `bass`, `double_bass`
 - **Strings:** `violin`, `viola`, `cello`, `strings`
 - **Winds:** `trumpet`, `trombone`, `horn`, `alto_sax`, `tenor_sax`, `oboe`, `clarinet`, `flute`
+
+### Dynamics
+
+A dynamic comes before what it shapes, and holds until the next one: `@ppp`, `@pp`, `@p`,
+`@mp`, `@mf` (the default), `@f`, `@ff` and `@fff`. `@cresc` and `@dim` grow or fade, note by
+note, up to the next level written:
+
+```
+voice melody on piano { @p C4:4 D4 @cresc E4 F4 | @f G4:1 | @pp chorus | @ff chorus }
+
+chords { @mp C | @dim F | @pp C }
+voice beat on drums { @p groove * 3 | @f fill }
+```
+
+Before a call it shapes the whole phrase, so a chorus can be soft the first time and loud
+the last. On drums, accents and ghost notes keep their difference at any level, and chords
+stay softer than the voices. In the MIDI file, dynamics are how hard each note is played.
 
 ### Drums
 
