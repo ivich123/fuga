@@ -71,10 +71,14 @@ repeat       = "*" , integer ;                  (* 1 to 10000 *)
    A phrase can call others, but never itself, not even through others. *)
 call         = { mark } , identifier , [ transposition ] ;
 
-(* "theme(down 8)" moves the notes along the scale of the key. Intervals are
-   counted as musicians do: 3 is a third, 8 an octave. "up" and "down" are not
-   reserved words. *)
-transposition = "(" , ( "up" | "down" ) , interval , ")" ;
+(* "theme(down 8)" moves the notes along the scale of the key of the bar where
+   they sound. Intervals are counted as musicians do: 3 is a third, 8 an octave.
+   With a quality, "theme(up major 2)" moves them by that exact interval,
+   whatever the key, as when a whole song is transposed: seconds, thirds, sixths
+   and sevenths are major or minor, and fourths, fifths and octaves perfect.
+   "up", "down" and "perfect" are not reserved words. *)
+transposition = "(" , ( "up" | "down" ) , [ quality ] , interval , ")" ;
+quality      = "major" | "minor" | "perfect" ;
 interval     = integer ;                        (* 2 to 70 *)
 bar          = event , { event } ;              (* empty bars are errors: "| |" *)
 

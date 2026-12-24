@@ -17,6 +17,9 @@
   the whole piece from there. Each bar is measured in its time signature, patterns fill the
   bar where they are played, phrases moved along the scale follow the key where they sound,
   and `fugac --analyze` names the chords of each bar in its key.
+- Exact transpositions: `theme(up major 2)`, `(down minor 3)` or `(up perfect 5)` move a
+  phrase by that interval, whatever the key, so a theme of D major can come back in E major.
+  `theme(up 2)` still moves it along the scale.
 
 ### The checks
 

@@ -150,7 +150,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Voices          | `voice soprano { ... }`, one or more                    |
 | Instruments     | `voice melody on trumpet { ... }`, `chords on guitar`   |
 | Phrases         | `phrase chorus { ... }`, then `chorus` in a voice       |
-| Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
+| Transposition   | `chorus(down 8)`, `chorus(up 3)`, `chorus(up major 2)`  |
 | Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
 | Dynamics        | `@p C4 D4 @cresc E4 F4 \| @f G4:1`, `@ff chorus`        |
 | Tempo changes   | `tempo 120 G4:2 G4`, `tempo rit E4:2 D4 \| tempo 60 C4:1` |
@@ -198,6 +198,11 @@ phrase theme { D4:4 E4 F#4 G4 | A4:2 D4 }
 voice soprano { theme(up 3) }   // F#4 G4 A4 B4 | C#5 F#4
 voice alto    { theme }
 ```
+
+With `major`, `minor` or `perfect`, the call moves the phrase by that exact interval instead,
+whatever the key, as when a whole song is transposed. In E major, `theme(up major 2)` plays
+the theme of D major a step higher, every note in the new key: E4 F#4 G#4 A4 | B4:2 E4.
+`theme(up 2)` would move it along the scale of E, and keep the D and the G of D major.
 
 ### Chords
 
