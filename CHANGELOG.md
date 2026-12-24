@@ -31,6 +31,11 @@
 - `key-change` and `time-change` check that the parts agree on the key and the time
   signature of each bar.
 
+### Examples
+
+- *The Crossing*: an original piece in six parts, with changes of key, time signature,
+  tempo and dynamics, chords with another bass note, and each part in a file of its own.
+
 ## 0.4.0 — 2026-12-24
 
 Drums: patterns written as a grid, as on a drum machine, with accents and ghost notes,

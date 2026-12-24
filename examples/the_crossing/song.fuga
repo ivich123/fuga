@@ -1,0 +1,40 @@
+// The Crossing. An original piece for Fuga: a ferry crossing, from one harbour to another,
+// in six parts that run into each other.
+//
+//   1. The harbour at dawn (D major, 4/4): the theme, on an oboe.
+//   2. Open sea: the band comes in, and the boat gathers speed (tempo accel).
+//   3. The storm (B minor, 7/8): bars of 2 + 2 + 3 eighths, louder and louder.
+//   4. The calm after it (G major, 3/4): a waltz, with a cello that answers.
+//   5. Arrival (E major, 4/4): the theme of the harbour again, a step higher.
+//   6. Coda: slower and softer (tempo rit, @dim), down to the last chord.
+//
+// A project in several files: the harmony is a library in lib/, and each part of the band
+// lives in parts/. This file is the map of the crossing: the chords say where the key, the
+// time signature and the tempo change, and those changes hold for every part.
+//
+//   fugac examples/the_crossing/song.fuga -o the_crossing.mid
+
+use "lib/harmony.fuga"
+
+key D major
+time 4/4
+pickup 1/4
+tempo 72
+
+voice lead from "parts/lead.fuga"
+voice pad from "parts/strings.fuga"
+voice cello from "parts/strings.fuga"
+voice bass from "parts/bass.fuga"
+voice drums from "parts/drums.fuga"
+
+chords on piano {
+  r:4 |                                                // the pickup: the oboe alone
+  @p harbour_a | harbour_b |                           // 1. the harbour
+  @mp sea_a | tempo accel @cresc sea_b |               // 2. open sea, faster and faster
+  key B minor time 7/8 tempo 96 @f storm_a |           // 3. the storm
+  storm_b | tempo rit @dim storm_end |
+  key G major time 3/4 tempo 84 @p waltz_a | waltz_b | // 4. the calm
+  key E major time 4/4 tempo 76 @mf arrival_a |        // 5. arrival
+  @cresc arrival_b |
+  tempo rit @f coda                                    // 6. coda
+}

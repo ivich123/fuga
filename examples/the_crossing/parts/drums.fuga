@@ -1,0 +1,97 @@
+// The drums of The Crossing. They wait out the harbour, come in with the open sea, and
+// change with the time signature: a pattern fills the bar where it is played, so the storm
+// has patterns of seven cells (eighths in 7/8) and the waltz of six (eighths in 3/4).
+
+voice drums on drums {
+  r:4 |
+  r:1 * 8 |                                           // 1. the harbour: no drums
+  @p swell * 4 | @cresc drive * 3 | sea_fill |        // 2. open sea
+  @f storm_hit | storm * 2 | storm_fill |             // 3. the storm
+  @ff storm_hit | storm | @dim storm | storm_fill |
+  @p waltz * 7 | waltz_turn |                         // 4. the calm
+  @mf lift | groove * 2 | fill |                      // 5. arrival
+  @cresc lift | groove * 2 | fill |
+  @ff lift | @dim soft * 2 | @pp r:2.                 // 6. coda
+}
+
+// --- 4/4, eighths ---
+
+pattern swell {
+  ride  x . x . x . x .
+  kick  x . . . x . . .
+}
+
+pattern drive {
+  hat   x x x x x x x x
+  snare . . X . . g X .
+  kick  x . . x x . . .
+}
+
+pattern sea_fill {
+  snare x x X x . . . .
+  tom1  . . . . X x . .
+  floor . . . . . . X x
+  kick  x . . . x . x .
+}
+
+pattern lift {
+  crash X . . . . . . .
+  hat   . x x x x x x x
+  snare . . X . . . X .
+  kick  X . . x X . x .
+}
+
+pattern groove {
+  hat   x x X x x x X x
+  snare . . X . . g X g
+  kick  x . . x x . x .
+}
+
+pattern fill {
+  hat   x x x x . . . .
+  snare . . X . X X . .
+  tom1  . . . . . . X .
+  floor . . . . . . . X
+  kick  x . . . x . . .
+}
+
+pattern soft {
+  ride  x . x . x . x .
+  kick  x . . . . . . .
+}
+
+// --- 7/8: seven eighths, 2 + 2 + 3 ---
+
+pattern storm {
+  hat   x x x x x x x
+  snare . . X . . X .
+  kick  X . . . x . x
+}
+
+pattern storm_hit {
+  crash X . . . . . .
+  hat   . x x x x x x
+  snare . . X . . X .
+  kick  X . x . x . x
+}
+
+pattern storm_fill {
+  snare X g X g X X X
+  floor . . . . . . X
+  kick  X . . . X . .
+}
+
+// --- 3/4: six eighths ---
+
+pattern waltz {
+  ride  x . x . x .
+  rim   . . x . x .
+  kick  x . . . . .
+}
+
+pattern waltz_turn {
+  ride  x . x . . .
+  tom1  . . . . x .
+  floor . . . . . x
+  kick  x . . . . .
+}

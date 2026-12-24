@@ -84,6 +84,14 @@ notes, a shuffle in triplets, and a paradiddle around the toms:
 at 180 BPM: [`examples/metal_solo/`](examples/metal_solo/)
 ([listen](examples/metal_solo/song.mp3)).
 
+*The Crossing* is an original piece that tells a ferry crossing in six parts, and uses
+everything Fuga can write: it leaves the harbour in D major, gathers speed on the open sea
+(`tempo accel`, `@cresc`), goes through a storm in B minor and 7/8, rests in a waltz in
+G major and 3/4, and arrives in E major with the theme of the harbour a step higher
+(`theme_a(up major 2)`), before a coda that slows down and fades out. Oboe, strings,
+cello, bass, piano and drums, with chords such as D/F#, each part in a file of its own:
+[`examples/the_crossing/`](examples/the_crossing/) ([listen](examples/the_crossing/song.mp3)).
+
 ## Quick start
 
 ### Download
