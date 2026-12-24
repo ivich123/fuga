@@ -77,6 +77,14 @@ void check_ties(const ast::Score& score, DiagnosticEngine& diags);
 /// part is reported at its `voice` or `chords` keyword, naming the longest part.
 void check_voice_length(const ast::Score& score, DiagnosticEngine& diags);
 
+/// @brief Rule `non-chord-tone` (warning): a note that starts on the first beat of a bar,
+///        or when a new chord comes in, must be a note of that chord.
+///
+/// That is where a clash is heard. Elsewhere, passing notes and colours such as a sixth or
+/// a ninth are normal. A note tied from before is not checked either: it is a suspension.
+/// Notes are compared by how they sound, so B# is C.
+void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Runs every check, in a fixed order.
 /// @pre The score was parsed without errors (the checks assume a complete tree).
 void run_all_checks(const ast::Score& score, DiagnosticEngine& diags);

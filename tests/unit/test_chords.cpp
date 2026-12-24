@@ -81,7 +81,7 @@ TEST(Chords, VoicesAreNotNeeded) {
 }
 
 TEST(Chords, FollowThePickupAndTheShortLastBar) {
-    const Checked c("voice v { C4 | D4:2. | E4:2 }\nchords { r | C | F G }",
+    const Checked c("voice v { C4 | E4:2. | F4:2 }\nchords { r | C | F G }",
                     "time 3/4\npickup 1/4\n");
     ASSERT_TRUE(c.diags.all().empty());
     EXPECT_EQ(c.timeline(), "r@0 C@1/4 F@1 G@5/4");  // the last bar is two quarters
