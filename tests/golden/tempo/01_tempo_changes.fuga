@@ -1,0 +1,18 @@
+// A tempo written in the music changes it for the whole piece, from there on. Written in
+// one part is enough; written in two at the same moment, it must be the same. tempo rit
+// and tempo accel change it gradually, up to the next tempo, which may be in another part.
+// EXPECT: ok
+
+key C major
+time 4/4
+tempo 90
+
+phrase ending { tempo rit E5:2 G5 | D5:1 }
+pattern beat {
+  hat  x x x x
+  kick X . x .
+}
+
+voice lead on piano { C5:4 D5 E5 G5 | tempo 120 A5:2 G5 | E5:1 | ending | tempo 60 C5:1 }
+voice drums on drums { beat | tempo 120 beat | tempo accel beat | tempo 140 beat * 2 | r:1 }
+chords { C | F | C | C G | G | tempo 60 C }

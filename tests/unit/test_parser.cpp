@@ -1015,3 +1015,84 @@ TEST(Parser, ADynamicDoesNotLeakIntoTheNextDeclaration) {
     ASSERT_EQ(p.diags.all().size(), 1u);  // reported once, at the end of a
     EXPECT_FALSE(p.score.voices.at(1).bars.at(0).events.at(0).dynamic.has_value());
 }
+
+// --- Tempo changes ----------------------------------------------------------------
+
+TEST(Parser, TempoChangesGoWithWhatFollowsThem) {
+    using fuga::ast::TempoChange;
+    const Parsed p(std::string(kHeader) +
+                   "phrase tail { E4:2 D4 | C4:1 }\n"
+                   "voice v { C4:2 tempo 120 D4 | tempo rit tail | @p tempo 60 C4:1 }\n"
+                   "chords { C | tempo 100 tempo accel F | C | tempo 140 G }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices.at(0).bars;
+    EXPECT_FALSE(bars[0].events[0].tempo.has_value());
+    ASSERT_TRUE(bars[0].events[1].tempo.has_value());
+    EXPECT_EQ(bars[0].events[1].tempo->bpm, 120u);
+    EXPECT_EQ(bars[0].events[1].tempo->loc.column, 16u);      // at `tempo`, not at the note
+    ASSERT_TRUE(bars[1].events[0].tempo_change.has_value());  // carried into the call
+    EXPECT_EQ(bars[1].events[0].tempo_change->change, TempoChange::Rit);
+    EXPECT_FALSE(bars[2].events[0].tempo_change.has_value());  // only the first bar of it
+    EXPECT_EQ(bars[3].events[0].tempo->bpm, 60u);
+    EXPECT_EQ(bars[3].events[0].dynamic, fuga::ast::Dynamic::P);  // with a dynamic, too
+    const auto& chords = p.score.chords->bars;
+    EXPECT_EQ(chords[1].events[0].tempo->bpm, 100u);
+    EXPECT_EQ(chords[1].events[0].tempo_change->change, TempoChange::Accel);
+}
+
+TEST(Parser, TheTempoOfAPhraseWinsOverTheCall) {
+    const Parsed p(std::string(kHeader) +
+                   "phrase tune { tempo 80 C5:1 }\nvoice v { tempo 120 tune }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.voices.at(0).bars.at(0).events.at(0).tempo->bpm, 80u);
+}
+
+TEST(Parser, TempoMistakes) {
+    const char* const twice =
+        "two tempos in a row: before a note, a rest, a chord or a call there can be a tempo and "
+        "then rit or accel";
+    const std::pair<const char*, const char*> cases[] = {
+        {"voice v { tempo fast C4:1 }",
+         "expected a tempo in beats per minute, rit or accel after 'tempo', found 'fast'"},
+        {"voice v { tempo 0 C4:1 }", "invalid tempo '0' (expected 1 to 400)"},
+        {"voice v { tempo 90 tempo 80 C4:1 }", twice},
+        {"voice v { tempo rit tempo 80 C4:1 }", twice},
+        {"voice v { tempo rit tempo accel C4:1 }", twice},
+        {"chords { tempo 90 tempo 80 C }", twice},
+        {"voice v { C4:1 tempo 90 }",
+         "a tempo is followed by a note, a rest, a chord or a call, not by the end"},
+        {"pattern p {\n  tempo 120\n  kick x x x x\n}\nvoice d on drums { p }",
+         "a pattern has no tempo: write it in the voice that plays it"},
+    };
+    for (const auto& [body, message] : cases) {
+        const Parsed p(std::string(kHeader) + body, fuga::test::Syntax::MayFail);
+        ASSERT_EQ(p.diags.all().size(), 1u) << body;
+        EXPECT_EQ(p.diags.all()[0].message, message) << body;
+    }
+}
+
+TEST(Parser, WhatComesBeforeARepeatedCallGoesOnItsFirstCopy) {
+    const Parsed p(std::string(kHeader) +
+                   "phrase t { C4:1 }\nprogression v { C }\n"
+                   "voice a { @cresc tempo rit t * 2 }\nchords { @p tempo 120 v * 2 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& bars = p.score.voices.at(0).bars;
+    ASSERT_EQ(bars.size(), 2u);
+    EXPECT_TRUE(bars[0].events[0].change.has_value());
+    EXPECT_TRUE(bars[0].events[0].tempo_change.has_value());
+    EXPECT_FALSE(bars[1].events[0].change.has_value());
+    EXPECT_FALSE(bars[1].events[0].tempo_change.has_value());
+    const auto& chords = p.score.chords->bars;
+    ASSERT_EQ(chords.size(), 2u);
+    EXPECT_TRUE(chords[0].events[0].dynamic.has_value());
+    EXPECT_TRUE(chords[0].events[0].tempo.has_value());
+    EXPECT_FALSE(chords[1].events[0].dynamic.has_value());
+    EXPECT_FALSE(chords[1].events[0].tempo.has_value());
+}
+
+TEST(Parser, ATempoDoesNotLeakIntoTheNextDeclaration) {
+    const Parsed p(std::string(kHeader) + "voice a { C4:1 tempo 90 }\nvoice b { C4:1 }",
+                   fuga::test::Syntax::MayFail);
+    ASSERT_EQ(p.diags.all().size(), 1u);  // reported once, at the end of a
+    EXPECT_FALSE(p.score.voices.at(1).bars.at(0).events.at(0).tempo.has_value());
+}
