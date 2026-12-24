@@ -215,6 +215,9 @@ Chords share their bar equally, so `F G7` is half a bar each, unless they have a
 Any root works, such as `F#` or `Bb`, with these types: major (nothing), `m`, `dim`, `aug`,
 `sus2`, `sus4`, `6`, `m6`, `7`, `maj7`, `m7`, `m7b5`, `dim7`, `add9`, `9`, `maj9` and `m9`.
 
+A note after `/` goes in the bass: `C/E` is C with E at the bottom, and `F/G` is F over a
+G that is not in the chord. A melody can rest on that note without a warning.
+
 `fugac --analyze` names every chord by what it does in the key, as a roman numeral, so the
 same progression reads the same in any key. Here, *Last Metro*:
 
@@ -228,6 +231,8 @@ bar   4  Gm9 C9         v9 V9/IV
 ```
 
 `V7/vi` is a secondary dominant: E7 does not belong to C major, but leads to Am, the vi.
+A note in the bass follows as its degree in the key: `C/E` is `I/3`, `G/B` is `V/7` and
+`F/G` is `IV/5`.
 
 ### Using other files
 

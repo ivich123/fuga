@@ -7,11 +7,14 @@
 - Dynamics: `@ppp` to `@fff`, and `@cresc` and `@dim` that grow or fade up to the next level.
   They come before a note, a rest, a chord, a call or a pattern, and shape how hard each one
   is played in the MIDI file.
+- Chords with another note in the bass: `C/E`, `F/G`. The note goes at the bottom of the
+  chord, and `fugac --analyze` shows it as a degree of the key: `C/E` is `I/3`.
 
 ### The checks
 
 - `dynamics` checks that a crescendo leads to a louder level, and a diminuendo to a softer
   one.
+- `non-chord-tone` counts the bass of `F/G` as a note of the chord.
 
 ## 0.4.0 — 2026-12-24
 
