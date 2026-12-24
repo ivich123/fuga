@@ -17,11 +17,16 @@ namespace fuga::theory {
 
 /// @brief The scale a key is built on.
 enum class Mode : std::uint8_t {
-    Major,  ///< C D E F G A B
-    Minor,  ///< C D Eb F G Ab Bb, and its raised seventh, B, for the dominant
+    Major,       ///< C D E F G A B
+    Minor,       ///< C D Eb F G Ab Bb, and its raised seventh, B, for the dominant
+    Dorian,      ///< C D Eb F G A Bb
+    Phrygian,    ///< C Db Eb F G Ab Bb
+    Lydian,      ///< C D E F# G A B
+    Mixolydian,  ///< C D E F G A Bb
+    Locrian,     ///< C Db Eb F Gb Ab Bb
 };
 
-/// @brief A key: `A minor`.
+/// @brief A key: `A minor`, `D dorian`.
 struct Key {
     Letter tonic = Letter::C;  ///< Letter of the tonic.
     int alter = 0;             ///< Accidental of the tonic: -1 in Bb major.
@@ -42,7 +47,7 @@ struct Key {
 ///   `G#dim` is `vii°`.
 std::string roman_numeral(const Chord& chord, const Key& key);
 
-/// @brief Writes a key as in Fuga: `A minor`, `Bb major`.
+/// @brief Writes a key as in Fuga: `A minor`, `Bb major`, `D dorian`.
 std::string to_string(const Key& key);
 
 }  // namespace fuga::theory

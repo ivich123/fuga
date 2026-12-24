@@ -15,8 +15,9 @@ theory::Pitch to_theory(const ast::Pitch& pitch) {
 theory::Key to_theory(const ast::KeySig& key) {
     const auto letter = theory::letter_from_char(key.tonic.letter);
     assert(letter && "the parser only produces letters A-G");
-    return theory::Key{*letter, key.tonic.alter,
-                       key.mode == ast::Mode::Major ? theory::Mode::Major : theory::Mode::Minor};
+    // Both enums list the modes in the same order.
+    static_assert(static_cast<int>(ast::Mode::Locrian) == static_cast<int>(theory::Mode::Locrian));
+    return theory::Key{*letter, key.tonic.alter, static_cast<theory::Mode>(key.mode)};
 }
 
 std::string note_text(const theory::Pitch& sounds, const std::optional<theory::Pitch>& written) {

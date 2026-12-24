@@ -20,8 +20,30 @@ constexpr std::string_view kByScale = "CDEFGAB";
 ///        need more than seven.
 int fifths_of(const ast::KeySig& key) {
     int fifths = static_cast<int>(kByFifths.find(key.tonic.letter)) - 1;  // C major has none
-    fifths += 7 * key.tonic.alter;                  // each sharp/flat on the tonic moves 7 fifths
-    if (key.mode == ast::Mode::Minor) fifths -= 3;  // A minor has the notes of C major
+    fifths += 7 * key.tonic.alter;  // each sharp/flat on the tonic moves 7 fifths
+    // A mode has the notes of a major key: A minor those of C major, D dorian too.
+    switch (key.mode) {
+        case ast::Mode::Major:
+            break;
+        case ast::Mode::Minor:
+            fifths -= 3;
+            break;
+        case ast::Mode::Dorian:
+            fifths -= 2;
+            break;
+        case ast::Mode::Phrygian:
+            fifths -= 4;
+            break;
+        case ast::Mode::Lydian:
+            fifths += 1;
+            break;
+        case ast::Mode::Mixolydian:
+            fifths -= 1;
+            break;
+        case ast::Mode::Locrian:
+            fifths -= 5;
+            break;
+    }
     return fifths;
 }
 

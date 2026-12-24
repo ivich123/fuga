@@ -15,10 +15,22 @@ namespace {
 
 /// @brief Semitones from the tonic to each degree of the scale of @p mode.
 const std::array<int, 7>& scale_of(Mode mode) {
-    static constexpr std::array<int, 7> kMajor{0, 2, 4, 5, 7, 9, 11};
-    static constexpr std::array<int, 7> kMinor{0, 2, 3, 5, 7, 8, 10};
-    return mode == Mode::Major ? kMajor : kMinor;
+    // In the order of the enum: each mode is the major scale started on another degree.
+    static constexpr std::array<std::array<int, 7>, 7> kScales{{
+        {0, 2, 4, 5, 7, 9, 11},  // major
+        {0, 2, 3, 5, 7, 8, 10},  // minor
+        {0, 2, 3, 5, 7, 9, 10},  // dorian
+        {0, 1, 3, 5, 7, 8, 10},  // phrygian
+        {0, 2, 4, 6, 7, 9, 11},  // lydian
+        {0, 2, 4, 5, 7, 9, 10},  // mixolydian
+        {0, 1, 3, 5, 6, 8, 10},  // locrian
+    }};
+    return kScales[static_cast<std::size_t>(mode)];
 }
+
+/// @brief The names of the modes, in the order of the enum.
+constexpr std::array<std::string_view, 7> kModeNames{"major",  "minor",      "dorian", "phrygian",
+                                                     "lydian", "mixolydian", "locrian"};
 
 /// @brief How a type of chord is written after the numeral, and in which case.
 struct Notation {
@@ -151,7 +163,7 @@ std::string roman_numeral(const Chord& chord, const Key& key) {
 std::string to_string(const Key& key) {
     std::string text(1, to_char(key.tonic));
     text.append(static_cast<std::size_t>(std::abs(key.alter)), key.alter > 0 ? '#' : 'b');
-    return text + (key.mode == Mode::Major ? " major" : " minor");
+    return text + " " + std::string(kModeNames[static_cast<std::size_t>(key.mode)]);
 }
 
 }  // namespace fuga::theory
