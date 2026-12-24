@@ -193,3 +193,19 @@ TEST(Lexer, KeepsGoingAfterAnError) {
     EXPECT_EQ(kinds("H C4"),
               (std::vector<TokenKind>{TokenKind::Error, TokenKind::Note, TokenKind::Eof}));
 }
+TEST(Lexer, CellsOfADrumGrid) {
+    // Inside `pattern`, x X g and . are cells, even glued together; a word is a drum.
+    EXPECT_EQ(
+        kinds("pattern p { hat x.Xg | x }"),
+        (std::vector<TokenKind>{TokenKind::KwPattern, TokenKind::Identifier, TokenKind::LBrace,
+                                TokenKind::Identifier, TokenKind::Cell, TokenKind::Cell,
+                                TokenKind::Cell, TokenKind::Cell, TokenKind::Bar, TokenKind::Cell,
+                                TokenKind::RBrace, TokenKind::Eof}));
+}
+
+TEST(Lexer, OutsideAGridXIsAWord) {
+    const auto after = kinds("pattern p { hat x } voice x { C4 }");
+    EXPECT_EQ(after[4], TokenKind::Cell);        // inside the grid
+    EXPECT_EQ(after[7], TokenKind::Identifier);  // the name of the voice, after it
+    EXPECT_EQ(kinds("voice x { C4 }")[1], TokenKind::Identifier);
+}
