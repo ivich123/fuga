@@ -170,3 +170,12 @@ TEST(Interval, OctavesAndUnisons) {
     // B#3 and C4 sound the same, but they are a diminished second, not a unison.
     EXPECT_FALSE(interval_between(P(Letter::B, 1, 3), P(Letter::C, 0, 4)).is_perfect_octave());
 }
+TEST(Pitch, PitchClassIsHowItSounds) {
+    using fuga::theory::Letter;
+    using fuga::theory::Pitch;
+    EXPECT_EQ(fuga::theory::pitch_class(Pitch{Letter::C, 0, 4}), 0);
+    EXPECT_EQ(fuga::theory::pitch_class(Pitch{Letter::B, 1, 3}), 0);    // B#3 sounds as C4
+    EXPECT_EQ(fuga::theory::pitch_class(Pitch{Letter::C, -1, 4}), 11);  // Cb4 sounds as B3
+    EXPECT_EQ(fuga::theory::pitch_class(Pitch{Letter::C, 1, 2}),
+              fuga::theory::pitch_class(Pitch{Letter::D, -1, 7}));  // C# and Db, any octave
+}

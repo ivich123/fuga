@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "fuga/backend/midi.hpp"
+#include "fuga/sema/analysis.hpp"
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/chords.hpp"
 #include "fuga/syntax/parser.hpp"
@@ -227,4 +228,36 @@ TEST(NonChordTone, NothingWithoutChords) { EXPECT_TRUE(clashes("voice v { D4:1 }
 TEST(NonChordTone, MovedNoteShowsHowItIsWritten) {
     EXPECT_EQ(clashes("phrase p { C4:1 }\nvoice v { p(up 2) }\nchords { C }"),
               std::vector<std::string>{"note D4 (written C4) is not in the chord C (C E G)"});
+}
+
+// --- harmonic analysis -----------------------------------------------------------
+
+TEST(Analysis, BarByBarInTheKeyOfThePiece) {
+    const Checked c("chords { C | F G7 | Am:4. Am Am:4 | r:2 E7 }");
+    ASSERT_TRUE(c.diags.all().empty());
+    const auto bars = fuga::sema::analyze_harmony(c.score);
+    ASSERT_EQ(bars.size(), 4u);
+    EXPECT_EQ(bars[1].bar, 2u);
+    EXPECT_EQ(bars[1].chords, (std::vector<std::string>{"F", "G7"}));
+    EXPECT_EQ(bars[1].numerals, (std::vector<std::string>{"IV", "V7"}));
+    EXPECT_EQ(bars[2].chords, std::vector<std::string>{"Am"});  // played again: listed once
+    EXPECT_EQ(bars[3].chords, (std::vector<std::string>{"r", "E7"}));
+    EXPECT_EQ(bars[3].numerals, (std::vector<std::string>{"-", "V7/vi"}));
+}
+
+TEST(Analysis, UsesTheKeyOfThePiece) {
+    // The same chords: V7/vi and vi in C major, V7 and i in A minor.
+    const fuga::test::Checked major("key C major\ntime 4/4\nchords { E7 | Am }");
+    const fuga::test::Checked minor("key A minor\ntime 4/4\nchords { E7 | Am }");
+    const auto in_c = fuga::sema::analyze_harmony(major.score);
+    const auto in_a = fuga::sema::analyze_harmony(minor.score);
+    ASSERT_EQ(in_c.size(), 2u);
+    ASSERT_EQ(in_a.size(), 2u);
+    EXPECT_EQ(in_c[0].numerals.front() + " " + in_c[1].numerals.front(), "V7/vi vi");
+    EXPECT_EQ(in_a[0].numerals.front() + " " + in_a[1].numerals.front(), "V7 i");
+}
+
+TEST(Analysis, NothingWithoutChords) {
+    const Checked c("voice v { C4:1 }");
+    EXPECT_TRUE(fuga::sema::analyze_harmony(c.score).empty());
 }
