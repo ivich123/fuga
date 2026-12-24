@@ -114,7 +114,12 @@ ast::Score Parser::parse_file(FileKind kind) {
             if (!parse_voice(voice)) {
                 skip_to_declaration();
             } else if (kind == FileKind::Library) {
-                not_a_library(voice.loc, "voice");
+                not_allowed(kind, voice.loc, "voice");
+            } else if (kind == FileKind::Parts && voice.from) {
+                diags_.error(voice.from->loc,
+                             "only the piece can take a voice from another file, not a file of "
+                             "parts",
+                             "not-a-part");
             } else {
                 add_declaration(score.voices, std::move(voice), "voice");
             }
@@ -138,16 +143,16 @@ ast::Score Parser::parse_file(FileKind kind) {
             ast::Chords chords;
             if (!parse_chords(chords)) {
                 skip_to_declaration();
-            } else if (kind == FileKind::Library) {
-                not_a_library(chords.loc, "chords");
+            } else if (kind != FileKind::Piece) {
+                not_allowed(kind, chords.loc, "chords");
             } else if (score.chords) {
                 diags_.error(chords.loc, "the chords are already declared at line " +
                                              std::to_string(score.chords->loc.line));
             } else {
                 score.chords = std::move(chords);
             }
-        } else if (kind == FileKind::Library && at_header()) {
-            not_a_library(tok_.loc, tok_.text);
+        } else if (kind != FileKind::Piece && at_header()) {
+            not_allowed(kind, tok_.loc, tok_.text);
             skip_to_declaration();
         } else {
             error_here("expected 'voice', 'phrase', 'chords' or 'progression', found " +
@@ -199,7 +204,14 @@ void Parser::expect_end_of_part(const std::string& what) {
     error_here("expected '|' after " + what + ", found " + describe_current());
 }
 
-void Parser::not_a_library(SourceLoc loc, std::string_view keyword) {
+void Parser::not_allowed(FileKind kind, SourceLoc loc, std::string_view keyword) {
+    if (kind == FileKind::Parts) {
+        diags_.error(loc,
+                     "a file of parts can only declare voices, phrases and progressions, not '" +
+                         std::string(keyword) + "'",
+                     "not-a-part");
+        return;
+    }
     diags_.error(
         loc,
         "a used file can only declare phrases and progressions, not '" + std::string(keyword) + "'",
@@ -209,19 +221,22 @@ void Parser::not_a_library(SourceLoc loc, std::string_view keyword) {
 bool Parser::parse_use(ast::Use& use) {
     use.loc = tok_.loc;
     if (!expect(TokenKind::KwUse, "'use'")) return false;
+    return parse_path(use.path);
+}
 
+bool Parser::parse_path(std::string& path) {
     if (!check(TokenKind::String)) {
         error_here("expected a file name in quotes, found " + describe_current());
         return false;
     }
-    std::string_view path = tok_.text;
-    path.remove_prefix(1);
-    path.remove_suffix(1);
-    if (path.empty()) {
+    std::string_view text = tok_.text;
+    text.remove_prefix(1);
+    text.remove_suffix(1);
+    if (text.empty()) {
         error_here("expected a file name, found " + describe_current());
         return false;
     }
-    use.path = path;
+    path = text;
     advance();
     return true;
 }

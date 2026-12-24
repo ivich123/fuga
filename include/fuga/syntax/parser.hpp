@@ -20,6 +20,7 @@ namespace fuga {
 enum class FileKind {
     Piece,    ///< Has a header (key, time ...) and the voices or chords to play
     Library,  ///< Only `use`, `phrase` and `progression`. No header, nothing to play.
+    Parts,    ///< Voices for a piece, which takes them with `from`: no header, no chords.
 };
 
 /// @brief Builds an ast::Score from source text.
@@ -126,9 +127,14 @@ private:
     /// @brief use = "use" , string
     bool parse_use(ast::Use& use);
 
-    /// @brief Reports that a library declares something only a piece can (rule not-a-library).
+    /// @brief Reports that a library or a file of parts declares something only a piece can
+    ///        (rules not-a-library and not-a-part).
     /// @param keyword What it declares, as written: `voice`, `chords`, `key`...
-    void not_a_library(SourceLoc loc, std::string_view keyword);
+    void not_allowed(FileKind kind, SourceLoc loc, std::string_view keyword);
+
+    /// @brief path = string: a file name in quotes, not empty.
+    /// @param path Where it is written, without the quotes.
+    bool parse_path(std::string& path);
 
     /// @brief Adds a phrase or a voice to the score, or reports that its name is taken.
     /// @param kind `phrase` or `voice`, for the message and the rule id.
@@ -161,7 +167,7 @@ private:
     /// @return False after an error. True if there is no instrument.
     bool parse_instrument(ast::InstrumentRef& instrument);
 
-    /// @brief voice = "voice" , identifier , instrument , body
+    /// @brief voice = "voice" , identifier , ( instrument , body | "from" , string )
     bool parse_voice(ast::Voice& voice);
     /// @brief The body of a voice or a phrase, after its "{":
     ///        part , { "|" , part } , [ "|" ] , "}", where part = bar | call

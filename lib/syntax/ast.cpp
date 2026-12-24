@@ -118,8 +118,10 @@ void dump(std::FILE* out, const Score& score) {
         dump_bars(out, score.chords->bars);
     }
     for (const Voice& voice : score.voices) {
-        std::fprintf(out, "  Voice %s%s  <%u:%u>\n", voice.name.c_str(),
-                     to_text(voice.instrument).c_str(), voice.loc.line, voice.loc.column);
+        const std::string from = voice.from ? " from \"" + voice.from->path + "\"" : "";
+        std::fprintf(out, "  Voice %s%s%s  <%u:%u>\n", voice.name.c_str(),
+                     to_text(voice.instrument).c_str(), from.c_str(), voice.loc.line,
+                     voice.loc.column);
         dump_bars(out, voice.bars);
     }
 }
