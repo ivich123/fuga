@@ -34,16 +34,20 @@ std::string to_text(const NoteValue& v) {
     return s;
 }
 
-/// @brief Prints the bars of a phrase or a voice. Bars that come from a call
-///        say which bar of which phrase they are.
-/// @brief ` @f @cresc`: the dynamics written before an event, or nothing.
-std::string marks(const std::optional<Dynamic>& dynamic, const std::optional<Dynamic>& change) {
+/// @brief ` @f @cresc tempo 120 tempo rit`: the dynamics and tempos written before an
+///        event or a chord, or nothing.
+template <typename E>
+std::string marks(const E& ev) {
     std::string text;
-    if (dynamic) text += " @" + std::string(to_string(*dynamic));
-    if (change) text += " @" + std::string(to_string(*change));
+    if (ev.dynamic) text += " @" + std::string(to_string(*ev.dynamic));
+    if (ev.change) text += " @" + std::string(to_string(*ev.change));
+    if (ev.tempo) text += " tempo " + std::to_string(ev.tempo->bpm);
+    if (ev.tempo_change) text += " tempo " + std::string(to_string(ev.tempo_change->change));
     return text;
 }
 
+/// @brief Prints the bars of a phrase or a voice. Bars that come from a call
+///        say which bar of which phrase they are.
 void dump_bars(std::FILE* out, const std::vector<Bar>& bars) {
     for (std::size_t b = 0; b < bars.size(); ++b) {
         const Bar& bar = bars[b];
@@ -55,11 +59,11 @@ void dump_bars(std::FILE* out, const std::vector<Bar>& bars) {
         for (const Event& ev : bar.events) {
             if (ev.kind == EventKind::Rest) {
                 std::fprintf(out, "      Rest %s%s  <%u:%u>\n", to_text(ev.value).c_str(),
-                             marks(ev.dynamic, ev.change).c_str(), ev.loc.line, ev.loc.column);
+                             marks(ev).c_str(), ev.loc.line, ev.loc.column);
             } else {
                 std::fprintf(out, "      Note %s%d %s%s%s  <%u:%u>\n", to_text(ev.pitch.pc).c_str(),
                              ev.pitch.octave, to_text(ev.value).c_str(), ev.tied ? " ~" : "",
-                             marks(ev.dynamic, ev.change).c_str(), ev.loc.line, ev.loc.column);
+                             marks(ev).c_str(), ev.loc.line, ev.loc.column);
             }
         }
     }
@@ -77,8 +81,8 @@ void dump_bars(std::FILE* out, const std::vector<ChordBar>& bars) {
         for (const ChordEvent& ev : bar.events) {
             const std::string text = ev.symbol.empty() ? "Rest" : "Chord " + ev.symbol;
             std::fprintf(out, "      %s%s%s  <%u:%u>\n", text.c_str(),
-                         ev.value ? (" " + to_text(*ev.value)).c_str() : "",
-                         marks(ev.dynamic, ev.change).c_str(), ev.loc.line, ev.loc.column);
+                         ev.value ? (" " + to_text(*ev.value)).c_str() : "", marks(ev).c_str(),
+                         ev.loc.line, ev.loc.column);
         }
     }
 }
@@ -123,6 +127,10 @@ std::optional<Dynamic> dynamic_from_name(std::string_view name) {
         if (kDynamicNames[i] == name) return static_cast<Dynamic>(i);
     }
     return std::nullopt;
+}
+
+std::string_view to_string(TempoChange change) {
+    return change == TempoChange::Rit ? "rit" : "accel";
 }
 
 std::string_view to_string(Mode mode) { return kModeNames[static_cast<std::size_t>(mode)]; }

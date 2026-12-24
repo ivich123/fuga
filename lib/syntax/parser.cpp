@@ -193,12 +193,50 @@ void Parser::parse_dynamic() {
     advance();
 }
 
-void Parser::check_no_dynamic_left() {
-    if (!dynamic_ && !change_) return;
-    diags_.error(dynamic_loc_,
-                 "a dynamic is followed by a note, a rest, a chord or a call, not by the end");
-    dynamic_.reset();
-    change_.reset();
+void Parser::parse_tempo_mark() {
+    const SourceLoc loc = tok_.loc;
+    advance();  // `tempo`
+    if (check(TokenKind::Integer)) {
+        const auto bpm = parse_bpm();
+        if (!bpm) return;
+        if (tempo_ || tempo_change_) {
+            diags_.error(loc,
+                         "two tempos in a row: before a note, a rest, a chord or a call there "
+                         "can be a tempo and then rit or accel");
+            return;
+        }
+        tempo_ = ast::Tempo{*bpm, loc};
+        return;
+    }
+    const bool rit = check(TokenKind::Identifier) && tok_.text == "rit";
+    const bool accel = check(TokenKind::Identifier) && tok_.text == "accel";
+    if (!rit && !accel) {
+        error_here("expected a tempo in beats per minute, rit or accel after 'tempo', found " +
+                   describe_current());
+        if (check(TokenKind::Identifier)) advance();  // `tempo fast`: one mistake, not two
+        return;
+    }
+    advance();
+    if (tempo_change_) {
+        diags_.error(loc,
+                     "two tempos in a row: before a note, a rest, a chord or a call there can "
+                     "be a tempo and then rit or accel");
+        return;
+    }
+    tempo_change_ =
+        ast::TempoChangeMark{rit ? ast::TempoChange::Rit : ast::TempoChange::Accel, loc};
+}
+
+void Parser::check_no_mark_left() {
+    if (dynamic_ || change_) {
+        diags_.error(dynamic_loc_,
+                     "a dynamic is followed by a note, a rest, a chord or a call, not by the end");
+    }
+    if (tempo_ || tempo_change_) {
+        diags_.error(tempo_ ? tempo_->loc : tempo_change_->loc,
+                     "a tempo is followed by a note, a rest, a chord or a call, not by the end");
+    }
+    forget_marks();
 }
 
 std::size_t Parser::parse_repeat() {

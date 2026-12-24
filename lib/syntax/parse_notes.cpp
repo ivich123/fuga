@@ -120,7 +120,8 @@ std::optional<int> Parser::parse_transposition() {
 }
 
 void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
-    ast::Call call{std::string(tok_.text), 0, tok_.loc, take_dynamic(), take_change()};
+    ast::Call call{std::string(tok_.text), 0, tok_.loc, {}, {}, {}, {}};
+    take_marks(call);
 
     // A note right after a name that is not a phrase written above is most
     // likely a note in lowercase, not a call.
@@ -150,10 +151,11 @@ void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
            !check(TokenKind::Star) && !at_declaration()) {
         if (check(TokenKind::Dynamic)) {
             parse_dynamic();
+        } else if (check(TokenKind::KwTempo)) {
+            parse_tempo_mark();
         } else if (check(TokenKind::Note) || check(TokenKind::Rest)) {
             ast::Event event;
-            event.dynamic = take_dynamic();
-            event.change = take_change();
+            take_marks(event);
             parse_event(event, current);
             bar.events.push_back(event);
         } else if (check(TokenKind::Identifier) && ast::find_by_name(phrases_, tok_.text)) {
@@ -169,11 +171,14 @@ void Parser::parse_bar(ast::Bar& bar, ast::NoteValue& current) {
 void Parser::parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::string& what,
                         SourceLoc loc) {
     ast::NoteValue current;  // sticky duration: starts as a quarter note
-    dynamic_.reset();        // a body starts with no dynamic kept
-    change_.reset();
+    forget_marks();          // a body starts with no dynamic or tempo kept
     while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
         if (check(TokenKind::Dynamic)) {
             parse_dynamic();  // for the call or the first note that follows
+            continue;
+        }
+        if (check(TokenKind::KwTempo)) {
+            parse_tempo_mark();  // likewise
             continue;
         }
         if (check(TokenKind::Bar)) {
@@ -205,7 +210,7 @@ void Parser::parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::stri
         expect_end_of_part("the repeated bar");
     }
 
-    check_no_dynamic_left();
+    check_no_mark_left();
     if (!accept(TokenKind::RBrace)) {
         // Missing '}': report it and keep what we have.
         error_here("expected '}' to close " + what + ", found " + describe_current());

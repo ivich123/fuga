@@ -121,6 +121,8 @@ private:
 
     /// @brief tempo_decl = "tempo", integer   (1 to 400 quarter notes per minute)
     bool parse_tempo(ast::Tempo& tempo);
+    /// @brief The integer after `tempo`, 1 to 400, read; reported if it is not one.
+    std::optional<std::uint32_t> parse_bpm();
 
     /// @brief style_decl = "style", ( "classical" | "jazz" | "free" )
     bool parse_style(ast::StyleLine& style);
@@ -193,10 +195,18 @@ private:
     /// @brief dynamic = "@" , ( "ppp" | "pp" | "p" | "mp" | "mf" | "f" | "ff" | "fff" |
     ///        "cresc" | "dim" ). Kept until the next note, rest, chord or call takes it.
     void parse_dynamic();
-    /// @brief The level kept for what comes next, if any, now taken by it.
-    std::optional<ast::Dynamic> take_dynamic() { return std::exchange(dynamic_, std::nullopt); }
-    /// @brief The `@cresc` or `@dim` kept for what comes next, if any, now taken by it.
-    std::optional<ast::Dynamic> take_change() { return std::exchange(change_, std::nullopt); }
+    /// @brief tempo_mark = "tempo" , ( integer | "rit" | "accel" ). Kept, like a dynamic,
+    ///        until the next note, rest, chord or call takes it.
+    void parse_tempo_mark();
+    /// @brief Gives what is kept, the dynamics and tempos written before it, to a note, a
+    ///        rest, a chord or a call (an ast::Event, ast::ChordEvent or ast::Call).
+    template <typename T>
+    void take_marks(T& to) {
+        to.dynamic = std::exchange(dynamic_, std::nullopt);
+        to.change = std::exchange(change_, std::nullopt);
+        to.tempo = std::exchange(tempo_, std::nullopt);
+        to.tempo_change = std::exchange(tempo_change_, std::nullopt);
+    }
     /// @brief Adds @p call to @p parts @p times times. What is written before it, such as
     ///        `@cresc chorus * 2`, goes with the whole repeat: only the first copy keeps it.
     template <typename BarT>
@@ -204,10 +214,19 @@ private:
         parts.emplace_back(call);
         call.dynamic.reset();
         call.change.reset();
+        call.tempo.reset();
+        call.tempo_change.reset();
         if (times > 1) parts.insert(parts.end(), times - 1, ast::Part<BarT>(call));
     }
-    /// @brief Reports a dynamic kept at the end of a body, with nothing after it.
-    void check_no_dynamic_left();
+    /// @brief Forgets what is kept: a body starts with nothing.
+    void forget_marks() {
+        dynamic_.reset();
+        change_.reset();
+        tempo_.reset();
+        tempo_change_.reset();
+    }
+    /// @brief Reports a dynamic or a tempo kept at the end of a body, with nothing after it.
+    void check_no_mark_left();
 
     /// @brief repeat = [ "*" , integer ]: how many times a part is played.
     /// @return 1 if there is no "*", and after an error (so the part is kept once).
@@ -232,7 +251,9 @@ private:
     std::optional<ast::Dynamic> dynamic_;         ///< A level read, for what comes next.
     std::optional<ast::Dynamic> change_;          ///< A `@cresc` or `@dim` read, likewise.
     SourceLoc dynamic_loc_;                       ///< Where the last of them was written.
-    std::vector<ast::Phrase> phrases_;            ///< Phrases declared so far.
+    std::optional<ast::Tempo> tempo_;             ///< A `tempo 120` read, for what comes next.
+    std::optional<ast::TempoChangeMark> tempo_change_;  ///< A `tempo rit` read, likewise.
+    std::vector<ast::Phrase> phrases_;                  ///< Phrases declared so far.
 };
 
 }  // namespace fuga
