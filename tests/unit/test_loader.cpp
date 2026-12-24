@@ -164,3 +164,56 @@ TEST(Loader, SameFileWrittenTwoWaysIsReadOnce) {
     EXPECT_FALSE(l.diags.has_errors());  // no duplicate-phrase
     EXPECT_EQ(l.sources.size(), 2u);
 }
+
+// --- Voices from other files ----------------------------------------------------
+
+TEST(Loader, TakesVoicesFromAFile) {
+    const auto dir = scratch("voices");
+    write(dir / "parts" / "rhythm.fuga",
+          "phrase walk { C2:4 E2 G2 E2 }\n"
+          "voice bass on bass { walk * 2 }\nvoice guitar on guitar { E4:1 | G4:1 }\n");
+    write(dir / "song.fuga",
+          "key C major\ntime 4/4\nvoice melody on piano { G5:1 | C5:1 }\n"
+          "voice guitar from \"parts/rhythm.fuga\"\nvoice bass from \"parts/rhythm.fuga\"\n");
+    LoadedFile l((dir / "song.fuga").string());
+    EXPECT_FALSE(l.diags.has_errors());
+    EXPECT_EQ(l.sources.size(), 2u);  // the file of parts is read once
+    ASSERT_EQ(l.score.voices.size(), 3u);
+    EXPECT_EQ(l.score.voices[1].name, "guitar");  // in the order of the piece
+    EXPECT_EQ(l.score.voices[2].instrument.name, "bass");
+    EXPECT_EQ(l.score.voices[2].bars.size(), 2u);  // walk * 2, expanded
+    EXPECT_EQ(l.score.voices[2].loc.line, 5u);     // where the piece names it
+}
+
+TEST(Loader, UnknownVoice) {
+    const auto dir = scratch("unknown_voice");
+    write(dir / "parts.fuga", "voice bass on bass { C2:1 }\n");
+    write(dir / "song.fuga", "key C major\ntime 4/4\nvoice drums from \"parts.fuga\"\n");
+    LoadedFile l((dir / "song.fuga").string());
+    ASSERT_EQ(l.diags.all().size(), 1u);
+    EXPECT_EQ(l.diags.all()[0].rule, "unknown-voice");
+    EXPECT_EQ(l.diags.all()[0].message,
+              "file '" + (dir / "parts.fuga").string() + "' has no voice 'drums'");
+}
+
+TEST(Loader, ALibraryHasNoVoices) {
+    const auto dir = scratch("library_voices");
+    write(dir / "lib.fuga", "phrase riff { C4:1 }\n");
+    write(dir / "song.fuga",
+          "use \"lib.fuga\"\nkey C major\ntime 4/4\nvoice x from \"lib.fuga\"\n");
+    LoadedFile l((dir / "song.fuga").string());
+    ASSERT_EQ(l.diags.all().size(), 1u);
+    EXPECT_EQ(l.diags.all()[0].rule, "unknown-voice");
+}
+
+TEST(Loader, PhrasesOfAFileOfPartsComeWithIt) {
+    const auto dir = scratch("parts_phrases");
+    write(dir / "parts.fuga", "phrase riff { C4:1 }\nvoice x on piano { riff }\n");
+    write(dir / "song.fuga",
+          "key C major\ntime 4/4\nvoice x from \"parts.fuga\"\n"
+          "phrase riff { D4:1 }\n");
+    LoadedFile l((dir / "song.fuga").string());
+    ASSERT_EQ(l.diags.all().size(), 1u);  // one name for two phrases
+    EXPECT_EQ(l.diags.all()[0].rule, "duplicate-phrase");
+    EXPECT_EQ(l.file_of(l.diags.all()[0]), "song.fuga");
+}

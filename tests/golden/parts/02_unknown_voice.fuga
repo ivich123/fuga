@@ -1,0 +1,7 @@
+// The file must have a voice of that name. The error is at its `from`.
+// EXPECT: error unknown-voice line 7
+
+key C major
+time 4/4
+
+voice drums from "lib/band.fuga"

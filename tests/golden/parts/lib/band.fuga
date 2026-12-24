@@ -1,0 +1,6 @@
+// Used by 01 and 02: two voices of a band, and the phrase one of them plays.
+
+phrase walk { C2:4 E2 G2 E2 }
+
+voice bass on bass { walk * 2 }
+voice guitar on guitar { E4:1 | G4:1 }

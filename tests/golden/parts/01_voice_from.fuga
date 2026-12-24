@@ -1,0 +1,11 @@
+// `voice bass from "lib/band.fuga"` takes the voice of that name from another file, with
+// its instrument and phrases. Two voices from one file read it once.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+voice melody on piano { G5:1 | C5:1 }
+voice bass from "lib/band.fuga"
+voice guitar from "lib/band.fuga"
+chords { C | C }
