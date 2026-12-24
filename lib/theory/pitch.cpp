@@ -67,6 +67,10 @@ int natural_semitone(Letter letter) {
 
 int Pitch::midi() const { return 12 * (octave + 1) + natural_semitone(letter) + alter; }
 
+int pitch_class(const Pitch& pitch) {
+    return ((natural_semitone(pitch.letter) + pitch.alter) % 12 + 12) % 12;
+}
+
 std::string to_string(const Pitch& pitch) {
     std::string s(1, to_char(pitch.letter));
     if (pitch.alter > 0) s.append(static_cast<std::size_t>(pitch.alter), '#');

@@ -42,6 +42,10 @@ struct Pitch {
     friend bool operator==(const Pitch&, const Pitch&) = default;
 };
 
+/// @brief Which of the twelve notes of the octave a pitch sounds as: C is 0, C# and Db are
+///        1, B is 11. B#3 is 0, like C4.
+int pitch_class(const Pitch& pitch);
+
 /// @brief Writes a pitch in Fuga syntax: `C4`, `Bb3`, `F##5`.
 std::string to_string(const Pitch& pitch);
 

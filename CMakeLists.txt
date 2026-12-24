@@ -57,6 +57,13 @@ set_tests_properties(cli.dump_tokens PROPERTIES PASS_REGULAR_EXPRESSION "4:1 +Kw
 add_test(NAME cli.dump_ast COMMAND fugac --dump-ast ${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
 set_tests_properties(cli.dump_ast PROPERTIES PASS_REGULAR_EXPRESSION
                                              "Voice soprano  <7:1>\n +Bar 1\n +Note C4 :4")
+add_test(NAME cli.analyze
+         COMMAND fugac --analyze ${CMAKE_SOURCE_DIR}/examples/rain_on_glass/song.fuga)
+set_tests_properties(cli.analyze PROPERTIES PASS_REGULAR_EXPRESSION
+                                            "key A minor\nbar +1 +Am +i\nbar +2 +F +VI\n")
+add_test(NAME cli.analyze_no_chords
+         COMMAND fugac --analyze ${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
+set_tests_properties(cli.analyze_no_chords PROPERTIES PASS_REGULAR_EXPRESSION "no chords to analyze")
 add_test(NAME cli.compile
          COMMAND ${CMAKE_COMMAND} -DFUGAC=$<TARGET_FILE:fugac>
                  -DINPUT=${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga

@@ -12,14 +12,18 @@
 /// Warnings do not stop the MIDI output; errors do.
 
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "fuga/backend/midi.hpp"
+#include "fuga/sema/analysis.hpp"
 #include "fuga/sema/checks.hpp"
+#include "fuga/sema/convert.hpp"
 #include "fuga/sema/directives.hpp"
 #include "fuga/syntax/ast.hpp"
 #include "fuga/syntax/diagnostics.hpp"
@@ -37,6 +41,7 @@ struct Options {
     bool check_only = false;                 ///< --check
     bool dump_tokens = false;                ///< --dump-tokens
     bool dump_ast = false;                   ///< --dump-ast
+    bool analyze = false;                    ///< --analyze
     bool help = false;                       ///< --help or -h
     bool version = false;                    ///< --version
 };
@@ -46,6 +51,7 @@ void usage(std::FILE* out) {
     std::fputs(
         "usage: fugac <file.fuga> [-o <out.mid>] [--tempo <bpm>]\n"
         "       fugac --check <file.fuga>\n"
+        "       fugac --analyze <file.fuga>       the chords, bar by bar, as roman numerals\n"
         "       fugac --dump-tokens | --dump-ast <file.fuga>\n"
         "       fugac --help | --version\n",
         out);
@@ -70,6 +76,8 @@ std::optional<Options> parse_args(int argc, char** argv) {
             opt.dump_tokens = true;
         } else if (arg == "--dump-ast") {
             opt.dump_ast = true;
+        } else if (arg == "--analyze") {
+            opt.analyze = true;
         } else if (arg == "-o" && i + 1 < argc) {
             opt.output = argv[++i];
         } else if (arg == "--tempo" && i + 1 < argc) {
@@ -120,6 +128,26 @@ int dump_tokens(const std::string& path, std::string_view source) {
     return status;
 }
 
+/// @brief Prints the harmony of @p score, bar by bar:
+///        `bar   3  F G     IV V`.
+void print_analysis(const fuga::ast::Score& score) {
+    const std::vector<fuga::sema::BarHarmony> bars = fuga::sema::analyze_harmony(score);
+    if (bars.empty()) {
+        std::printf("no chords to analyze\n");
+        return;
+    }
+    std::printf("key %s\n", fuga::theory::to_string(fuga::sema::to_theory(score.key)).c_str());
+    for (const fuga::sema::BarHarmony& bar : bars) {
+        std::string chords;
+        std::string numerals;
+        for (std::size_t i = 0; i < bar.chords.size(); ++i) {
+            chords += (i == 0 ? "" : " ") + bar.chords[i];
+            numerals += (i == 0 ? "" : " ") + bar.numerals[i];
+        }
+        std::printf("bar %3zu  %-14s %s\n", bar.bar, chords.c_str(), numerals.c_str());
+    }
+}
+
 /// @brief Loads the piece and the files it uses, checks them and (if requested) compiles to MIDI.
 /// @return The process exit code.
 int compile(const Options& opt, fuga::SourceManager& sources) {
@@ -138,6 +166,8 @@ int compile(const Options& opt, fuga::SourceManager& sources) {
 
     fuga::print_diagnostics(stderr, diags, sources);
     if (diags.has_errors()) return 1;
+
+    if (opt.analyze) print_analysis(score);
 
     if (!opt.output.empty() && !opt.check_only && !opt.dump_ast) {
         fuga::backend::MidiOptions midi;

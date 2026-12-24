@@ -12,6 +12,13 @@ theory::Pitch to_theory(const ast::Pitch& pitch) {
     assert(letter && "the parser only produces letters A-G");
     return theory::Pitch{*letter, pitch.pc.alter, pitch.octave};
 }
+theory::Key to_theory(const ast::KeySig& key) {
+    const auto letter = theory::letter_from_char(key.tonic.letter);
+    assert(letter && "the parser only produces letters A-G");
+    return theory::Key{*letter, key.tonic.alter,
+                       key.mode == ast::Mode::Major ? theory::Mode::Major : theory::Mode::Minor};
+}
+
 std::string note_text(const theory::Pitch& sounds, const std::optional<theory::Pitch>& written) {
     std::string text = to_string(sounds);
     if (written && *written != sounds) text += " (written " + to_string(*written) + ")";

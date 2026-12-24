@@ -7,6 +7,11 @@
 - `voice bass from "parts/bass.fuga"` takes a voice, with its instrument and phrases, from a
   file of parts, so a song can keep every part in a file of its own.
 
+### The compiler
+
+- `fugac --analyze` prints the chords bar by bar as roman numerals: `IV`, `V7`, secondary
+  dominants such as `V7/vi`, and chords from outside the key such as `bVII`.
+
 ### The checks
 
 - `non-chord-tone` warns about a note that clashes with the chord where a clash is heard:
@@ -14,6 +19,8 @@
 
 ### The theory library
 
+- `roman_numeral` names a chord by what it does in a key, and `Key` keeps the tonic and the
+  mode of a piece.
 - `recognize_chords` names the chords some notes can be, the most likely first: inversions
   (`C/E`), a missing fifth (C E Bb is `C7`), and every reading of ambiguous notes (C E G A
   is `C6`, or `Am7/C`).
