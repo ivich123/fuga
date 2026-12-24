@@ -489,6 +489,144 @@ TEST(Parser, TranspositionUsesTheKeyOfTheScore) {
     EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.alter, 1);
 }
 
+TEST(Parser, TranspositionUsesTheKeyWhereItSounds) {
+    // D5 three steps up is F5 in C major, and F#5 once the music is in D major.
+    const Parsed p(
+        std::string(kHeader) + "phrase x { D5:1 }\nvoice s { x(up 3) | key D major x(up 3) }",
+        fuga::test::Syntax::Valid);
+    const auto& bars = p.score.voices.at(0).bars;
+    EXPECT_EQ(bars.at(0).events.at(0).pitch.pc.alter, 0);
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.letter, 'F');
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.alter, 1);
+    EXPECT_EQ(bars.at(1).events.at(0).written->pc.letter, 'D');  // as written
+}
+
+TEST(Parser, TranspositionsInsidePhrasesUseTheKeyWhereTheySound) {
+    // One step in phrase b, and one more in the call: E5, then F#5 in D major.
+    const Parsed p(std::string(kHeader) +
+                       "phrase a { D5:1 }\nphrase b { a(up 2) }\n"
+                       "voice s { b | key D major b(up 2) }",
+                   fuga::test::Syntax::Valid);
+    const auto& bars = p.score.voices.at(0).bars;
+    EXPECT_EQ(bars.at(0).events.at(0).pitch.pc.letter, 'E');
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.letter, 'F');
+    EXPECT_EQ(bars.at(1).events.at(0).pitch.pc.alter, 1);
+}
+
+TEST(Parser, ATranspositionTooFarIsReportedOncePerCall) {
+    const Parsed p(std::string(kHeader) + "phrase x { C9:2 D9 }\nvoice s { x(up 8) | x(up 8) }");
+    ASSERT_EQ(p.diags.all().size(), 2u);  // one for each call, not for each note
+    EXPECT_EQ(p.diags.all()[0].message,
+              "phrase 'x' cannot be moved that far (a note would leave the octaves 0 to 9, or "
+              "need three sharps or flats)");
+    EXPECT_EQ(p.diags.all()[1].loc.column, 21u);
+}
+
+// --- key and time changes -----------------------------------------------------
+
+TEST(Parser, KeyAndTimeChangesStartABar) {
+    const Parsed p(
+        std::string(kHeader) +
+            "phrase tune { E5:2. D5:4 }\n"
+            "voice v { C4:1 | key D major D4:1 | time 3/4 @p D4:2. | key G major tune }\n"
+            "chords { C | key D major D | time 3/4 Bb | C }",
+        fuga::test::Syntax::Valid);
+    const auto& bars = p.score.voices.at(0).bars;
+    ASSERT_TRUE(bars[1].events[0].key.has_value());
+    EXPECT_EQ(bars[1].events[0].key->tonic.letter, 'D');
+    EXPECT_EQ(bars[1].events[0].key->loc.column, 18u);  // at `key`
+    ASSERT_TRUE(bars[2].events[0].time.has_value());
+    EXPECT_EQ(bars[2].events[0].time->beats, 3u);
+    EXPECT_EQ(bars[2].events[0].dynamic, fuga::ast::Dynamic::P);  // with a dynamic, too
+    EXPECT_EQ(bars[3].events[0].key->tonic.letter, 'G');          // carried into the call
+    const auto& chords = p.score.chords->bars;
+    EXPECT_EQ(chords[1].events[0].key->tonic.letter, 'D');  // `D` is a chord, and a key here
+    EXPECT_EQ(chords[1].events[0].symbol, "D");
+    EXPECT_EQ(chords[2].events[0].time->beats, 3u);
+}
+
+TEST(Parser, KeyAndTimeMistakes) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"voice v { C4:2 key D major D4 }",
+         "a new key goes at the start of a bar, before its first note or chord"},
+        {"voice v { C4:2 time 3/4 D4 }",
+         "a new time signature goes at the start of a bar, before its first note or chord"},
+        {"chords { C key D major D }",
+         "a new key goes at the start of a bar, before its first note or chord"},
+        {"voice v { key D major key E minor C4:1 }", "two keys in a row: a bar starts with one"},
+        {"voice v { time 3/4 time 2/4 C4:2. }",
+         "two time signatures in a row: a bar starts with one"},
+        {"voice v { C4:1 | key D major }",
+         "a new key is followed by a note, a rest, a chord or a call, not by the end"},
+        {"voice v { C4:1 | time 3/4 }",
+         "a new time signature is followed by a note, a rest, a chord or a call, not by the end"},
+        {"voice v { key d major C4:1 }",
+         "expected a key note without octave (e.g. C, F#, Bb), found 'd'"},
+        {"pattern p {\n  key D major\n  kick x x x x\n}\nvoice d on drums { p }",
+         "a pattern has no key: write it in the voice that plays it"},
+        {"pattern p {\n  time 3/4\n  kick x x x\n}\nvoice d on drums { p }",
+         "a pattern has no time signature: it fills the bar where it is played, so write it in "
+         "the voice that plays it"},
+    };
+    for (const auto& [body, message] : cases) {
+        const Parsed p(std::string(kHeader) + body);
+        ASSERT_GE(p.diags.all().size(), 1u) << body;
+        EXPECT_EQ(p.diags.all()[0].message, message) << body;
+    }
+}
+
+TEST(Parser, ChangesAreFoundByBarInEveryPart) {
+    const Parsed p(std::string(kHeader) +
+                       "voice a { C4:1 | key D major D4:1 | D4:1 | D4:2. }\n"
+                       "voice b { C3:1 | key D major D3:1 | key D major D3:1 | time 3/4 D3:2. }\n"
+                       "chords { C | D | D | key C major C }",
+                   fuga::test::Syntax::Valid);
+    // The same key written twice counts once, and so does one that does not change it.
+    ASSERT_EQ(p.score.key_changes.size(), 2u);
+    EXPECT_EQ(p.score.key_changes[0].bar, 1u);
+    EXPECT_EQ(p.score.key_changes[0].key.tonic.letter, 'D');
+    EXPECT_EQ(p.score.key_changes[1].bar, 3u);  // the chords go back to C
+    ASSERT_EQ(p.score.time_changes.size(), 1u);
+    EXPECT_EQ(p.score.time_changes[0].bar, 3u);
+    EXPECT_EQ(fuga::ast::key_at(p.score, 0).tonic.letter, 'C');
+    EXPECT_EQ(fuga::ast::key_at(p.score, 1).tonic.letter, 'D');
+    EXPECT_EQ(fuga::ast::key_at(p.score, 9).tonic.letter, 'C');
+    EXPECT_EQ(fuga::ast::time_at(p.score, 2).beats, 4u);
+    EXPECT_EQ(fuga::ast::time_at(p.score, 3).beats, 3u);
+}
+
+TEST(Parser, PartsMustAgreeOnTheKeyAndTimeOfABar) {
+    const Parsed p(std::string(kHeader) +
+                   "voice a { C4:1 | key D major time 3/4 D4:2. }\n"
+                   "voice b { C4:1 | key E minor time 2/4 E4:2 }");
+    ASSERT_EQ(p.diags.all().size(), 2u);
+    EXPECT_EQ(p.diags.all()[0].rule, "key-change");
+    EXPECT_EQ(p.diags.all()[0].message,
+              "key E minor at the same bar as key D major (line 3): the piece has one key at a "
+              "time");
+    EXPECT_EQ(p.diags.all()[1].rule, "time-change");
+    EXPECT_EQ(p.diags.all()[1].message,
+              "time 2/4 at the same bar as time 3/4 (line 3): the piece has one time signature "
+              "at a time");
+    EXPECT_EQ(fuga::ast::key_at(p.score, 1).tonic.letter, 'D');  // the first one counts
+}
+
+TEST(Parser, PatternsFillTheBarWhereTheyArePlayed) {
+    const Parsed p(std::string(kHeader) +
+                       "pattern beat { kick x x x x }\n"
+                       "voice d on drums { beat | time 3/4 @p beat | time 6/8 beat }",
+                   fuga::test::Syntax::Valid);
+    const auto& bars = p.score.voices.at(0).bars;
+    ASSERT_EQ(bars.size(), 3u);
+    EXPECT_EQ(bars[0].events.size(), 4u);  // four quarter rests
+    ASSERT_EQ(bars[1].events.size(), 3u);  // three
+    EXPECT_EQ(bars[1].events[0].value.denominator, 4u);
+    EXPECT_EQ(bars[1].events[0].dynamic, fuga::ast::Dynamic::P);  // what was written stays
+    ASSERT_EQ(bars[2].events.size(), 6u);                         // six eighths
+    EXPECT_EQ(bars[2].events[0].value.denominator, 8u);
+    EXPECT_EQ(p.score.voices.at(0).hits.size(), 12u);  // the same four hits in each bar
+}
+
 // --- use ----------------------------------------------------------------------
 
 TEST(Parser, UseLinesComeFirst) {

@@ -1,0 +1,17 @@
+// A new key or time signature goes at the start of a bar, in any voice or in the chords,
+// and holds from there for the whole piece. A phrase moved along the scale follows the
+// key where it sounds, and a pattern fills the bar where it is played.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+phrase rise { E5:4 D5 E5 G5 }
+pattern beat {
+  hat  x x x x x x
+  kick X . . X . .
+}
+
+voice lead on piano { rise | E5:1 | key D major rise(up 3) | F#5:1 | time 3/4 E5:2 D5:4 | D5:2. }
+voice drums on drums { beat * 4 | beat * 2 }
+chords { C | C | key D major Em | D | time 3/4 A7 | D }

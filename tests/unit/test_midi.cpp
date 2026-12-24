@@ -254,6 +254,89 @@ TEST(Midi, TheTimeSignatureStaysWithTheTempos) {
     EXPECT_EQ(tempos(c).size(), 5u);  // 120, three steps along the pickup, and 60
 }
 
+// --- Key and time changes
+
+namespace {
+
+/// @brief Every meta event of type @p type in the conductor track: (tick, data).
+std::vector<std::pair<std::uint32_t, Bytes>> metas(const Compiled& c, std::uint8_t type) {
+    const Bytes t = c.chunk(1);
+    std::vector<std::pair<std::uint32_t, Bytes>> out;
+    std::uint32_t tick = 0;
+    const auto vlq = [&t](std::size_t& i) {
+        std::uint32_t v = 0;
+        while (t.at(i) & 0x80) v = (v << 7) | (t.at(i++) & 0x7F);
+        return (v << 7) | t.at(i++);
+    };
+    for (std::size_t i = 0; i < t.size();) {
+        tick += vlq(i);
+        const std::uint8_t kind = t.at(i + 1);  // after the FF of a meta event
+        i += 2;
+        const std::uint32_t length = vlq(i);
+        if (kind == type) {
+            out.emplace_back(tick, Bytes(t.begin() + static_cast<long>(i),
+                                         t.begin() + static_cast<long>(i + length)));
+        }
+        i += length;
+    }
+    return out;
+}
+
+/// @brief The tick of every note on in track @p n, in order.
+std::vector<std::uint32_t> note_on_ticks(const Compiled& c, std::size_t n) {
+    const Bytes t = c.chunk(n);
+    std::vector<std::uint32_t> out;
+    std::uint32_t tick = 0;
+    std::size_t i = 0;
+    const auto vlq = [&t, &i]() {
+        std::uint32_t v = 0;
+        while (t.at(i) & 0x80) v = (v << 7) | (t.at(i++) & 0x7F);
+        return (v << 7) | t.at(i++);
+    };
+    while (i < t.size()) {
+        tick += vlq();
+        const std::uint8_t status = t.at(i);
+        if (status == 0xFF) {  // a meta event: type, length, data
+            i += 2;
+            i += vlq();
+        } else if ((status & 0xF0) == 0xC0) {  // a program change
+            i += 2;
+        } else {  // a note on or off
+            if ((status & 0xF0) == 0x90) out.push_back(tick);
+            i += 3;
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+TEST(Midi, KeyAndTimeChangeWhereTheirBarStarts) {
+    const Compiled c(
+        "key C major\ntime 4/4\n"
+        "voice s { C4:1 | key D major D4:1 | time 3/4 D4:2. | key Bb major time 6/8 D4:2. }");
+    using Metas = std::vector<std::pair<std::uint32_t, Bytes>>;
+    EXPECT_EQ(metas(c, 0x58), (Metas{{0, {4, 2, 24, 8}},
+                                     {3840, {3, 2, 24, 8}},
+                                     {5280, {6, 3, 24, 8}}}));  // 3/4 after two bars of 4/4
+    EXPECT_EQ(metas(c, 0x59), (Metas{{0, {0, 0}}, {1920, {2, 0}}, {5280, {0xFE, 0}}}));
+}
+
+TEST(Midi, APickupAndThenAChange) {
+    const Compiled c("key C major\ntime 4/4\npickup 1/4\nvoice s { G4:4 | time 3/4 C5:2. | D5:2 }");
+    using Metas = std::vector<std::pair<std::uint32_t, Bytes>>;
+    // The pickup, then straight into 3/4: one time signature at the end of the pickup.
+    EXPECT_EQ(metas(c, 0x58), (Metas{{0, {1, 2, 24, 8}}, {480, {3, 2, 24, 8}}}));
+}
+
+TEST(Midi, DrumsFillTheBarsOfEachTimeSignature) {
+    const Compiled c(
+        "key C major\ntime 4/4\npattern p { kick x x x }\n"
+        "voice d on drums { p | time 3/4 p }");
+    // Three hits a bar: thirds of 4/4 (640 ticks), then quarters of 3/4 (480 ticks).
+    EXPECT_EQ(note_on_ticks(c, 2), (std::vector<std::uint32_t>{0, 640, 1280, 1920, 2400, 2880}));
+}
+
 // --- Ties
 // -----------------------------------------------------------------------------------------
 
