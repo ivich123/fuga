@@ -1,0 +1,10 @@
+// A pattern lasts a whole bar, so it does not fit in a pickup: start the drums with a rest.
+// EXPECT: error bar-length line 9
+
+key C major
+time 4/4
+pickup 1/4
+
+pattern rock { hat x x x x }
+voice a on drums { rock * 2 }
+voice b on drums { r:4 | rock }

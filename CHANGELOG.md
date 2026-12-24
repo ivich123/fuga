@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### The language
+
+- Drums: a `pattern` is a grid with one row per drum, where `x` is a hit, `X` an accent, `g`
+  a ghost note and `.` nothing, and the cells split the bar equally. A voice `on drums`
+  plays patterns, repeated with `* N`, on the drum channel of General MIDI.
+
+### The checks
+
+- `unknown-drum`, `unknown-pattern` and `duplicate-pattern`, and the grid of a pattern is
+  checked as it is read.
+- The errors of `use` and of files of parts are now reported as errors that cannot be
+  allowed, instead of as unknown rules, in a `// fuga: allow`.
+
 ## 0.3.0 — 2026-12-24
 
 Harmony: Fuga now understands the chords it checks. It names them in roman numerals, warns

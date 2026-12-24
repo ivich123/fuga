@@ -146,6 +146,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
 | Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
+| Drums           | `pattern rock { hat x x x x \| kick x . x . }`           |
 | Other files     | `use "lib/riffs.fuga"` (first in the file)              |
 | Parts in files  | `voice bass from "parts/bass.fuga"`                     |
 | Comments        | `// ...` (`#` is the sharp sign, not a comment)         |
@@ -279,6 +280,28 @@ without one: in a band, parallel fifths are normal.
 - **Guitars:** `guitar`, `electric_guitar`, `bass`, `double_bass`
 - **Strings:** `violin`, `viola`, `cello`, `strings`
 - **Winds:** `trumpet`, `trombone`, `horn`, `alto_sax`, `tenor_sax`, `oboe`, `clarinet`, `flute`
+
+### Drums
+
+Drums are written as a grid, as on a drum machine: one row per drum, one cell per beat or
+part of one. `x` is a hit, `X` an accent, `g` a ghost note and `.` nothing:
+
+```
+pattern rock {
+  hat   x x x x x x X x
+  snare . . x . . . x g
+  kick  x . . x x . . .
+}
+
+voice beat on drums { r:1 | rock * 7 | fill }
+```
+
+The cells split the bar equally, so 8 cells in 4/4 are eighths, 16 are sixteenths and 12 are
+triplet eighths; each bar of a pattern can have its own number, and bars are split with `|`.
+A voice `on drums` plays the patterns, repeated with `* N`, with bars of rest between them,
+on the drum channel of General MIDI. The drums are `kick`, `snare`, `rim`, `clap`, `hat`,
+`ohat`, `pedal`, `tom1`, `tom2`, `floor`, `crash`, `ride`, `bell`, `splash`, `china`,
+`cowbell` and `tambourine`.
 
 ## Rules
 

@@ -117,3 +117,15 @@ TEST(Drums, UnknownDrum) {
     EXPECT_NE(c.diags.all().at(0).message.find("unknown drum 'kik' (expected kick, snare"),
               std::string::npos);
 }
+
+TEST(Drums, OnlyAVoiceCanBeOnDrums) {
+    EXPECT_EQ(Checked("pattern p { hat x }\nvoice v on drums { p }").rules(), "");
+    EXPECT_EQ(Checked("chords on drums { C }").only(),
+              "unknown-instrument: the chords cannot be played on drums");
+}
+
+TEST(Drums, AVoiceOnDrumsHasItsLength) {
+    const Checked c("pattern p { hat x }\nvoice d on drums { p * 2 }\nvoice v on piano { C4:1 }");
+    EXPECT_EQ(c.count("voice-length"), 1);  // the piano is a bar short
+    EXPECT_EQ(c.count("range"), 0);         // and drums have no range to check
+}

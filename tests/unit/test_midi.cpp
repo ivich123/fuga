@@ -227,3 +227,35 @@ TEST(Midi, PickupIsAShortFirstBar) {
     };
     EXPECT_EQ(c.chunk(1), expected);
 }
+
+// --- Drums -------------------------------------------------------------------------
+
+TEST(Midi, DrumsGoToTheTenthChannelWithTheirKeys) {
+    // One bar of 4/4 in quarters: kick, snare accent, kick ghost, nothing.
+    const Compiled c(
+        "key C major\ntime 4/4\npattern p {\n kick x . g .\n snare . X . .\n}\n"
+        "voice beat on drums { p }");
+    const Bytes track = c.chunk(2);
+    const Bytes expected{
+        0x00, 0xFF, 0x03, 0x04, 'b',  'e', 'a', 't',  // track name
+        0x00, 0xC9, 0,                                // program 0 on channel 10: the kit
+        0x00, 0x99, 36,   90,                         // kick, normal
+        0x83, 0x60, 0x89, 36,   64,                   // its quarter ends
+        0x00, 0x99, 38,   120,                        // snare, accent
+        0x83, 0x60, 0x89, 38,   64,                   //
+        0x00, 0x99, 36,   40,                         // kick, ghost
+        0x83, 0x60, 0x89, 36,   64,                   //
+        0x83, 0x60, 0xFF, 0x2F, 0x00,                 // the empty last quarter, end
+    };
+    EXPECT_EQ(track, expected);
+}
+
+TEST(Midi, DrumHitsTogetherStartTogether) {
+    const Compiled c(
+        "key C major\ntime 4/4\npattern p {\n hat x\n kick x\n}\n"
+        "voice beat on drums { p }");
+    const Bytes track = c.chunk(2);
+    // Both note ons at time 0: 00 99 42 .. 00 99 36 ..
+    const Bytes ons{0x00, 0x99, 42, 90, 0x00, 0x99, 36, 90};
+    EXPECT_NE(std::search(track.begin(), track.end(), ons.begin(), ons.end()), track.end());
+}

@@ -881,3 +881,40 @@ TEST(Parser, PatternIsAReservedWord) {
     const Parsed p(std::string(kHeader) + "voice pattern { C4:1 }");
     EXPECT_TRUE(p.diags.has_errors());
 }
+
+// --- Voices on drums ------------------------------------------------------------
+
+TEST(Parser, AVoiceOnDrumsPlaysItsPatterns) {
+    const Parsed p(std::string(kHeader) +
+                   "pattern p { hat x x x x x x x x\n kick x . . . x . . . }\n"
+                   "voice beat on drums { r:1 | p * 2 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    const auto& beat = p.score.voices.at(0);
+    EXPECT_EQ(beat.bars.size(), 3u);   // the bar of rest and the pattern twice
+    EXPECT_EQ(beat.hits.size(), 20u);  // (8 hats + 2 kicks) * 2
+    const auto& first = beat.hits.front();
+    EXPECT_EQ(first.bar, 1u);  // after the bar of rest
+    EXPECT_EQ(first.cell, 0u);
+    EXPECT_EQ(first.cells, 8u);
+    EXPECT_EQ(first.drum, "hat");
+    // The bars are rests that last a whole bar: four quarters in 4/4.
+    EXPECT_EQ(beat.bars[1].events.size(), 4u);
+    EXPECT_EQ(beat.bars[1].events[0].kind, EventKind::Rest);
+}
+
+TEST(Parser, VoicesOnDrumsAndTheirMistakes) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"voice d on drums { rok }", "unknown pattern 'rok'"},
+        {"voice d on drums { C4:1 }", "a voice on drums plays patterns, not notes"},
+        {"pattern p { hat x }\nvoice d on drums { p(up 2) }",
+         "a pattern cannot be moved up or down"},
+        {"pattern p { hat x }\nvoice v on piano { p }",
+         "'p' is a drum pattern: only a voice on drums plays it, as in `voice beat on drums { p "
+         "}`"},
+    };
+    for (const auto& [body, message] : cases) {
+        const Parsed p(std::string(kHeader) + body);
+        ASSERT_EQ(p.diags.all().size(), 1u) << body;
+        EXPECT_EQ(p.diags.all()[0].message, message) << body;
+    }
+}

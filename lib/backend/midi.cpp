@@ -6,12 +6,16 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <fstream>
+#include <vector>
 
 #include "fuga/sema/chords.hpp"
 #include "fuga/sema/convert.hpp"
+#include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/key.hpp"
 #include "fuga/theory/chord.hpp"
+#include "fuga/theory/drums.hpp"
 #include "fuga/theory/duration.hpp"
 #include "fuga/theory/instrument.hpp"
 #include "fuga/theory/rational.hpp"
@@ -199,7 +203,77 @@ Bytes chord_track(const ast::Score& score, std::size_t index, const MidiOptions&
 
 /// @brief One track with the notes of a voice.
 /// @pre Ties join notes of the same pitch (the `tie` check passed).
+/// @brief How hard a drum is hit: an accent is louder and a ghost note barely touched.
+std::uint8_t velocity_of(ast::Hit hit) {
+    switch (hit) {
+        case ast::Hit::Accent:
+            return 120;
+        case ast::Hit::Ghost:
+            return 40;
+        default:
+            return 90;
+    }
+}
+
+/// @brief The track of a voice on drums, on the drum channel of General MIDI (the 10th).
+///        Each hit lasts its cell.
+Bytes drum_track(const ast::Voice& voice, const MidiOptions& options) {
+    constexpr std::uint8_t kDrumChannel = 9;  // the 10th, counted from 0
+    Bytes t;
+    put_track_start(t, voice.name, kDrumChannel, 0);  // program 0: the standard kit
+
+    // Where each bar starts, and how long it is.
+    std::vector<theory::Rational> starts;
+    std::vector<theory::Rational> lengths;
+    theory::Rational time;
+    for (const ast::Bar& bar : voice.bars) {
+        starts.push_back(time);
+        lengths.push_back(sema::duration_of(bar));
+        time += lengths.back();
+    }
+
+    // Every note on and off, in time; at the same tick the offs go first.
+    struct Event {
+        std::uint32_t tick;
+        bool on;
+        std::uint8_t key;
+        std::uint8_t velocity;
+    };
+    std::vector<Event> events;
+    for (const ast::DrumHit& hit : voice.hits) {
+        const theory::Drum* drum = theory::find_drum(hit.drum);
+        if (!drum || hit.bar >= starts.size()) continue;  // checked before: unknown drums
+        const theory::Rational cell =
+            lengths[hit.bar] / theory::Rational(static_cast<std::int64_t>(hit.cells));
+        const theory::Rational start =
+            starts[hit.bar] + cell * theory::Rational(static_cast<std::int64_t>(hit.cell));
+        const std::uint32_t on = to_ticks(start, options.ticks_per_quarter);
+        const std::uint32_t off = to_ticks(start + cell, options.ticks_per_quarter);
+        events.push_back({on, true, drum->key, velocity_of(hit.hit)});
+        events.push_back({off, false, drum->key, 64});
+    }
+    std::stable_sort(events.begin(), events.end(), [](const Event& a, const Event& b) {
+        return a.tick != b.tick ? a.tick < b.tick : !a.on && b.on;
+    });
+
+    std::uint32_t now = 0;
+    for (const Event& e : events) {
+        put_vlq(t, e.tick - now);
+        t.push_back(static_cast<std::uint8_t>((e.on ? 0x90 : 0x80) | kDrumChannel));
+        t.push_back(e.key);
+        t.push_back(e.velocity);
+        now = e.tick;
+    }
+
+    // End of track, after the last bar.
+    const std::uint32_t end = to_ticks(time, options.ticks_per_quarter);
+    put_vlq(t, end > now ? end - now : 0);
+    t.insert(t.end(), {0xFF, 0x2F, 0x00});
+    return t;
+}
+
 Bytes voice_track(const ast::Voice& voice, std::size_t index, const MidiOptions& options) {
+    if (voice.is_drums()) return drum_track(voice, options);
     Bytes t;
     const std::uint8_t ch = channel_for(index);
 
