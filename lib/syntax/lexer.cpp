@@ -122,6 +122,12 @@ Token Lexer::scan() {
     if (is_digit(c)) return lex_integer(start, loc);
     if (c == ':') return lex_duration(start, loc);
     if (c == '"') return lex_string(start, loc);
+    if (c == '@') {
+        advance();
+        if (!is_lower(peek())) return error("expected a dynamic after '@' (e.g. @f)", start, loc);
+        while (is_word_char(peek())) advance();
+        return make(TokenKind::Dynamic, start, loc);
+    }
 
     advance();
     switch (c) {
