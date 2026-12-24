@@ -9,7 +9,7 @@
 // and three for the left, because a voice plays one note at a time and the chords of
 // C and D need more. The theme and the episode in C major come back as phrases.
 //
-//   fugac examples/fur_elise.fuga -o fur_elise.mid
+//   fugac examples/fur_elise/song.fuga -o fur_elise.mid
 
 key A minor
 time 3/8

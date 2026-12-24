@@ -9,7 +9,7 @@
 //
 // The bass of these 32 bars, G F# E D B C D G, is the ground of all thirty variations.
 //
-//   fugac examples/goldberg_aria.fuga -o goldberg_aria.mid
+//   fugac examples/goldberg_aria/song.fuga -o goldberg_aria.mid
 
 key G major
 time 3/4

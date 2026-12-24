@@ -1,7 +1,7 @@
 // Aria of the Goldberg Variations, BWV 988, by Johann Sebastian Bach, with the tempo and
 // the dynamics of Glenn Gould's recording of 1981.
 //
-// The same notes as goldberg_aria.fuga, read from the Bach-Gesellschaft edition as typeset
+// The same notes as song.fuga, read from the Bach-Gesellschaft edition as typeset
 // by JD Erickson for the Mutopia Project (CC BY-SA 3.0), with the appoggiaturas on the
 // beat, and without the repeats, as Gould played it. The rest was measured on his
 // recording, by aligning it with these notes:
@@ -14,7 +14,7 @@
 // What it cannot have is his touch: his ornaments, the shape of each phrase inside a
 // bar, and the humming. Those are only in the recording.
 //
-//   fugac examples/goldberg_aria_gould.fuga -o goldberg_aria_gould.mid
+//   fugac examples/goldberg_aria/gould.fuga -o goldberg_aria_gould.mid
 
 key G major
 time 3/4

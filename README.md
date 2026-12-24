@@ -44,38 +44,38 @@ canon.fuga:29:3: warning: parallel fifths between 'tenor' and 'bass' (E3-A2 -> A
 ```
 
 The first two were the same mistake, copied from voice to voice by the canon itself.
-The fixed arrangement, [`examples/canon.fuga`](examples/canon.fuga), has no parallels
+The fixed arrangement, [`examples/canon/song.fuga`](examples/canon/song.fuga), has no parallels
 left. Its voices still cross a few times, which is normal in a canon, so those lines are
 marked with [`// fuga: allow voice-crossing`](#allowing-a-warning).
 
-🎧 **[Listen to it](examples/canon.mp3)**: the MIDI file `fugac` produced, rendered
+🎧 **[Listen to it](examples/canon/song.mp3)**: the MIDI file `fugac` produced, rendered
 with FluidSynth and the GeneralUser GS soundfont.
 
-[`examples/canon_phrases.fuga`](examples/canon_phrases.fuga) is the same canon written with
+[`examples/canon/phrases.fuga`](examples/canon/phrases.fuga) is the same canon written with
 [phrases](#phrases), and compiles to the same MIDI file.
 
 There is also a chorale by Bach, *Christus, der ist mein Leben* (BWV 281), with a pickup
-and ties: [`examples/bach_bwv281.fuga`](examples/bach_bwv281.fuga)
-([listen](examples/bach_bwv281.mp3)). It compiles without a single warning.
+and ties: [`examples/bach_bwv281/song.fuga`](examples/bach_bwv281/song.fuga)
+([listen](examples/bach_bwv281/song.mp3)). It compiles without a single warning.
 
 Two classics for piano, with every note of a public edition: Beethoven's *Für Elise*, a
 rondo in seven voices whose theme and episode come back as phrases, with its episode in
-F major and its pedal on A ([`examples/fur_elise.fuga`](examples/fur_elise.fuga),
-[listen](examples/fur_elise.mp3)); and the Aria of Bach's *Goldberg Variations*, with its
+F major and its pedal on A ([`examples/fur_elise/song.fuga`](examples/fur_elise/song.fuga),
+[listen](examples/fur_elise/song.mp3)); and the Aria of Bach's *Goldberg Variations*, with its
 appoggiaturas written out and each half played twice
-([`examples/goldberg_aria.fuga`](examples/goldberg_aria.fuga),
-[listen](examples/goldberg_aria.mp3)). The same notes with the tempo and dynamics of Glenn
+([`examples/goldberg_aria/song.fuga`](examples/goldberg_aria/song.fuga),
+[listen](examples/goldberg_aria/song.mp3)). The same notes with the tempo and dynamics of Glenn
 Gould's recording of 1981, measured bar by bar by aligning the recording with the score:
-[`examples/goldberg_aria_gould.fuga`](examples/goldberg_aria_gould.fuga)
-([listen](examples/goldberg_aria_gould.mp3)).
+[`examples/goldberg_aria/gould.fuga`](examples/goldberg_aria/gould.fuga)
+([listen](examples/goldberg_aria/gould.mp3)).
 
 And for chords, *When the Saints Go Marching In* for trumpet, guitar and walking bass:
-[`examples/when_the_saints.fuga`](examples/when_the_saints.fuga)
-([listen](examples/when_the_saints.mp3)).
+[`examples/when_the_saints/song.fuga`](examples/when_the_saints/song.fuga)
+([listen](examples/when_the_saints/song.mp3)).
 
 For richer harmony, *Last Metro* is an original soul ballad with ninths, borrowed dominants
-and a bridge of ii–V–I chains: [`examples/last_metro.fuga`](examples/last_metro.fuga)
-([listen](examples/last_metro.mp3)).
+and a bridge of ii–V–I chains: [`examples/last_metro/song.fuga`](examples/last_metro/song.fuga)
+([listen](examples/last_metro/song.mp3)).
 
 *Rain on Glass* is an original ballad for piano, bass and strings, written as a small
 project in several files: the tune, the chords and each instrument live in a `lib/` folder
@@ -129,7 +129,7 @@ configure.
 cmake -S . -B build          # add -G Ninja if you have Ninja installed
 cmake --build build
 
-./build/tools/fugac/fugac examples/canon.fuga -o canon.mid
+./build/tools/fugac/fugac examples/canon/song.fuga -o canon.mid
 open canon.mid               # macOS; on Linux, any MIDI player or DAW
 ```
 
@@ -248,7 +248,7 @@ G that is not in the chord. A melody can rest on that note without a warning.
 same progression reads the same in any key. Here, *Last Metro*:
 
 ```console
-$ fugac --analyze examples/last_metro.fuga
+$ fugac --analyze examples/last_metro/song.fuga
 key C major
 bar   1  Fmaj9          IVmaj9
 bar   2  E7             V7/vi
