@@ -1,0 +1,7 @@
+// The bass of a chord is a note name, right after a '/'.
+// EXPECT: error unknown-chord line 7
+
+key C major
+time 4/4
+
+chords { C | C/Em }
