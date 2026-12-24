@@ -197,6 +197,15 @@ private:
     std::optional<ast::Dynamic> take_dynamic() { return std::exchange(dynamic_, std::nullopt); }
     /// @brief The `@cresc` or `@dim` kept for what comes next, if any, now taken by it.
     std::optional<ast::Dynamic> take_change() { return std::exchange(change_, std::nullopt); }
+    /// @brief Adds @p call to @p parts @p times times. What is written before it, such as
+    ///        `@cresc chorus * 2`, goes with the whole repeat: only the first copy keeps it.
+    template <typename BarT>
+    static void add_calls(std::vector<ast::Part<BarT>>& parts, ast::Call call, std::size_t times) {
+        parts.emplace_back(call);
+        call.dynamic.reset();
+        call.change.reset();
+        if (times > 1) parts.insert(parts.end(), times - 1, ast::Part<BarT>(call));
+    }
     /// @brief Reports a dynamic kept at the end of a body, with nothing after it.
     void check_no_dynamic_left();
 

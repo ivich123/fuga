@@ -138,7 +138,7 @@ void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
     call.steps = parse_transposition().value_or(0);
     const std::size_t times = parse_repeat();
     const std::string what = "phrase '" + call.name + "'";
-    parts.insert(parts.end(), times, ast::Part<ast::Bar>(std::move(call)));
+    add_calls(parts, std::move(call), times);
 
     // A call takes whole bars, so only a bar line or the end may follow.
     expect_end_of_part(what);

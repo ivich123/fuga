@@ -84,7 +84,7 @@ void Parser::parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts
     const std::string name(tok_.text);
     const ast::Call call{name, 0, tok_.loc, take_dynamic(), take_change()};
     advance();
-    parts.insert(parts.end(), parse_repeat(), ast::Part<ast::ChordBar>(call));
+    add_calls(parts, call, parse_repeat());
 
     if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
         !at_declaration()) {
