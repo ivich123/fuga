@@ -12,7 +12,7 @@ namespace fuga {
 void Parser::parse_header(ast::Score& score) {
     if (!parse_key(score.key)) skip_until({TokenKind::KwTime});
     if (!parse_time(score.time)) {
-        skip_until({TokenKind::KwPickup, TokenKind::KwTempo});
+        skip_until({TokenKind::KwPickup, TokenKind::KwTempo, TokenKind::KwStyle});
     }
 
     if (check(TokenKind::KwPickup)) {
@@ -20,7 +20,7 @@ void Parser::parse_header(ast::Score& score) {
         if (parse_pickup(pickup)) {
             score.pickup = pickup;
         } else {
-            skip_until({TokenKind::KwTempo});
+            skip_until({TokenKind::KwTempo, TokenKind::KwStyle});
         }
     }
 
@@ -29,9 +29,32 @@ void Parser::parse_header(ast::Score& score) {
         if (parse_tempo(tempo)) {
             score.tempo = tempo;
         } else {
+            skip_until({TokenKind::KwStyle});
+        }
+    }
+
+    if (check(TokenKind::KwStyle)) {
+        ast::StyleLine style;
+        if (parse_style(style)) {
+            score.style = style;
+        } else {
             skip_to_declaration();
         }
     }
+}
+
+bool Parser::parse_style(ast::StyleLine& style) {
+    style.loc = tok_.loc;
+    if (!expect(TokenKind::KwStyle, "'style'")) return false;
+
+    const auto name = check(TokenKind::Identifier) ? ast::style_from_name(tok_.text) : std::nullopt;
+    if (!name) {
+        error_here("expected a style (classical, jazz or free), found " + describe_current());
+        return false;
+    }
+    style.style = *name;
+    advance();
+    return true;
 }
 
 bool Parser::parse_key(ast::KeySig& key) {

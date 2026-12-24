@@ -31,6 +31,7 @@ enum class TokenKind : std::uint8_t {
     KwKey,          ///< `key`
     KwTime,         ///< `time`
     KwTempo,        ///< `tempo`
+    KwStyle,        ///< `style`
     KwVoice,        ///< `voice`
     KwMajor,        ///< `major`
     KwMinor,        ///< `minor`

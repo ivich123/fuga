@@ -100,7 +100,7 @@ private:
     /// @brief True if a line of the header starts here: `key`, `time`, `tempo` or `pickup`.
     [[nodiscard]] bool at_header() const {
         return check(TokenKind::KwKey) || check(TokenKind::KwTime) || check(TokenKind::KwTempo) ||
-               check(TokenKind::KwPickup);
+               check(TokenKind::KwPickup) || check(TokenKind::KwStyle);
     }
 
     /// @brief Skips tokens until the next `phrase` or `voice` (or Eof).
@@ -111,7 +111,7 @@ private:
 
     // ----Grammar rules---- //
 
-    /// @brief header = key_decl, time_decl, [ pickup_decl ], [ tempo_decl ]
+    /// @brief header = key_decl, time_decl, [ pickup_decl ], [ tempo_decl ], [ style_decl ]
     void parse_header(ast::Score& score);
     /// @brief key_decl = "key", pitch_class, mode
     bool parse_key(ast::KeySig& key);
@@ -120,6 +120,9 @@ private:
 
     /// @brief tempo_decl = "tempo", integer   (1 to 400 quarter notes per minute)
     bool parse_tempo(ast::Tempo& tempo);
+
+    /// @brief style_decl = "style", ( "classical" | "jazz" | "free" )
+    bool parse_style(ast::StyleLine& style);
 
     /// @brief pickup_decl = "pickup", integer, "/", denominator
     bool parse_pickup(ast::Pickup& pickup);
