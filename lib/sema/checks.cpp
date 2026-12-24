@@ -8,6 +8,7 @@ namespace fuga::sema {
 void run_all_checks(const ast::Score& score, DiagnosticEngine& diags) {
     // Errors: the same in every style.
     check_instruments(score, diags);
+    check_drums(score, diags);
     check_chords(score, diags);
     check_pickup(score, diags);
     check_bar_length(score, diags);

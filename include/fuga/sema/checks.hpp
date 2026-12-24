@@ -53,6 +53,10 @@ void check_voice_crossing(const ast::Score& score, DiagnosticEngine& diags);
 ///        theory::instruments.
 void check_instruments(const ast::Score& score, DiagnosticEngine& diags);
 
+/// @brief Rule `unknown-drum` (error): each row of a pattern must name a drum of the kit:
+///        `kick`, `snare`, `hat`... (see theory::drums()).
+void check_drums(const ast::Score& score, DiagnosticEngine& diags);
+
 /// @brief Rule `unknown-chord` (error): every chord symbol must be one of those
 ///        listed in theory::parse_chord.
 void check_chords(const ast::Score& score, DiagnosticEngine& diags);
