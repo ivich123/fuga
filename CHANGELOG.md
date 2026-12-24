@@ -37,6 +37,7 @@
   tempo and dynamics, chords with another bass note, and each part in a file of its own.
 - *Für Elise*, by Beethoven, and the Aria of the *Goldberg Variations*, by Bach, for piano,
   from public editions.
+- The same Aria in a reading inspired by Glenn Gould's recording of 1981.
 
 ## 0.4.0 — 2026-12-24
 
