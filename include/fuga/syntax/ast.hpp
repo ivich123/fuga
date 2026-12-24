@@ -105,6 +105,26 @@ struct Pickup {
     SourceLoc loc;               ///< Location of the `pickup` keyword.
 };
 
+/// @brief How loud the notes that follow are: `@p`, `@f`, or a gradual change.
+enum class Dynamic : std::uint8_t {
+    PPP,    ///< `@ppp`
+    PP,     ///< `@pp`
+    P,      ///< `@p`
+    MP,     ///< `@mp`
+    MF,     ///< `@mf`: the default
+    F,      ///< `@f`
+    FF,     ///< `@ff`
+    FFF,    ///< `@fff`
+    Cresc,  ///< `@cresc`: louder and louder, up to the next level written
+    Dim,    ///< `@dim`: softer and softer, down to the next level written
+};
+
+/// @brief The name of a dynamic, as written after `@`: `mf`.
+std::string_view to_string(Dynamic dynamic);
+
+/// @brief The dynamic called @p name (without the `@`), or std::nullopt if there is none.
+std::optional<Dynamic> dynamic_from_name(std::string_view name);
+
 /// @brief Whether an event sounds.
 enum class EventKind : std::uint8_t {
     Note,
@@ -121,6 +141,8 @@ struct Event {
     /// @brief The note as written, if a call moved it, as `theme(down 8)` does: `pitch`
     ///        is then the note that sounds. Set by expand(), with the first one written.
     std::optional<Pitch> written;
+    std::optional<Dynamic> dynamic;  ///< A level written just before it: `@p C4`.
+    std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
 };
 
 /// @brief The events between two bar lines.
@@ -142,9 +164,11 @@ struct InstrumentRef {
 /// The parser keeps calls as they are written. expand() replaces them with the
 /// bars they stand for, once every phrase of the file is known.
 struct Call {
-    std::string name;  ///< The phrase or progression called.
-    int steps = 0;     ///< How many steps of the scale to move it: 7 is `(up 8)`.
-    SourceLoc loc;     ///< Location of the name.
+    std::string name;                ///< The phrase or progression called.
+    int steps = 0;                   ///< How many steps of the scale to move it: 7 is `(up 8)`.
+    SourceLoc loc;                   ///< Location of the name.
+    std::optional<Dynamic> dynamic;  ///< Written before it, `@f chorus`: how loud it starts.
+    std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written before it.
 };
 
 /// @brief What the body of a voice, phrase or list of chords is made of: bars
@@ -237,6 +261,8 @@ struct ChordEvent {
     std::string symbol;              ///< As written, e.g. `Am7`. Empty for a rest.
     std::optional<NoteValue> value;  ///< Duration, or nothing if the bar is shared equally.
     SourceLoc loc;                   ///< Location of the chord or `r`.
+    std::optional<Dynamic> dynamic;  ///< A level written just before it: `@p C`.
+    std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
 };
 
 /// @brief The chords between two bar lines. Either all have a duration or none.

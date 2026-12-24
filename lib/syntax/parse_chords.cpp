@@ -38,7 +38,13 @@ bool Parser::parse_chords(ast::Chords& chords) {
 
 void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, const std::string& what,
                               SourceLoc loc) {
+    dynamic_.reset();  // a body starts with no dynamic kept
+    change_.reset();
     while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
+        if (check(TokenKind::Dynamic)) {
+            parse_dynamic();  // for the call or the first chord that follows
+            continue;
+        }
         if (check(TokenKind::Bar)) {
             error_here("empty bar");
             advance();
@@ -66,6 +72,7 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
         expect_end_of_part("the repeated bar");
     }
 
+    check_no_dynamic_left();
     if (!accept(TokenKind::RBrace)) {
         error_here("expected '}' to close " + what + ", found " + describe_current());
     } else if (parts.empty()) {
@@ -75,7 +82,7 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
 
 void Parser::parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts) {
     const std::string name(tok_.text);
-    const ast::Call call{name, 0, tok_.loc};
+    const ast::Call call{name, 0, tok_.loc, take_dynamic(), take_change()};
     advance();
     parts.insert(parts.end(), parse_repeat(), ast::Part<ast::ChordBar>(call));
 
@@ -92,6 +99,10 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
     std::optional<ast::NoteValue> current;  // inherited inside the bar only
     while (!check(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
            !check(TokenKind::Star) && !at_declaration()) {
+        if (check(TokenKind::Dynamic)) {
+            parse_dynamic();
+            continue;
+        }
         if (check(TokenKind::Slash)) {
             error_here("chords with another bass note, like C/E, are not supported yet");
             advance();
@@ -106,6 +117,8 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
 
         ast::ChordEvent event;
         event.loc = tok_.loc;
+        event.dynamic = take_dynamic();
+        event.change = take_change();
         if (check(TokenKind::Chord)) event.symbol = std::string(tok_.text);
         advance();
 

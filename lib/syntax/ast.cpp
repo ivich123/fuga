@@ -36,6 +36,14 @@ std::string to_text(const NoteValue& v) {
 
 /// @brief Prints the bars of a phrase or a voice. Bars that come from a call
 ///        say which bar of which phrase they are.
+/// @brief ` @f @cresc`: the dynamics written before an event, or nothing.
+std::string marks(const std::optional<Dynamic>& dynamic, const std::optional<Dynamic>& change) {
+    std::string text;
+    if (dynamic) text += " @" + std::string(to_string(*dynamic));
+    if (change) text += " @" + std::string(to_string(*change));
+    return text;
+}
+
 void dump_bars(std::FILE* out, const std::vector<Bar>& bars) {
     for (std::size_t b = 0; b < bars.size(); ++b) {
         const Bar& bar = bars[b];
@@ -46,12 +54,12 @@ void dump_bars(std::FILE* out, const std::vector<Bar>& bars) {
         std::fprintf(out, "\n");
         for (const Event& ev : bar.events) {
             if (ev.kind == EventKind::Rest) {
-                std::fprintf(out, "      Rest %s  <%u:%u>\n", to_text(ev.value).c_str(),
-                             ev.loc.line, ev.loc.column);
+                std::fprintf(out, "      Rest %s%s  <%u:%u>\n", to_text(ev.value).c_str(),
+                             marks(ev.dynamic, ev.change).c_str(), ev.loc.line, ev.loc.column);
             } else {
-                std::fprintf(out, "      Note %s%d %s%s  <%u:%u>\n", to_text(ev.pitch.pc).c_str(),
+                std::fprintf(out, "      Note %s%d %s%s%s  <%u:%u>\n", to_text(ev.pitch.pc).c_str(),
                              ev.pitch.octave, to_text(ev.value).c_str(), ev.tied ? " ~" : "",
-                             ev.loc.line, ev.loc.column);
+                             marks(ev.dynamic, ev.change).c_str(), ev.loc.line, ev.loc.column);
             }
         }
     }
@@ -68,9 +76,9 @@ void dump_bars(std::FILE* out, const std::vector<ChordBar>& bars) {
         std::fprintf(out, "\n");
         for (const ChordEvent& ev : bar.events) {
             const std::string text = ev.symbol.empty() ? "Rest" : "Chord " + ev.symbol;
-            std::fprintf(out, "      %s%s  <%u:%u>\n", text.c_str(),
-                         ev.value ? (" " + to_text(*ev.value)).c_str() : "", ev.loc.line,
-                         ev.loc.column);
+            std::fprintf(out, "      %s%s%s  <%u:%u>\n", text.c_str(),
+                         ev.value ? (" " + to_text(*ev.value)).c_str() : "",
+                         marks(ev.dynamic, ev.change).c_str(), ev.loc.line, ev.loc.column);
         }
     }
 }
@@ -81,6 +89,10 @@ std::string to_text(const InstrumentRef& ref) { return ref.name.empty() ? "" : "
 }  // namespace
 
 namespace {
+
+/// @brief Every dynamic, in the order of the enum, with its name.
+constexpr std::array<std::string_view, 10> kDynamicNames{"ppp", "pp", "p",   "mp",    "mf",
+                                                         "f",   "ff", "fff", "cresc", "dim"};
 
 /// @brief Every mode, in the order of the enum, with its name.
 constexpr std::array<std::string_view, 7> kModeNames{"major",  "minor",      "dorian", "phrygian",
@@ -101,6 +113,17 @@ std::optional<Style> style_from_name(std::string_view name) {
 }
 
 Style style_of(const Score& score) { return score.style ? score.style->style : Style::Classical; }
+
+std::string_view to_string(Dynamic dynamic) {
+    return kDynamicNames[static_cast<std::size_t>(dynamic)];
+}
+
+std::optional<Dynamic> dynamic_from_name(std::string_view name) {
+    for (std::size_t i = 0; i < kDynamicNames.size(); ++i) {
+        if (kDynamicNames[i] == name) return static_cast<Dynamic>(i);
+    }
+    return std::nullopt;
+}
 
 std::string_view to_string(Mode mode) { return kModeNames[static_cast<std::size_t>(mode)]; }
 
