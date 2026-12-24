@@ -64,8 +64,8 @@ F major and its pedal on A ([`examples/fur_elise.fuga`](examples/fur_elise.fuga)
 [listen](examples/fur_elise.mp3)); and the Aria of Bach's *Goldberg Variations*, with its
 appoggiaturas written out and each half played twice
 ([`examples/goldberg_aria.fuga`](examples/goldberg_aria.fuga),
-[listen](examples/goldberg_aria.mp3)). The same notes in a reading inspired by Glenn
-Gould's recording of 1981, without the repeats, very slow and broadening at each cadence:
+[listen](examples/goldberg_aria.mp3)). The same notes with the tempo and dynamics of Glenn
+Gould's recording of 1981, measured bar by bar by aligning the recording with the score:
 [`examples/goldberg_aria_gould.fuga`](examples/goldberg_aria_gould.fuga)
 ([listen](examples/goldberg_aria_gould.mp3)).
 
