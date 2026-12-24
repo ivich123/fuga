@@ -48,6 +48,8 @@ private:
         Notes,        ///< Notes: everywhere except in a list of chords.
         ChordsAhead,  ///< After `chords` or `progression`, before the `{`.
         Chords,       ///< Inside the braces of a list of chords.
+        GridAhead,    ///< After `pattern`, before the `{`.
+        Grid,         ///< Inside the braces of a drum pattern.
     };
 
     /// @brief Reads the next token, without updating the kind of block.
