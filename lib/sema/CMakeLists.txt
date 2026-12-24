@@ -1,4 +1,5 @@
 add_library(fuga_sema
+  analysis.cpp
   convert.cpp
   timeline.cpp
   chords.cpp
