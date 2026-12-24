@@ -169,3 +169,62 @@ TEST(Midi, ChordTrack) {
     };
     EXPECT_NE(std::search(file.begin(), file.end(), expected.begin(), expected.end()), file.end());
 }
+
+// --- non-chord-tone --------------------------------------------------------------
+
+namespace {
+
+/// @brief The non-chord-tone warnings of @p body, after a C major, 4/4 header.
+std::vector<std::string> clashes(const std::string& body,
+                                 const std::string& header = "time 4/4\n") {
+    const Checked c(body, header);
+    std::vector<std::string> out;
+    for (const auto& d : c.diags.all()) {
+        if (d.rule == "non-chord-tone") out.push_back(d.message);
+    }
+    return out;
+}
+
+}  // namespace
+
+TEST(NonChordTone, FirstBeatOfABarIsChecked) {
+    EXPECT_EQ(clashes("voice v { D4:1 }\nchords { C }"),
+              std::vector<std::string>{"note D4 is not in the chord C (C E G)"});
+}
+
+TEST(NonChordTone, OtherBeatsAreFree) {
+    // Passing notes (D4) and colours (A4, a sixth) away from the first beat.
+    EXPECT_TRUE(clashes("voice v { E4:4 D4 C4 A4 }\nchords { C }").empty());
+}
+
+TEST(NonChordTone, ANewChordIsChecked) {
+    EXPECT_EQ(clashes("voice v { C4:2 C4 }\nchords { C G }"),
+              std::vector<std::string>{"note C4 is not in the chord G (G B D)"});
+    EXPECT_TRUE(clashes("voice v { C4:2 D4 }\nchords { C G }").empty());
+}
+
+TEST(NonChordTone, TheSameChordAgainIsNotANewOne) {
+    EXPECT_TRUE(clashes("voice v { C4:2 D4 }\nchords { C:2 C }").empty());
+}
+
+TEST(NonChordTone, ATiedNoteIsASuspension) {
+    EXPECT_TRUE(clashes("voice v { C4:1~ | C4:2 B3 }\nchords { C | G }").empty());
+}
+
+TEST(NonChordTone, NotesAreComparedBySound) {
+    EXPECT_TRUE(clashes("voice v { B#3:1 }\nchords { C }").empty());
+}
+
+TEST(NonChordTone, APickupShiftsTheBeats) {
+    // Bar 2 starts after the pickup, at 1/4: its D4 is checked, the D4 on beat 3 is not.
+    const Checked c("voice v { C4 | D4:4 E4 D4 }\nchords { r | C }", "time 3/4\npickup 1/4\n");
+    ASSERT_EQ(c.count("non-chord-tone"), 1);
+    EXPECT_EQ(c.diags.all().front().loc.column, 16u);  // the first D4
+}
+
+TEST(NonChordTone, NothingWithoutChords) { EXPECT_TRUE(clashes("voice v { D4:1 }").empty()); }
+
+TEST(NonChordTone, MovedNoteShowsHowItIsWritten) {
+    EXPECT_EQ(clashes("phrase p { C4:1 }\nvoice v { p(up 2) }\nchords { C }"),
+              std::vector<std::string>{"note D4 (written C4) is not in the chord C (C E G)"});
+}
