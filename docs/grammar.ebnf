@@ -81,7 +81,8 @@ chords       = "chords" , [ instrument ] , chord_body ;
 (* Drums. A pattern is a grid: one row per drum, one cell per subdivision of
    the bar, which the cells split equally (8 cells in 4/4 are eighths, 12 are
    triplet eighths). Every row has the same bars, with as many cells in each.
-   A voice "on drums" plays patterns: calls to them and bars of rest. *)
+   A voice "on drums" plays patterns: calls to them and bars of rest. A phrase
+   can group patterns too, and then only a voice on drums plays it. *)
 pattern      = "pattern" , identifier , "{" , drum_row , { drum_row } , "}" ;
 drum_row     = drum , cells , { "|" , cells } , [ "|" ] ;
 cells        = cell , { cell } ;
