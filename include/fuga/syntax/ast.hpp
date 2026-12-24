@@ -73,10 +73,25 @@ struct TimeSig {
     SourceLoc loc;               ///< Location of the `time` keyword
 };
 
-/// @brief Tempo: `tempo 80`.
+/// @brief Tempo: `tempo 80`, in the header or in the music, where it changes it.
 struct Tempo {
     std::uint32_t bpm = 90;  ///< Quarter notes per minute, 1 to 400.
     SourceLoc loc;           ///< Location of the `tempo` keyword.
+};
+
+/// @brief A gradual change of tempo, up to the next tempo written.
+enum class TempoChange : std::uint8_t {
+    Rit,    ///< `tempo rit`: slower and slower.
+    Accel,  ///< `tempo accel`: faster and faster.
+};
+
+/// @brief The name of a change of tempo, as written after `tempo`: `rit`.
+std::string_view to_string(TempoChange change);
+
+/// @brief `tempo rit` or `tempo accel` written in the music.
+struct TempoChangeMark {
+    TempoChange change = TempoChange::Rit;  ///< Which one.
+    SourceLoc loc;                          ///< Location of the `tempo` keyword.
 };
 
 /// @brief The style of a piece, which decides the warnings that apply to it.
@@ -143,6 +158,8 @@ struct Event {
     std::optional<Pitch> written;
     std::optional<Dynamic> dynamic;  ///< A level written just before it: `@p C4`.
     std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
+    std::optional<Tempo> tempo;      ///< A tempo written just before it: `tempo 120 C4`.
+    std::optional<TempoChangeMark> tempo_change;  ///< `tempo rit` written just before it.
 };
 
 /// @brief The events between two bar lines.
@@ -169,6 +186,8 @@ struct Call {
     SourceLoc loc;                   ///< Location of the name.
     std::optional<Dynamic> dynamic;  ///< Written before it, `@f chorus`: how loud it starts.
     std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written before it.
+    std::optional<Tempo> tempo;      ///< Written before it, `tempo 120 chorus`: from its start.
+    std::optional<TempoChangeMark> tempo_change;  ///< `tempo rit` written before it.
 };
 
 /// @brief What the body of a voice, phrase or list of chords is made of: bars
@@ -263,6 +282,8 @@ struct ChordEvent {
     SourceLoc loc;                   ///< Location of the chord or `r`.
     std::optional<Dynamic> dynamic;  ///< A level written just before it: `@p C`.
     std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written just before it.
+    std::optional<Tempo> tempo;      ///< A tempo written just before it.
+    std::optional<TempoChangeMark> tempo_change;  ///< `tempo rit` written just before it.
 };
 
 /// @brief The chords between two bar lines. Either all have a duration or none.
@@ -294,7 +315,7 @@ struct Score {
     std::vector<Use> uses;                  ///< The libraries it uses, in order. Empty if none.
     KeySig key;                             ///< Key signature.
     TimeSig time;                           ///< Time signature.
-    std::optional<Tempo> tempo;             ///< Tempo, if the file declares one.
+    std::optional<Tempo> tempo;             ///< The tempo it starts with, if the header has one.
     std::vector<Voice> voices;              ///< The voices. At least one, unless there are chords.
     std::vector<Phrase> phrases;            ///< Zero or more phrases.
     std::vector<Progression> progressions;  ///< Zero or more progressions.

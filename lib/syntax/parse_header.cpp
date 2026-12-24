@@ -155,19 +155,25 @@ bool Parser::parse_pickup(ast::Pickup& pickup) {
 bool Parser::parse_tempo(ast::Tempo& tempo) {
     tempo.loc = tok_.loc;
     if (!expect(TokenKind::KwTempo, "'tempo'")) return false;
+    const auto bpm = parse_bpm();
+    if (!bpm) return false;
+    tempo.bpm = *bpm;
+    return true;
+}
 
+std::optional<std::uint32_t> Parser::parse_bpm() {
     if (!check(TokenKind::Integer)) {
         error_here("expected the tempo in beats per minute, found " + describe_current());
-        return false;
+        return std::nullopt;
     }
     const auto bpm = decode_unsigned(tok_.text);
     if (!bpm || *bpm == 0 || *bpm > 400) {
         error_here("invalid tempo " + describe_current() + " (expected 1 to 400)");
-        return false;
+        advance();
+        return std::nullopt;
     }
-    tempo.bpm = *bpm;
     advance();
-    return true;
+    return static_cast<std::uint32_t>(*bpm);
 }
 
 }  // namespace fuga

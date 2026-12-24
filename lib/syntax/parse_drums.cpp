@@ -47,6 +47,12 @@ bool Parser::parse_pattern(ast::Pattern& pattern) {
 
     bool written = false;  // a row was written, even a wrong one
     while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
+        if (check(TokenKind::KwTempo)) {
+            error_here("a pattern has no tempo: write it in the voice that plays it");
+            advance();
+            if (check(TokenKind::Integer) || tok_.text == "rit" || tok_.text == "accel") advance();
+            continue;
+        }
         if (!check(TokenKind::Identifier)) {
             // One error for the whole run of cells without a drum.
             error_here("expected the name of a drum (e.g. kick), found " + describe_current());

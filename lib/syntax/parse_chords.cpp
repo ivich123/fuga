@@ -38,11 +38,14 @@ bool Parser::parse_chords(ast::Chords& chords) {
 
 void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, const std::string& what,
                               SourceLoc loc) {
-    dynamic_.reset();  // a body starts with no dynamic kept
-    change_.reset();
+    forget_marks();  // a body starts with no dynamic or tempo kept
     while (!check(TokenKind::RBrace) && !check(TokenKind::Eof) && !at_declaration()) {
         if (check(TokenKind::Dynamic)) {
             parse_dynamic();  // for the call or the first chord that follows
+            continue;
+        }
+        if (check(TokenKind::KwTempo)) {
+            parse_tempo_mark();  // likewise
             continue;
         }
         if (check(TokenKind::Bar)) {
@@ -72,7 +75,7 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
         expect_end_of_part("the repeated bar");
     }
 
-    check_no_dynamic_left();
+    check_no_mark_left();
     if (!accept(TokenKind::RBrace)) {
         error_here("expected '}' to close " + what + ", found " + describe_current());
     } else if (parts.empty()) {
@@ -82,9 +85,10 @@ void Parser::parse_chord_bars(std::vector<ast::Part<ast::ChordBar>>& parts, cons
 
 void Parser::parse_progression_call(std::vector<ast::Part<ast::ChordBar>>& parts) {
     const std::string name(tok_.text);
-    const ast::Call call{name, 0, tok_.loc, take_dynamic(), take_change()};
+    ast::Call call{name, 0, tok_.loc, {}, {}, {}, {}};
+    take_marks(call);
     advance();
-    parts.insert(parts.end(), parse_repeat(), ast::Part<ast::ChordBar>(call));
+    add_calls(parts, call, parse_repeat());
 
     if (!accept(TokenKind::Bar) && !check(TokenKind::RBrace) && !check(TokenKind::Eof) &&
         !at_declaration()) {
@@ -103,6 +107,10 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
             parse_dynamic();
             continue;
         }
+        if (check(TokenKind::KwTempo)) {
+            parse_tempo_mark();
+            continue;
+        }
         if (check(TokenKind::Slash)) {
             error_here("a '/' and a bass note come right after a chord: C/E");
             advance();
@@ -117,8 +125,7 @@ void Parser::parse_chord_bar(ast::ChordBar& bar) {
 
         ast::ChordEvent event;
         event.loc = tok_.loc;
-        event.dynamic = take_dynamic();
-        event.change = take_change();
+        take_marks(event);
         const bool chord = check(TokenKind::Chord);
         if (chord) event.symbol = std::string(tok_.text);
         advance();

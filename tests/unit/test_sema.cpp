@@ -11,6 +11,7 @@
 #include "fuga/sema/checks.hpp"
 #include "fuga/sema/convert.hpp"
 #include "fuga/sema/dynamics.hpp"
+#include "fuga/sema/tempo.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/parser.hpp"
 #include "helpers.hpp"
@@ -722,4 +723,97 @@ TEST(Dynamics, ACrescendoNeedsALouderLevel) {
     EXPECT_EQ(
         Checked("key C major\ntime 4/4\nvoice v { @p @cresc C4:2 D4 @f | C4:1 }").count("dynamics"),
         0);
+    // A crescendo along a repeated call: it starts once, not at every copy.
+    EXPECT_EQ(
+        Checked("key C major\ntime 4/4\nphrase t { C4:1 }\nvoice v { @p @cresc t * 2 | @f C4:1 }")
+            .count("dynamics"),
+        0);
+}
+
+// --- tempo -----------------------------------------------------------------------
+
+namespace {
+
+/// @brief 120 from 1, a rit from 2 that reaches 60 at 3.
+std::vector<fuga::sema::TempoMark> rit_to_60() {
+    using fuga::theory::Rational;
+    return {{Rational(1), 120u, std::nullopt, {}},
+            {Rational(2), std::nullopt, fuga::ast::TempoChange::Rit, {}},
+            {Rational(3), 60u, std::nullopt, {}}};
+}
+
+}  // namespace
+
+TEST(TempoMap, StepsAndRamps) {
+    using fuga::theory::Rational;
+    const fuga::sema::TempoMap tempo(90, rit_to_60());
+    EXPECT_EQ(tempo.at(Rational(0)), Rational(90));  // the header's, before the first mark
+    EXPECT_EQ(tempo.at(Rational(1)), Rational(120));
+    EXPECT_EQ(tempo.at(Rational(2)), Rational(120));    // the rit starts from here
+    EXPECT_EQ(tempo.at(Rational(5, 2)), Rational(90));  // halfway from 120 to 60
+    EXPECT_EQ(tempo.at(Rational(3)), Rational(60));
+    EXPECT_EQ(tempo.at(Rational(9)), Rational(60));
+}
+
+TEST(TempoMap, ChangesStepAlongARamp) {
+    using fuga::theory::Rational;
+    using Change = std::pair<Rational, Rational>;
+    const fuga::sema::TempoMap tempo(90, rit_to_60());
+    EXPECT_EQ(tempo.changes(Rational(1, 4)),
+              (std::vector<Change>{{Rational(0), Rational(90)},
+                                   {Rational(1), Rational(120)},
+                                   {Rational(9, 4), Rational(105)},  // 2 is still 120
+                                   {Rational(5, 2), Rational(90)},
+                                   {Rational(11, 4), Rational(75)},
+                                   {Rational(3), Rational(60)}}));
+    EXPECT_EQ(fuga::sema::TempoMap(90, {}).changes(Rational(1, 4)),
+              (std::vector<Change>{{Rational(0), Rational(90)}}));
+}
+
+TEST(TempoMarks, TheSameTempoInEveryPartCountsOnce) {
+    const Checked c(
+        "key C major\ntime 4/4\ntempo 90\n"
+        "voice a { C4:1 | tempo 120 C4:1 }\n"
+        "voice b { C3:1 | tempo 120 C3:1 }\n"
+        "chords { C | tempo 120 C }");
+    EXPECT_EQ(c.count("tempo"), 0);
+    const auto marks = fuga::sema::tempo_marks(c.score);
+    ASSERT_EQ(marks.size(), 1u);
+    EXPECT_EQ(marks[0].time, fuga::theory::Rational(1));
+    EXPECT_EQ(marks[0].bpm, 120u);
+}
+
+TEST(Tempo, OneTempoAtATimeAndChangesThatArrive) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"voice a { C4:1 | tempo 120 C4:1 }\nvoice b { C4:1 | tempo 100 C4:1 }",
+         "tempo 100 at the same moment as tempo 120 (line 3): the piece has one tempo at a time"},
+        {"voice a { tempo rit C4:1 | tempo 60 C4:1 }\nvoice b { tempo accel C4:1 | C4:1 }",
+         "tempo accel at the same moment as tempo rit (line 3): the piece has one tempo at a "
+         "time"},
+        {"voice v { tempo rit C4:2 D4 }",
+         "tempo rit needs a tempo to reach after it, slower than 90"},
+        {"voice v { tempo accel C4:1 | tempo rit C4:1 | tempo 60 C4:1 }",
+         "tempo accel needs a tempo to reach after it, faster than 90"},
+        {"voice v { tempo rit C4:1 | tempo 120 C4:1 }",
+         "tempo rit goes from 90 to 120: a ritardando ends slower"},
+        {"voice v { tempo accel C4:1 | tempo 90 C4:1 }",
+         "tempo accel goes from 90 to 90: an accelerando ends faster"},
+        {"chords { tempo rit C | C }", "tempo rit needs a tempo to reach after it, slower than 90"},
+    };
+    for (const auto& [body, message] : cases) {
+        const Checked c(std::string("key C major\ntime 4/4\n") + body);
+        ASSERT_EQ(c.count("tempo"), 1) << body;
+        EXPECT_EQ(c.diags.all().front().message, message) << body;
+    }
+}
+
+TEST(Tempo, ARitCanEndInAnotherPart) {
+    // The tempo is the piece's: the rit of the melody arrives at the 60 of the chords.
+    EXPECT_EQ(Checked("key C major\ntime 4/4\ntempo 120\n"
+                      "voice v { tempo rit C4:1 | C4:1 }\nchords { C | tempo 60 C }")
+                  .count("tempo"),
+              0);
+    EXPECT_EQ(Checked("key C major\ntime 4/4\nvoice v { tempo 120 tempo rit C4:1 | tempo 60 C4:1 }")
+                  .count("tempo"),
+              0);
 }

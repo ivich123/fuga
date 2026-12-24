@@ -153,6 +153,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | Transposition   | `chorus(down 8)`, `chorus(up 3)`                        |
 | Repeats         | `chorus * 2`, `r:1 * 4` (four bars of silence)          |
 | Dynamics        | `@p C4 D4 @cresc E4 F4 \| @f G4:1`, `@ff chorus`        |
+| Tempo changes   | `tempo 120 G4:2 G4`, `tempo rit E4:2 D4 \| tempo 60 C4:1` |
 | Chords          | `chords { C \| Am7 \| F G7 }`                            |
 | Drums           | `pattern rock { hat x x x x \| kick x . x . }`           |
 | Other files     | `use "lib/riffs.fuga"` (first in the file)              |
@@ -311,6 +312,23 @@ Before a call it shapes the whole phrase, so a chorus can be soft the first time
 the last. On drums, accents and ghost notes keep their difference at any level, and chords
 stay softer than the voices. In the MIDI file, dynamics are how hard each note is played.
 
+### Tempo changes
+
+The `tempo` of the header is where the piece starts. Written in the music, before a note, a
+chord or a call, `tempo 120` changes it from there on, for the whole piece: one voice is
+enough. `tempo rit` slows down and `tempo accel` speeds up, gradually, up to the next tempo
+written:
+
+```
+voice melody on piano { C5:4 D5 E5 G5 | tempo 120 A5:2 G5 | tempo rit ending | tempo 60 C5:1 }
+
+chords { C | F | tempo 100 tempo accel G | tempo 140 C }
+voice beat on drums { groove * 3 | tempo rit fill | tempo 80 groove }
+```
+
+If two parts say a tempo at the same moment, it must be the same, and a `rit` may end in a
+tempo written in another part. Patterns have no tempo: it goes in the voice that plays them.
+
 ### Drums
 
 Drums are written as a grid, as on a drum machine: one row per drum, one cell per beat or
@@ -418,8 +436,9 @@ fugac --dump-ast <file.fuga>                        print the syntax tree
 fugac --help | --version
 ```
 
-Without `-o`, `fugac` only checks. The tempo comes from `--tempo`, then from the
-file's `tempo` line, and defaults to 90 BPM (1–400 allowed).
+Without `-o`, `fugac` only checks. The tempo the piece starts with comes from `--tempo`,
+then from the file's `tempo` line, and defaults to 90 BPM (1–400 allowed); the tempos
+written in the music still change it.
 Exit codes: `0` no errors, `1` errors reported, `2` bad usage or I/O error.
 
 The MIDI output is a format 1 file: a conductor track (tempo, time and key

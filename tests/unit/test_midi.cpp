@@ -187,6 +187,73 @@ TEST(Midi, TempoOptionOverridesTheScore) {
     EXPECT_EQ(tempo_event(c), (Bytes{0x00, 0xFF, 0x51, 0x03, 0x0F, 0x42, 0x40}));
 }
 
+namespace {
+
+/// @brief Every tempo of the conductor track: (tick, microseconds per quarter), in order.
+std::vector<std::pair<std::uint32_t, std::uint32_t>> tempos(const Compiled& c) {
+    const Bytes t = c.chunk(1);
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> out;
+    std::uint32_t tick = 0;
+    const auto vlq = [&t](std::size_t& i) {
+        std::uint32_t v = 0;
+        while (t.at(i) & 0x80) v = (v << 7) | (t.at(i++) & 0x7F);
+        return (v << 7) | t.at(i++);
+    };
+    for (std::size_t i = 0; i < t.size();) {
+        tick += vlq(i);
+        const std::uint8_t type = t.at(i + 1);  // after the FF of a meta event
+        i += 2;
+        const std::uint32_t length = vlq(i);
+        if (type == 0x51) {
+            out.emplace_back(
+                tick, (std::uint32_t{t[i]} << 16) | (std::uint32_t{t[i + 1]} << 8) | t[i + 2]);
+        }
+        i += length;
+    }
+    return out;
+}
+
+}  // namespace
+
+TEST(Midi, TheTempoChangesWhereTheMusicSays) {
+    const Compiled c("key C major\ntime 4/4\ntempo 90\nvoice s { C4:1 | tempo 120 C4:1 }");
+    // 90 bpm is 666666 us per quarter, and 120 is 500000, a bar (1920 ticks) later.
+    EXPECT_EQ(tempos(c),
+              (std::vector<std::pair<std::uint32_t, std::uint32_t>>{{0, 666666}, {1920, 500000}}));
+}
+
+TEST(Midi, ARitSlowsDownEverySixteenth) {
+    const Compiled c(
+        "key C major\ntime 4/4\ntempo 120\nvoice s { tempo rit C4:1 | tempo 60 C4:1 }");
+    const auto t = tempos(c);
+    ASSERT_EQ(t.size(), 17u);  // 120, 15 steps along the bar, and 60
+    for (std::size_t i = 0; i < t.size(); ++i) {
+        EXPECT_EQ(t[i].first, 120 * i) << i;                      // a sixteenth is 120 ticks
+        if (i > 0) EXPECT_GT(t[i].second, t[i - 1].second) << i;  // longer quarters: slower
+    }
+    EXPECT_EQ(t.front().second, 500000u);
+    EXPECT_EQ(t.back().second, 1000000u);
+}
+
+TEST(Midi, TheTempoOptionOnlySetsTheStart) {
+    fuga::backend::MidiOptions options;
+    options.tempo_bpm = 60;
+    const Compiled c("key C major\ntime 4/4\ntempo 90\nvoice s { C4:1 | tempo 120 C4:1 }", options);
+    EXPECT_EQ(tempos(c),
+              (std::vector<std::pair<std::uint32_t, std::uint32_t>>{{0, 1000000}, {1920, 500000}}));
+}
+
+TEST(Midi, TheTimeSignatureStaysWithTheTempos) {
+    // A pickup of a quarter: the real time signature comes 480 ticks in, among the tempos.
+    const Compiled c(
+        "key C major\ntime 4/4\npickup 1/4\ntempo 120\n"
+        "voice s { tempo rit G4:4 | tempo 60 C4:1 }");
+    const Bytes t = c.chunk(1);
+    const Bytes real{0xFF, 0x58, 0x04, 4, 2, 24, 8};  // 4/4 after the pickup
+    EXPECT_NE(std::search(t.begin(), t.end(), real.begin(), real.end()), t.end());
+    EXPECT_EQ(tempos(c).size(), 5u);  // 120, three steps along the pickup, and 60
+}
+
 // --- Ties
 // -----------------------------------------------------------------------------------------
 

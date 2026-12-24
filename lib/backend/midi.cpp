@@ -13,6 +13,7 @@
 #include "fuga/sema/chords.hpp"
 #include "fuga/sema/convert.hpp"
 #include "fuga/sema/dynamics.hpp"
+#include "fuga/sema/tempo.hpp"
 #include "fuga/sema/timeline.hpp"
 #include "fuga/syntax/key.hpp"
 #include "fuga/theory/chord.hpp"
@@ -93,46 +94,85 @@ void put_time_signature(Bytes& out, std::uint32_t beats, std::uint32_t beat_unit
     out.insert(out.end(), {24, 8});
 }
 
+/// @brief An event of the conductor track, without its delta time.
+struct MetaEvent {
+    std::uint32_t tick;  ///< When.
+    Bytes bytes;         ///< The event: FF, its type, its length and its data.
+};
+
+/// @brief A tempo event: FF 51 03 + microseconds per quarter note (24 bits).
+Bytes tempo_event(theory::Rational bpm) {
+    const theory::Rational us = theory::Rational(60'000'000) / bpm;
+    const auto us_per_quarter = static_cast<std::uint32_t>(us.num() / us.den());  // rounded down
+    return {0xFF,
+            0x51,
+            0x03,
+            static_cast<std::uint8_t>((us_per_quarter >> 16) & 0xFF),
+            static_cast<std::uint8_t>((us_per_quarter >> 8) & 0xFF),
+            static_cast<std::uint8_t>(us_per_quarter & 0xFF)};
+}
+
 /// @brief Track 0: tempo, time signature and key signature.
 ///
 /// MIDI has no pickup bars, so a pickup is written as a short first bar with
 /// its own time signature, followed by the real one. Without it, programs
 /// would draw every bar line and metronome accent in the wrong place.
+///
+/// The tempo changes where the music says so, and along a `rit` or an `accel` it changes
+/// a little every sixteenth note, so it slows down or speeds up smoothly.
 /// @pre The pickup, if any, is shorter than a bar (the `pickup` check passed).
 Bytes conductor_track(const ast::Score& score, const MidiOptions& options) {
-    Bytes t;
+    std::vector<MetaEvent> events;
 
-    // Tempo: FF 51 03 + microseconds per quarter note (24 bits).
-    const std::uint32_t bpm =
-        options.tempo_bpm.value_or(score.tempo ? score.tempo->bpm : kDefaultTempoBpm);
-    const std::uint32_t us_per_quarter = 60'000'000u / bpm;
-    put_vlq(t, 0);
-    t.insert(t.end(), {0xFF, 0x51, 0x03});
-    t.push_back(static_cast<std::uint8_t>((us_per_quarter >> 16) & 0xFF));
-    t.push_back(static_cast<std::uint8_t>((us_per_quarter >> 8) & 0xFF));
-    t.push_back(static_cast<std::uint8_t>(us_per_quarter & 0xFF));
+    // Positions are rounded: a step of a ramp may fall inside a tuplet.
+    const auto position = [&](theory::Rational whole_notes) {
+        const theory::Rational ticks =
+            whole_notes * theory::Rational(4 * options.ticks_per_quarter);
+        return static_cast<std::uint32_t>(ticks.num() / ticks.den());
+    };
+
+    // The tempo: the one it starts with, from the options or the header, then the music.
+    const sema::TempoMap tempo(options.tempo_bpm.value_or(sema::initial_tempo(score)),
+                               sema::tempo_marks(score));
+    for (const auto& [time, bpm] : tempo.changes(theory::Rational(1, 16))) {
+        events.push_back({position(time), tempo_event(bpm)});
+    }
 
     // Time signature of the first bar: the pickup, if there is one.
-    put_vlq(t, 0);
+    Bytes time_signature;
     if (score.pickup) {
-        put_time_signature(t, score.pickup->beats, score.pickup->beat_unit);
+        put_time_signature(time_signature, score.pickup->beats, score.pickup->beat_unit);
     } else {
-        put_time_signature(t, score.time.beats, score.time.beat_unit);
+        put_time_signature(time_signature, score.time.beats, score.time.beat_unit);
     }
+    events.push_back({0, time_signature});
 
     // Key signature: FF 59 02 + sharps/flats (signed byte), 0 = major / 1 = minor.
     if (const auto fifths = key_signature_fifths(score.key)) {
-        put_vlq(t, 0);
-        t.insert(t.end(), {0xFF, 0x59, 0x02});
-        t.push_back(static_cast<std::uint8_t>(static_cast<std::int8_t>(*fifths)));
-        t.push_back(score.key.mode == ast::Mode::Minor ? 1 : 0);
+        events.push_back(
+            {0,
+             {0xFF, 0x59, 0x02, static_cast<std::uint8_t>(static_cast<std::int8_t>(*fifths)),
+              static_cast<std::uint8_t>(score.key.mode == ast::Mode::Minor ? 1 : 0)}});
     }
 
     // After the pickup, the real time signature.
     if (score.pickup) {
-        put_vlq(t, to_ticks(theory::bar_length(score.pickup->beats, score.pickup->beat_unit),
-                            options.ticks_per_quarter));
-        put_time_signature(t, score.time.beats, score.time.beat_unit);
+        Bytes real;
+        put_time_signature(real, score.time.beats, score.time.beat_unit);
+        events.push_back({to_ticks(theory::bar_length(score.pickup->beats, score.pickup->beat_unit),
+                                   options.ticks_per_quarter),
+                          real});
+    }
+
+    // In time order; at the same tick, in the order above.
+    std::stable_sort(events.begin(), events.end(),
+                     [](const MetaEvent& a, const MetaEvent& b) { return a.tick < b.tick; });
+    Bytes t;
+    std::uint32_t now = 0;
+    for (const MetaEvent& ev : events) {
+        put_vlq(t, ev.tick - now);
+        t.insert(t.end(), ev.bytes.begin(), ev.bytes.end());
+        now = ev.tick;
     }
 
     // End of track.

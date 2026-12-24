@@ -6,15 +6,21 @@
 
 - Dynamics: `@ppp` to `@fff`, and `@cresc` and `@dim` that grow or fade up to the next level.
   They come before a note, a rest, a chord, a call or a pattern, and shape how hard each one
-  is played in the MIDI file.
+  is played in the MIDI file. Before a repeated call, `@cresc chorus * 2`, they go with the
+  whole repeat.
 - Chords with another note in the bass: `C/E`, `F/G`. The note goes at the bottom of the
   chord, and `fugac --analyze` shows it as a degree of the key: `C/E` is `I/3`.
+- Tempo changes: `tempo 120` in the music changes the tempo of the whole piece from there,
+  and `tempo rit` and `tempo accel` slow down or speed up gradually, up to the next tempo.
+  `--tempo` only sets the tempo the piece starts with.
 
 ### The checks
 
 - `dynamics` checks that a crescendo leads to a louder level, and a diminuendo to a softer
   one.
 - `non-chord-tone` counts the bass of `F/G` as a note of the chord.
+- `tempo` checks that the parts agree on the tempo at each moment, that a ritardando leads
+  to a slower tempo, and an accelerando to a faster one.
 
 ## 0.4.0 — 2026-12-24
 

@@ -1,0 +1,13 @@
+// The piece has one tempo at a time, a ritardando ends slower, and a change needs a tempo
+// to reach after it.
+// EXPECT: error tempo line 11
+// EXPECT: error tempo line 12
+// EXPECT: error tempo line 13
+
+key C major
+time 4/4
+tempo 90
+
+voice a on piano { C4:1 | tempo 120 D4:1 | tempo rit E4:1 | tempo 140 C4:1 }
+voice b on piano { C3:1 | tempo 100 G3:1 | C3:1 | C3:1 }
+chords { C | G | C | tempo accel C }

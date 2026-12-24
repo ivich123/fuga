@@ -19,15 +19,12 @@
 
 namespace fuga::backend {
 
-/// @brief Tempo used when neither the score nor the options set one.
-inline constexpr std::uint32_t kDefaultTempoBpm = 90;
-
 /// @brief Settings for the MIDI output.
 struct MidiOptions {
     std::uint16_t ticks_per_quarter =
         480;  ///< Time resolution. 480 fits every value down to 1/32, dotted included.
-    /// Quarter notes per minute. If set, overrides the score's `tempo`; if
-    /// neither is set, the tempo is kDefaultTempoBpm.
+    /// Quarter notes per minute to start with. If set, overrides the `tempo` of the
+    /// header (or sema::kDefaultTempoBpm); the tempos written in the music still apply.
     std::optional<std::uint32_t> tempo_bpm;
     std::uint8_t program =
         52;  ///< General MIDI instrument (0-based): 52 is "Choir Aahs", 0 is piano.

@@ -17,6 +17,16 @@ namespace fuga {
 
 namespace {
 
+/// @brief Gives what is written before @p call, its dynamics and tempos, to @p first, the
+///        first note, rest or chord it plays, which keeps any of its own.
+template <typename E>
+void give_marks(const ast::Call& call, E& first) {
+    if (!first.dynamic) first.dynamic = call.dynamic;
+    if (!first.change) first.change = call.change;
+    if (!first.tempo) first.tempo = call.tempo;
+    if (!first.tempo_change) first.tempo_change = call.tempo_change;
+}
+
 /// @brief Expands the declarations of one kind: phrases (with Bar) or
 ///        progressions (with ChordBar).
 template <typename Decl, typename BarT>
@@ -37,7 +47,7 @@ public:
     /// @brief Expands every declaration, used or not.
     void expand_all() {
         for (const Decl& decl : declared_) {
-            if (!drums_.contains(decl.name)) bars_of({decl.name, 0, decl.loc, {}, {}});
+            if (!drums_.contains(decl.name)) bars_of({decl.name, 0, decl.loc, {}, {}, {}, {}});
         }
     }
 
@@ -123,12 +133,9 @@ private:
         if (!bars) return;
         for (std::size_t i = 0; i < bars->size() && out.size() <= kMaxBars; ++i) {
             BarT bar = (*bars)[i];  // a copy: the declaration may be called again
-            // `@f chorus`: the dynamic written before the call starts it, unless its own
-            // first note has one.
-            if (i == 0 && !bar.events.empty()) {
-                if (!bar.events.front().dynamic) bar.events.front().dynamic = call.dynamic;
-                if (!bar.events.front().change) bar.events.front().change = call.change;
-            }
+            // `@f chorus`: the dynamic or tempo written before the call starts it, unless
+            // its own first note has one.
+            if (i == 0 && !bar.events.empty()) give_marks(call, bar.events.front());
             if constexpr (std::is_same_v<BarT, ast::Bar>) {
                 if (bar.phrase.empty()) {  // not empty if it comes from an inner phrase
                     bar.phrase = call.name;
@@ -205,7 +212,8 @@ public:
     /// @brief Expands every phrase of drums, used or not, so its mistakes are found.
     void expand_all() {
         for (const ast::Phrase& phrase : score_.phrases) {
-            if (drum_phrases_.contains(phrase.name)) of({phrase.name, 0, phrase.loc, {}, {}});
+            if (drum_phrases_.contains(phrase.name))
+                of({phrase.name, 0, phrase.loc, {}, {}, {}, {}});
         }
     }
 
@@ -227,11 +235,10 @@ public:
                     const std::size_t first = out.bars.size();
                     out.append(*called);
                     for (std::size_t b = first; b < out.bars.size(); ++b) out.bars[b].loc = loc;
-                    // `@p groove`: its first bar carries the dynamic, unless it has its own.
+                    // `@p groove`: its first bar carries the dynamic or tempo, unless it has
+                    // its own.
                     if (first < out.bars.size() && !out.bars[first].events.empty()) {
-                        ast::Event& front = out.bars[first].events.front();
-                        if (!front.dynamic) front.dynamic = call.dynamic;
-                        if (!front.change) front.change = call.change;
+                        give_marks(call, out.bars[first].events.front());
                     }
                 }
             }

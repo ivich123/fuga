@@ -61,13 +61,15 @@ part         = ( bar | call ) , [ repeat ] ;
 
 (* "ground * 8" plays the call eight times, "r:1 * 4" is four bars of silence.
    It repeats the whole part, never a single note: "C4 D4 * 2" is the bar
-   twice. Only a bar line or the end of the body may follow it. *)
+   twice. Only a bar line or the end of the body may follow it. What is
+   written before a repeated call goes with the whole repeat: "@cresc ground * 4"
+   grows along the four. *)
 repeat       = "*" , integer ;                  (* 1 to 10000 *)
 
 (* A call stands for all the bars of a phrase, declared anywhere in the file
    or in a file it uses.
    A phrase can call others, but never itself, not even through others. *)
-call         = identifier , [ transposition ] ;
+call         = { mark } , identifier , [ transposition ] ;
 
 (* "theme(down 8)" moves the notes along the scale of the key. Intervals are
    counted as musicians do: 3 is a third, 8 an octave. "up" and "down" are not
@@ -98,7 +100,7 @@ chord_part   = ( chord_bar | identifier ) , [ repeat ] ;
 (* Either the first chord of a bar has a duration, inherited by the rest, or
    none has and they share the bar equally. *)
 chord_bar    = chord_event , { chord_event } ;
-chord_event  = [ dynamics ] , ( chord | rest ) , [ duration ] ;
+chord_event  = { mark } , ( chord | rest ) , [ duration ] ;
 chord        = pitch_class , chord_type , [ "/" , pitch_class ] ;
                (* "C/E": another note in the bass, in or out of the chord *)
 chord_type   = "" | "m" | "dim" | "aug" | "sus2" | "sus4" | "6" | "m6" | "7"
@@ -106,16 +108,22 @@ chord_type   = "" | "m" | "dim" | "aug" | "sus2" | "sus4" | "6" | "m6" | "7"
 
 (* "~" ties the note to the next note of the same voice, also across a
    bar line: "C4:2~ C4:4" sounds as one note of three quarters. *)
-event        = [ dynamics ] , ( note , [ duration ] , [ "~" ]
-                              | rest , [ duration ] ) ;
+event        = { mark } , ( note , [ duration ] , [ "~" ]
+                          | rest , [ duration ] ) ;
 
-(* Dynamics come before what they shape: a note, a rest, a chord or a call
-   (call = [ dynamics ] , identifier ...). A level holds until the next one;
-   "cresc" and "dim" lead gradually to the next level. Before one thing there
-   can be a level, a change, or a level and then a change: "@f @cresc C4". *)
-dynamics     = level , [ change ] | change ;
+(* Dynamics and tempos come before what they shape: a note, a rest, a chord
+   or a call, never a cell of a pattern.
+   A level holds until the next one; "cresc" and "dim" lead gradually to the
+   next level. Before one thing there can be a level, a change, or a level and
+   then a change: "@f @cresc C4".
+   A tempo changes it for the whole piece, from there on; "rit" and "accel"
+   lead gradually to the next tempo, written in any part. Before one thing
+   there can be a tempo, a change, or a tempo and then a change:
+   "tempo 120 tempo rit C4". "rit" and "accel" are not reserved words. *)
+mark         = level | change | tempo_mark ;
 level        = "@ppp" | "@pp" | "@p" | "@mp" | "@mf" | "@f" | "@ff" | "@fff" ;
 change       = "@cresc" | "@dim" ;
+tempo_mark   = "tempo" , ( integer | "rit" | "accel" ) ;   (* 1 to 400 *)
 note         = pitch_class , octave ;
 rest         = "r" ;
 
