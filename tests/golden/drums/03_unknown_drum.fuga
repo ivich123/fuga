@@ -1,0 +1,11 @@
+// Each row starts with a drum of the kit: kick, snare, hat, ohat, tom1, floor, crash...
+// EXPECT: error unknown-drum line 8
+
+key C major
+time 4/4
+
+pattern p {
+  kik x . x .
+}
+
+voice v { C4:1 }

@@ -39,6 +39,7 @@ enum class TokenKind : std::uint8_t {
     KwPhrase,       ///< `phrase`
     KwChords,       ///< `chords`
     KwProgression,  ///< `progression`
+    KwPattern,      ///< `pattern`
     KwUse,          ///< `use`
 
     // Literals
@@ -48,6 +49,7 @@ enum class TokenKind : std::uint8_t {
     Rest,        ///< `r`
     Chord,       ///< Chord symbol (e.g. `C`, `Am7`). Only inside `chords` and `progression`.
     Duration,    ///< Colon, denominator, optional `.` or `t` (e.g. `:4`, `:4.`, `:8t`).
+    Cell,        ///< A cell of a drum grid: `x`, `X`, `g` or `.`. Only inside `pattern`.
     Integer,     ///< Unsigned integer, used in `time 4/4` and `tempo 80`.
     String,      ///< File path in double quotes (e.g. `"lib/riffs.fuga"`). Keeps the quotes.
 

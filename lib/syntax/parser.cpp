@@ -130,6 +130,13 @@ ast::Score Parser::parse_file(FileKind kind) {
             } else {
                 skip_to_declaration();
             }
+        } else if (check(TokenKind::KwPattern)) {
+            ast::Pattern pattern;
+            if (parse_pattern(pattern)) {
+                add_declaration(patterns_, std::move(pattern), "pattern");
+            } else {
+                skip_to_declaration();
+            }
         } else if (check(TokenKind::KwUse)) {
             // Still read: the file it names is used anyway, so its phrases are not unknown.
             diags_.error(tok_.loc, "'use' lines must come first", "misplaced-use");
@@ -155,7 +162,7 @@ ast::Score Parser::parse_file(FileKind kind) {
             not_allowed(kind, tok_.loc, tok_.text);
             skip_to_declaration();
         } else {
-            error_here("expected 'voice', 'phrase', 'chords' or 'progression', found " +
+            error_here("expected 'voice', 'phrase', 'chords', 'progression' or 'pattern', found " +
                        describe_current());
             skip_to_declaration();
         }
@@ -163,6 +170,7 @@ ast::Score Parser::parse_file(FileKind kind) {
 
     score.phrases = std::move(phrases_);
     score.progressions = std::move(progressions_);
+    score.patterns = std::move(patterns_);
     return score;
 }
 

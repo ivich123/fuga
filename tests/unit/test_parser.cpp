@@ -814,3 +814,70 @@ TEST(Library, StyleIsNotALibrary) {
     ASSERT_EQ(lib.diags.all().size(), 1u);
     EXPECT_EQ(lib.diags.all()[0].rule, "not-a-library");
 }
+
+// --- Drum patterns -------------------------------------------------------------
+
+TEST(Parser, PatternRowsAndCells) {
+    const Parsed p(std::string(kHeader) +
+                   "pattern rock {\n  hat x x X g | x x x x\n  kick x . . x | x . x .\n}\n"
+                   "voice v { C4:1 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    ASSERT_EQ(p.score.patterns.size(), 1u);
+    const auto& pattern = p.score.patterns[0];
+    EXPECT_EQ(pattern.name, "rock");
+    ASSERT_EQ(pattern.rows.size(), 2u);
+    EXPECT_EQ(pattern.rows[0].drum, "hat");
+    ASSERT_EQ(pattern.rows[0].bars.size(), 2u);
+    using fuga::ast::Hit;
+    EXPECT_EQ(pattern.rows[0].bars[0],
+              (std::vector<Hit>{Hit::Normal, Hit::Normal, Hit::Accent, Hit::Ghost}));
+    EXPECT_EQ(pattern.rows[1].bars[1],
+              (std::vector<Hit>{Hit::Normal, Hit::Rest, Hit::Normal, Hit::Rest}));
+    EXPECT_EQ(pattern.rows[1].loc.line, 5u);
+}
+
+TEST(Parser, ABarCanHaveItsOwnCells) {
+    // Eighths, then triplet eighths: every row agrees bar by bar.
+    const Parsed p(std::string(kHeader) +
+                   "pattern p { hat xxxxxxxx | xxxxxxxxxxxx\n kick x...x... | x.....x.....}\n"
+                   "voice v { C4:1 }");
+    EXPECT_FALSE(p.diags.has_errors());
+}
+
+TEST(Parser, ATrailingBarLineIsAllowed) {
+    const Parsed p(std::string(kHeader) +
+                   "pattern p { hat x x | x x |\n kick x . | x . | }\n"
+                   "voice v { C4:1 }");
+    ASSERT_FALSE(p.diags.has_errors());
+    EXPECT_EQ(p.score.patterns.at(0).rows.at(0).bars.size(), 2u);
+}
+
+TEST(Parser, GridMistakes) {
+    const std::pair<const char*, const char*> cases[] = {
+        {"pattern a { hat x x x x\n kick x x x }",
+         "bar 1 of row 'kick' has 3 cells, but row 'hat' has 4"},
+        {"pattern a { hat x x | x x\n kick x x }", "row 'kick' has 1 bar, but row 'hat' has 2"},
+        {"pattern a { hat x | | x }", "row 'hat' has an empty bar"},
+        {"pattern a { hat x x\n hat x x }", "row 'hat' is written twice in pattern 'a'"},
+        {"pattern a { }", "pattern 'a' has no rows"},
+        {"pattern a { x x | x x }", "expected the name of a drum (e.g. kick), found 'x'"},
+    };
+    for (const auto& [grid, message] : cases) {
+        const Parsed p(std::string(kHeader) + grid + "\nvoice v { C4:1 }");
+        ASSERT_EQ(p.diags.all().size(), 1u) << grid;  // one error, no more
+        EXPECT_EQ(p.diags.all()[0].message, message) << grid;
+        EXPECT_EQ(p.score.voices.size(), 1u) << grid;  // the voice after it is read
+    }
+}
+
+TEST(Parser, DuplicatePattern) {
+    const Parsed p(std::string(kHeader) +
+                   "pattern a { hat x }\npattern a { kick x }\nvoice v { C4:1 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].rule, "duplicate-pattern");
+}
+
+TEST(Parser, PatternIsAReservedWord) {
+    const Parsed p(std::string(kHeader) + "voice pattern { C4:1 }");
+    EXPECT_TRUE(p.diags.has_errors());
+}

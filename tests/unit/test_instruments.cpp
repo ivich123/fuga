@@ -11,6 +11,7 @@
 #include "fuga/backend/midi.hpp"
 #include "fuga/sema/checks.hpp"
 #include "fuga/syntax/parser.hpp"
+#include "fuga/theory/drums.hpp"
 #include "fuga/theory/instrument.hpp"
 #include "helpers.hpp"
 
@@ -97,4 +98,22 @@ TEST(Instruments, SetTheMidiProgram) {
     EXPECT_EQ(programs(c.score), (std::vector<int>{56, 33, 52, 25}));
     const Checked plain("voice c { C4:1 }\nchords { C }");
     EXPECT_EQ(programs(plain.score), (std::vector<int>{52, 0}));
+}
+
+// --- Drums -----------------------------------------------------------------------
+
+TEST(Drums, TheKitHasItsGeneralMidiKeys) {
+    EXPECT_EQ(fuga::theory::find_drum("kick")->key, 36);
+    EXPECT_EQ(fuga::theory::find_drum("snare")->key, 38);
+    EXPECT_EQ(fuga::theory::find_drum("hat")->key, 42);
+    EXPECT_EQ(fuga::theory::find_drum("floor")->key, 43);
+    EXPECT_EQ(fuga::theory::find_drum("tom3"), nullptr);
+    EXPECT_EQ(fuga::theory::drums().size(), 17u);
+}
+
+TEST(Drums, UnknownDrum) {
+    const Checked c("pattern p { kik x x }\nvoice v { C4:1 }");
+    EXPECT_EQ(c.rules(), "unknown-drum");
+    EXPECT_NE(c.diags.all().at(0).message.find("unknown drum 'kik' (expected kick, snare"),
+              std::string::npos);
 }

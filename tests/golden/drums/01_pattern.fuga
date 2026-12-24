@@ -1,0 +1,14 @@
+// A drum pattern is a grid: one row per drum, one cell per subdivision. x is a hit, X an
+// accent, g a ghost note and . nothing. Each bar may have its own number of cells.
+// EXPECT: ok
+
+key C major
+time 4/4
+
+pattern rock {
+  hat   x x x x x x X x | x x x x x x x x x x x x
+  snare . . x . . . x g | . . . x . . . . . x . .
+  kick  x . . x x . . . | x . . . . . x . . . . .
+}
+
+voice v { C4:1 }

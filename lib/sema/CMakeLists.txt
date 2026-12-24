@@ -6,6 +6,7 @@ add_library(fuga_sema
   directives.cpp
   checks.cpp
   checks/chords.cpp
+  checks/drums.cpp
   checks/chord_tones.cpp
   checks/instruments.cpp
   checks/pickup.cpp

@@ -1,0 +1,17 @@
+// Every row of a pattern has the bars of the first one, with as many cells in each.
+// EXPECT: error syntax line 10
+// EXPECT: error syntax line 14
+
+key C major
+time 4/4
+
+pattern a {
+  hat  x x x x
+  kick x x x
+}
+pattern b {
+  hat  x x | x x
+  kick x x
+}
+
+voice v { C4:1 }

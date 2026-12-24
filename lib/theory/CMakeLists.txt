@@ -7,6 +7,7 @@ add_library(fuga_theory
   chord.cpp
   harmony.cpp
   instrument.cpp
+  drums.cpp
 )
 target_include_directories(fuga_theory PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_options(fuga_theory PRIVATE ${FUGA_WARNINGS})

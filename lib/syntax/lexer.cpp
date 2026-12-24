@@ -25,6 +25,7 @@ TokenKind keyword_or_identifier(std::string_view word) {
     if (word == "phrase") return TokenKind::KwPhrase;
     if (word == "chords") return TokenKind::KwChords;
     if (word == "progression") return TokenKind::KwProgression;
+    if (word == "pattern") return TokenKind::KwPattern;
     if (word == "use") return TokenKind::KwUse;
     if (word == "r") return TokenKind::Rest;
     return TokenKind::Identifier;
@@ -76,8 +77,13 @@ Token Lexer::next() {
         case TokenKind::KwProgression:
             block_ = Block::ChordsAhead;
             break;
+        case TokenKind::KwPattern:
+            block_ = Block::GridAhead;
+            break;
         case TokenKind::LBrace:
-            block_ = block_ == Block::ChordsAhead ? Block::Chords : Block::Notes;
+            block_ = block_ == Block::ChordsAhead ? Block::Chords
+                     : block_ == Block::GridAhead ? Block::Grid
+                                                  : Block::Notes;
             break;
         case TokenKind::KwVoice:
         case TokenKind::KwPhrase:
@@ -101,6 +107,13 @@ Token Lexer::scan() {
     }
 
     const char c = peek();
+
+    // In a drum grid each x, X, g or . is a cell, even when glued to the next: `x.x.`.
+    // No drum is named with an x or a g first, so a word means a drum.
+    if (block_ == Block::Grid && (c == 'x' || c == 'X' || c == 'g' || c == '.')) {
+        advance();
+        return make(TokenKind::Cell, start, loc);
+    }
 
     if (is_note_letter(c)) {
         return block_ == Block::Chords ? lex_chord(start, loc) : lex_pitch(start, loc);
