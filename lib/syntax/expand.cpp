@@ -3,6 +3,8 @@
 
 #include "fuga/syntax/expand.hpp"
 
+#include <algorithm>
+#include <cstdint>
 #include <map>
 #include <set>
 #include <string>
@@ -17,14 +19,17 @@ namespace fuga {
 
 namespace {
 
-/// @brief Gives what is written before @p call, its dynamics and tempos, to @p first, the
-///        first note, rest or chord it plays, which keeps any of its own.
-template <typename E>
-void give_marks(const ast::Call& call, E& first) {
-    if (!first.dynamic) first.dynamic = call.dynamic;
-    if (!first.change) first.change = call.change;
-    if (!first.tempo) first.tempo = call.tempo;
-    if (!first.tempo_change) first.tempo_change = call.tempo_change;
+/// @brief Gives what is written before @p from, its dynamics, tempos, key and time
+///        signature, to @p to, which keeps any of its own. @p from is a call and @p to the
+///        first note, rest or chord it plays, or both are notes or rests.
+template <typename From, typename To>
+void give_marks(const From& from, To& to) {
+    if (!to.dynamic) to.dynamic = from.dynamic;
+    if (!to.change) to.change = from.change;
+    if (!to.tempo) to.tempo = from.tempo;
+    if (!to.tempo_change) to.tempo_change = from.tempo_change;
+    if (!to.key) to.key = from.key;
+    if (!to.time) to.time = from.time;
 }
 
 /// @brief Expands the declarations of one kind: phrases (with Bar) or
@@ -33,9 +38,8 @@ template <typename Decl, typename BarT>
 class Expander {
 public:
     /// @param kind `phrase` or `progression`: for the messages and the rule ids.
-    Expander(std::vector<Decl>& declared, std::string kind, const ast::KeySig& key,
-             DiagnosticEngine& diags)
-        : declared_(declared), kind_(std::move(kind)), key_(key), diags_(diags) {
+    Expander(std::vector<Decl>& declared, std::string kind, DiagnosticEngine& diags)
+        : declared_(declared), kind_(std::move(kind)), diags_(diags) {
         for (std::size_t i = 0; i < declared_.size(); ++i) index_[declared_[i].name] = i;
         state_.assign(declared_.size(), State::Waiting);
     }
@@ -127,7 +131,7 @@ private:
                      "recursive-" + kind_);
     }
 
-    /// @brief Adds a copy of the bars of a call to @p out, moved if it says so.
+    /// @brief Adds a copy of the bars of a call to @p out, and how far it moves its notes.
     void add_call(const ast::Call& call, std::vector<BarT>& out) {
         const std::vector<BarT>* bars = bars_of(call);
         if (!bars) return;
@@ -141,15 +145,12 @@ private:
                     bar.phrase = call.name;
                     bar.phrase_bar = i + 1;
                 }
+                // Moved later, in the key of the bar where it sounds: see move_notes().
                 for (ast::Event& ev : bar.events) {
                     if (ev.kind != ast::EventKind::Note || call.steps == 0) continue;
                     if (!ev.written) ev.written = ev.pitch;  // an inner call may have moved it
-                    if (!transpose(ev.pitch, call.steps, key_)) {
-                        diags_.error(call.loc,
-                                     "phrase '" + call.name +
-                                         "' cannot be moved that far (a note would leave the "
-                                         "octaves 0 to 9, or need three sharps or flats)");
-                    }
+                    const int steps = ev.move ? ev.move->steps : 0;
+                    ev.move = ast::Move{steps + call.steps, call.name, call.loc};
                 }
             } else {
                 if (bar.progression.empty()) {
@@ -163,7 +164,6 @@ private:
 
     std::vector<Decl>& declared_;               ///< Where the expanded bars are stored.
     std::string kind_;                          ///< `phrase` or `progression`.
-    const ast::KeySig& key_;                    ///< To move phrases along the scale.
     DiagnosticEngine& diags_;                   ///< Where mistakes are reported.
     std::map<std::string, std::size_t> index_;  ///< Name to position in declared_.
     std::vector<State> state_;                  ///< One per declaration.
@@ -321,6 +321,7 @@ private:
         Drums out;
         for (std::size_t b = 0; b < pattern.rows.front().bars.size(); ++b) {
             out.bars.push_back(rest_bar(score_.time, pattern.loc));
+            out.bars.back().fills_bar = true;  // made as long as its bar by fit_drums()
             for (const ast::DrumRow& row : pattern.rows) {
                 const std::vector<ast::Hit>& cells = row.bars[b];
                 for (std::size_t c = 0; c < cells.size(); ++c) {
@@ -340,6 +341,123 @@ private:
     std::map<std::string, State> state_;  ///< Phrases of drums being expanded, or done.
     std::vector<std::string> stack_;      ///< Phrases of drums being expanded now.
 };
+
+/// @brief A key or a time signature written at the start of a bar of a part.
+template <typename Sig>
+struct SignatureMark {
+    std::size_t bar;  ///< Which bar of the part, from 0.
+    Sig sig;          ///< As written, with where.
+};
+
+/// @brief Where the music changes the key or the time signature: the marks of every part,
+///        by bar, each change once. Two parts that disagree at the same bar are reported,
+///        and the first one counts.
+/// @param what `key` or `time signature`, for the messages.
+template <typename Sig, typename Same, typename Text>
+std::vector<SignatureMark<Sig>> changes_of(std::vector<SignatureMark<Sig>> marks, const Sig& start,
+                                           Same same, Text text, const std::string& what,
+                                           DiagnosticEngine& diags) {
+    std::stable_sort(marks.begin(), marks.end(),
+                     [](const auto& a, const auto& b) { return a.bar < b.bar; });
+    std::vector<SignatureMark<Sig>> changes;
+    Sig current = start;
+    for (std::size_t i = 0; i < marks.size(); ++i) {
+        const SignatureMark<Sig>& mark = marks[i];
+        // The first mark of its bar counts; the others must say the same.
+        std::size_t first = i;
+        while (first > 0 && marks[first - 1].bar == mark.bar) --first;
+        if (first != i) {
+            if (!same(marks[first].sig, mark.sig)) {
+                const std::string rule = what == "key" ? "key-change" : "time-change";
+                diags.error(mark.sig.loc,
+                            text(mark.sig) + " at the same bar as " + text(marks[first].sig) +
+                                " (line " + std::to_string(marks[first].sig.loc.line) +
+                                "): the piece has one " + what + " at a time",
+                            rule);
+            }
+            continue;
+        }
+        if (same(current, mark.sig)) continue;  // nothing changes
+        changes.push_back(mark);
+        current = mark.sig;
+    }
+    return changes;
+}
+
+/// @brief The key and time signature changes written at the start of the bars of
+///        @p bars, a voice or the chords.
+template <typename BarT>
+void add_marks(const std::vector<BarT>& bars, std::vector<SignatureMark<ast::KeySig>>& keys,
+               std::vector<SignatureMark<ast::TimeSig>>& times) {
+    for (std::size_t b = 0; b < bars.size(); ++b) {
+        if (bars[b].events.empty()) continue;
+        const auto& first = bars[b].events.front();
+        if (first.key) keys.push_back({b, *first.key});
+        if (first.time) times.push_back({b, *first.time});
+    }
+}
+
+/// @brief Fills the key and time signature changes of @p score from its voices and chords.
+void find_changes(ast::Score& score, DiagnosticEngine& diags) {
+    std::vector<SignatureMark<ast::KeySig>> keys;
+    std::vector<SignatureMark<ast::TimeSig>> times;
+    for (const ast::Voice& voice : score.voices) add_marks(voice.bars, keys, times);
+    if (score.chords) add_marks(score.chords->bars, keys, times);
+
+    const auto key_text = [](const ast::KeySig& key) {
+        std::string text = "key ";
+        text += key.tonic.letter;
+        text += key.tonic.alter > 0 ? std::string(static_cast<std::size_t>(key.tonic.alter), '#')
+                                    : std::string(static_cast<std::size_t>(-key.tonic.alter), 'b');
+        return text + " " + std::string(ast::to_string(key.mode));
+    };
+    const auto time_text = [](const ast::TimeSig& time) {
+        return "time " + std::to_string(time.beats) + "/" + std::to_string(time.beat_unit);
+    };
+    for (const auto& change :
+         changes_of(std::move(keys), score.key, ast::same_key, key_text, "key", diags)) {
+        score.key_changes.push_back({change.bar, change.sig});
+    }
+    for (const auto& change : changes_of(std::move(times), score.time, ast::same_time, time_text,
+                                         "time signature", diags)) {
+        score.time_changes.push_back({change.bar, change.sig});
+    }
+}
+
+/// @brief Moves the notes of @p bars that calls move, in the key of each bar.
+/// @param key_of The key of bar b.
+template <typename KeyOf>
+void move_notes(std::vector<ast::Bar>& bars, KeyOf key_of, DiagnosticEngine& diags,
+                std::set<std::pair<std::uint32_t, std::uint32_t>>& reported) {
+    for (std::size_t b = 0; b < bars.size(); ++b) {
+        for (ast::Event& ev : bars[b].events) {
+            if (!ev.move || !ev.written) continue;
+            ev.pitch = *ev.written;
+            if (transpose(ev.pitch, ev.move->steps, key_of(b))) continue;
+            // Reported once for each call, however many notes it would move too far.
+            if (!reported.insert({ev.move->loc.line, ev.move->loc.column}).second) continue;
+            diags.error(ev.move->loc, "phrase '" + ev.move->phrase +
+                                          "' cannot be moved that far (a note would leave the "
+                                          "octaves 0 to 9, or need three sharps or flats)");
+        }
+    }
+}
+
+/// @brief Makes the bars of the patterns of a voice on drums as long as a bar of the time
+///        signature where each one is played.
+void fit_drums(ast::Voice& voice, const ast::Score& score) {
+    for (std::size_t b = 0; b < voice.bars.size(); ++b) {
+        ast::Bar& bar = voice.bars[b];
+        const ast::TimeSig& time = ast::time_at(score, b);
+        if (!bar.fills_bar || ast::same_time(time, score.time)) continue;
+        ast::Bar fitted = rest_bar(time, bar.loc);
+        fitted.fills_bar = true;
+        fitted.phrase = bar.phrase;
+        fitted.phrase_bar = bar.phrase_bar;
+        give_marks(bar.events.front(), fitted.events.front());  // `@p tempo 90 groove`
+        bar = std::move(fitted);
+    }
+}
 
 /// @brief The phrases that only a voice on drums plays: those that call a pattern, or
 ///        another such phrase.
@@ -376,7 +494,7 @@ void expand(ast::Score& score, DiagnosticEngine& diags) {
     }
     for (const std::string& name : drum_phrases) drums[name] = "a phrase of drums";
 
-    Expander<ast::Phrase, ast::Bar> phrases(score.phrases, "phrase", score.key, diags);
+    Expander<ast::Phrase, ast::Bar> phrases(score.phrases, "phrase", diags);
     phrases.set_drums(drums);
     phrases.expand_all();
     for (ast::Voice& voice : score.voices) {
@@ -394,9 +512,29 @@ void expand(ast::Score& score, DiagnosticEngine& diags) {
     }
 
     Expander<ast::Progression, ast::ChordBar> progressions(score.progressions, "progression",
-                                                           score.key, diags);
+                                                           diags);
     progressions.expand_all();
     if (score.chords) score.chords->bars = progressions.expand(score.chords->parts, "'chords'");
+
+    // Now that every bar is in its place, the keys and time signatures of the music.
+    find_changes(score, diags);
+    std::set<std::pair<std::uint32_t, std::uint32_t>> reported;
+    for (ast::Voice& voice : score.voices) {
+        if (voice.is_drums()) {
+            fit_drums(voice, score);
+        } else {
+            move_notes(
+                voice.bars,
+                [&](std::size_t b) -> const ast::KeySig& { return ast::key_at(score, b); }, diags,
+                reported);
+        }
+    }
+    // A phrase on its own is in the key the piece starts in.
+    for (ast::Phrase& phrase : score.phrases) {
+        move_notes(
+            phrase.bars, [&](std::size_t) -> const ast::KeySig& { return score.key; }, diags,
+            reported);
+    }
 }
 
 }  // namespace fuga
