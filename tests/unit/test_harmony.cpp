@@ -18,6 +18,10 @@ constexpr Key kCMajor{Letter::C, 0, Mode::Major};
 constexpr Key kAMinor{Letter::A, 0, Mode::Minor};
 constexpr Key kEMinor{Letter::E, 0, Mode::Minor};
 constexpr Key kBbMajor{Letter::B, -1, Mode::Major};
+constexpr Key kDDorian{Letter::D, 0, Mode::Dorian};
+constexpr Key kGMixolydian{Letter::G, 0, Mode::Mixolydian};
+constexpr Key kFLydian{Letter::F, 0, Mode::Lydian};
+constexpr Key kEPhrygian{Letter::E, 0, Mode::Phrygian};
 
 /// @brief The roman numeral of the chord @p symbol in @p key.
 std::string roman(std::string_view symbol, const Key& key) {
@@ -102,4 +106,21 @@ TEST(Roman, TheExamplesShareTheirHarmony) {
 TEST(Key, IsWrittenAsInFuga) {
     EXPECT_EQ(to_string(kAMinor), "A minor");
     EXPECT_EQ(to_string(kBbMajor), "Bb major");
+}
+
+TEST(Roman, InTheChurchModes) {
+    // The chord that gives each mode its colour belongs to it, with no accidental.
+    EXPECT_EQ(roman("Dm", kDDorian), "i");
+    EXPECT_EQ(roman("G", kDDorian), "IV");  // the major IV of dorian
+    EXPECT_EQ(roman("Am", kDDorian), "v");
+    EXPECT_EQ(roman("F", kGMixolydian), "VII");  // the bVII of major, at home in mixolydian
+    EXPECT_EQ(roman("Dm", kGMixolydian), "v");
+    EXPECT_EQ(roman("G", kFLydian), "II");    // the major II of lydian
+    EXPECT_EQ(roman("F", kEPhrygian), "II");  // the major II a semitone up, of phrygian
+    EXPECT_EQ(roman("E", kDDorian), "V/v");   // outside dorian, it leads to Am, a minor v
+}
+
+TEST(Key, ModesAreWrittenAsInFuga) {
+    EXPECT_EQ(to_string(kDDorian), "D dorian");
+    EXPECT_EQ(to_string(kGMixolydian), "G mixolydian");
 }

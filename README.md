@@ -127,6 +127,7 @@ clang-format -i $(git ls-files '*.cpp' '*.hpp')
 | What            | How                                                     |
 |-----------------|---------------------------------------------------------|
 | Header          | `key D major`, `key Bb minor`, `time 3/4`, `time 6/8`   |
+| Modes           | `key D dorian`, `key G mixolydian`, and the other modes |
 | Pickup          | `pickup 1/4` (optional, after `time`): short first bar  |
 | Tempo           | `tempo 80` (optional, last in the header; quarters/min) |
 | Notes           | `C4` (middle C), `F#3`, `Bb2`, `E##5`, `Dbb4`           |

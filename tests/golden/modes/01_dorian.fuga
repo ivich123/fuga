@@ -1,0 +1,11 @@
+// A key can be in a church mode. D dorian has the notes of C major, so moving the theme
+// up a third keeps every note natural, and B, its major sixth, belongs to the key.
+// EXPECT: ok
+
+key D dorian
+time 4/4
+
+phrase theme { D4:4 E4 F4 A4 }
+
+voice lead on flute { theme | theme(up 3) | A4:2 B4 | D5:1 }
+chords { Dm | F | Am | Dm }

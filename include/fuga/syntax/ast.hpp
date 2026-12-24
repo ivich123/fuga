@@ -42,16 +42,27 @@ struct NoteValue {
     bool triplet = false;          ///< True if followed by `t` (2/3 as long)
 };
 
-/// @brief Major or minor mode.
+/// @brief The mode of a key: major, minor, or one of the church modes.
 enum class Mode : std::uint8_t {
-    Major,
-    Minor,
+    Major,       ///< C D E F G A B (also called ionian)
+    Minor,       ///< A B C D E F G (aeolian)
+    Dorian,      ///< D E F G A B C: minor, with a major sixth
+    Phrygian,    ///< E F G A B C D: minor, with a minor second
+    Lydian,      ///< F G A B C D E: major, with an augmented fourth
+    Mixolydian,  ///< G A B C D E F: major, with a minor seventh
+    Locrian,     ///< B C D E F G A: diminished fifth
 };
+
+/// @brief The name of a mode, as written after `key`: `dorian`.
+std::string_view to_string(Mode mode);
+
+/// @brief The mode called @p name, or std::nullopt if there is none.
+std::optional<Mode> mode_from_name(std::string_view name);
 
 /// @brief Key signature: `key C major`.
 struct KeySig {
     PitchClass tonic;         ///< The tonic, e.g. C.
-    Mode mode = Mode::Major;  ///< Major or minor.
+    Mode mode = Mode::Major;  ///< Its mode.
     SourceLoc loc;            ///< Location of the `key` keyword.
 };
 

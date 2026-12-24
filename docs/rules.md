@@ -96,7 +96,8 @@ The file does not follow the [grammar](grammar.ebnf). Some examples:
 - an invalid time signature (beats must be 1 to 64, the beat unit 1, 2, 4, 8, 16 or 32);
 - an invalid tempo (`tempo 500`; it must be 1 to 400) or a `tempo` line before `time`;
 - an invalid pickup (`pickup 1/5`; same numbers as `time`) or a `pickup` line after `tempo`;
-- a key note with an octave (`key C4 major`) or a mode other than `major`/`minor`;
+- a key note with an octave (`key C4 major`), or a mode that does not exist (`key C blues`;
+  the modes are `major`, `minor`, `dorian`, `phrygian`, `lydian`, `mixolydian` and `locrian`);
 - a tied rest (`r:2~`);
 - a `use` without a file name in quotes (`use 42`, `use ""`);
 - an invalid transposition: `theme(down 0)`, `theme(8)`, or one that moves a note out of

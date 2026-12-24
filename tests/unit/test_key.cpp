@@ -101,3 +101,34 @@ TEST(Transpose, ImpossibleNotesAreNotChanged) {
     EXPECT_EQ(moved("B9", 1, key("C")), "-");
     EXPECT_EQ(moved("G##4", -1, key("G")), "-");  // would be F###
 }
+
+// --- Modes -------------------------------------------------------------------------
+
+TEST(Modes, ShareTheSignatureOfAMajorKey) {
+    using fuga::ast::Mode;
+    // All of these have the notes of C major: no sharps or flats.
+    EXPECT_EQ(fuga::key_signature_fifths(key("D", Mode::Dorian)), 0);
+    EXPECT_EQ(fuga::key_signature_fifths(key("E", Mode::Phrygian)), 0);
+    EXPECT_EQ(fuga::key_signature_fifths(key("F", Mode::Lydian)), 0);
+    EXPECT_EQ(fuga::key_signature_fifths(key("G", Mode::Mixolydian)), 0);
+    EXPECT_EQ(fuga::key_signature_fifths(key("B", Mode::Locrian)), 0);
+    EXPECT_EQ(fuga::key_signature_fifths(key("A", Mode::Dorian)), 1);       // the notes of G major
+    EXPECT_EQ(fuga::key_signature_fifths(key("C", Mode::Lydian)), 1);       // F#
+    EXPECT_EQ(fuga::key_signature_fifths(key("C", Mode::Mixolydian)), -1);  // Bb
+}
+
+TEST(Modes, MovesFollowTheMode) {
+    using fuga::ast::Mode;
+    EXPECT_EQ(moved("D4", 2, key("D", Mode::Dorian)), "F4");      // a minor third up
+    EXPECT_EQ(moved("D4", 5, key("D", Mode::Dorian)), "B4");      // the major sixth of dorian
+    EXPECT_EQ(moved("G4", 6, key("G", Mode::Mixolydian)), "F5");  // its minor seventh
+    EXPECT_EQ(moved("F4", 3, key("F", Mode::Lydian)), "B4");      // its augmented fourth
+    EXPECT_EQ(signature(key("E", Mode::Phrygian)), ".......");
+}
+
+TEST(Modes, HaveTheirNames) {
+    EXPECT_EQ(fuga::ast::to_string(fuga::ast::Mode::Mixolydian), "mixolydian");
+    EXPECT_EQ(fuga::ast::mode_from_name("dorian"), fuga::ast::Mode::Dorian);
+    EXPECT_EQ(fuga::ast::mode_from_name("major"), fuga::ast::Mode::Major);
+    EXPECT_FALSE(fuga::ast::mode_from_name("blues").has_value());
+}

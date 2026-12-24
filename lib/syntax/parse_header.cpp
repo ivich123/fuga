@@ -50,8 +50,16 @@ bool Parser::parse_key(ast::KeySig& key) {
         key.mode = ast::Mode::Major;
     } else if (accept(TokenKind::KwMinor)) {
         key.mode = ast::Mode::Minor;
+    } else if (const auto mode =
+                   check(TokenKind::Identifier) ? ast::mode_from_name(tok_.text) : std::nullopt) {
+        // The church modes are not keywords: `dorian` only means a mode here.
+        key.mode = *mode;
+        advance();
     } else {
-        error_here("expected 'major' or 'minor', found " + describe_current());
+        error_here(
+            "expected a mode (major, minor, dorian, phrygian, lydian, mixolydian or locrian), "
+            "found " +
+            describe_current());
         return false;
     }
     return true;

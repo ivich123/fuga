@@ -2,6 +2,7 @@
 
 #include "fuga/syntax/ast.hpp"
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -79,6 +80,23 @@ std::string to_text(const InstrumentRef& ref) { return ref.name.empty() ? "" : "
 
 }  // namespace
 
+namespace {
+
+/// @brief Every mode, in the order of the enum, with its name.
+constexpr std::array<std::string_view, 7> kModeNames{"major",  "minor",      "dorian", "phrygian",
+                                                     "lydian", "mixolydian", "locrian"};
+
+}  // namespace
+
+std::string_view to_string(Mode mode) { return kModeNames[static_cast<std::size_t>(mode)]; }
+
+std::optional<Mode> mode_from_name(std::string_view name) {
+    for (std::size_t i = 0; i < kModeNames.size(); ++i) {
+        if (kModeNames[i] == name) return static_cast<Mode>(i);
+    }
+    return std::nullopt;
+}
+
 void dump(std::FILE* out, const Score& score) {
     std::fprintf(out, "Score\n");
     for (const Use& use : score.uses) {
@@ -87,7 +105,7 @@ void dump(std::FILE* out, const Score& score) {
     }
 
     std::fprintf(out, "  Key %s %s  <%u:%u>\n", to_text(score.key.tonic).c_str(),
-                 score.key.mode == Mode::Major ? "major" : "minor", score.key.loc.line,
+                 std::string(to_string(score.key.mode)).c_str(), score.key.loc.line,
                  score.key.loc.column);
     std::fprintf(out, "  Time %u/%u  <%u:%u>\n", score.time.beats,
                  static_cast<unsigned>(score.time.beat_unit), score.time.loc.line,
