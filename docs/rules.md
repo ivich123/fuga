@@ -35,6 +35,8 @@ exit with code 1; **warnings** don't.
 | `not-a-library`    | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `use-not-found`    | error    | [`lib/syntax/loader.cpp`](../lib/syntax/loader.cpp)                    |
 | `recursive-use`    | error    | [`lib/syntax/loader.cpp`](../lib/syntax/loader.cpp)                    |
+| `unknown-voice`    | error    | [`lib/syntax/loader.cpp`](../lib/syntax/loader.cpp)                    |
+| `not-a-part`       | error    | [`lib/syntax/parser.cpp`](../lib/syntax/parser.cpp)                    |
 | `unknown-chord`    | error    | [`lib/sema/checks/chords.cpp`](../lib/sema/checks/chords.cpp)          |
 | `unknown-instrument` | error  | [`lib/sema/checks/instruments.cpp`](../lib/sema/checks/instruments.cpp) |
 | `pickup`           | error    | [`lib/sema/checks/pickup.cpp`](../lib/sema/checks/pickup.cpp)          |
@@ -205,6 +207,31 @@ lib/cycle_pong.fuga:4:1: error: file 'lib/cycle_ping.fuga' uses itself: lib/cycl
 ```
 
 When two files need each other, move what they share to a third one that both use.
+
+### Voices from other files
+
+`voice bass from "parts/bass.fuga"` takes the voice called `bass` from that file, with its
+instrument and the phrases it calls. That file is a *file of parts*: voices, phrases and
+progressions, with no header and no chords. One file can hold several voices, and two voices
+taken from it read it once. A missing file is `use-not-found`, and a circle of files is
+`recursive-use`.
+
+### `unknown-voice` (error)
+
+The file has no voice of that name, or it is used as a library, which has no voices.
+
+```
+unknown_voice.fuga:7:13: error: file 'lib/band.fuga' has no voice 'drums' [unknown-voice]
+```
+
+### `not-a-part` (error)
+
+A file of parts declares something only the piece can: a line of the header, the chords, or
+a voice taken from yet another file.
+
+```
+lib/with_header.fuga:3:1: error: a file of parts can only declare voices, phrases and progressions, not 'key' [not-a-part]
+```
 
 ## `unknown-chord` (error)
 
