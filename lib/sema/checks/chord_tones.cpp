@@ -32,6 +32,19 @@ bool changes(const std::vector<TimedChord>& chords, const TimedChord& c) {
     return to_string(*before.chord) != to_string(*c.chord);
 }
 
+/// @brief Semitones above the root of the tensions a chord takes in jazz: the ninths,
+///        elevenths and thirteenths that colour it without clashing.
+std::vector<int> tensions_of(const std::string& type) {
+    // A dominant takes the altered ones too: b9, #9, #11 and b13.
+    if (type == "7" || type == "9") return {1, 2, 3, 6, 8, 9};
+    if (type == "m" || type == "m6" || type == "m7" || type == "m9") return {2, 5, 9};
+    if (type == "m7b5") return {2, 5, 8};
+    if (type == "dim" || type == "dim7") return {2, 5, 8, 11};
+    if (type == "aug") return {2, 6};
+    // Major chords: 9, #11 and 13. Not the natural 11, which clashes with the third.
+    return {2, 6, 9};
+}
+
 /// @brief `C (C E G)`: the symbol and the notes, so the clash is easy to see.
 std::string chord_text(const theory::Chord& chord) {
     std::string text = to_string(chord) + " (";
@@ -49,6 +62,7 @@ std::string chord_text(const theory::Chord& chord) {
 void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags) {
     if (!score.chords) return;
     const std::vector<TimedChord> chords = chord_timeline(score);
+    const bool jazz = ast::style_of(score) == ast::Style::Jazz;
 
     const theory::Rational bar = theory::bar_length(score.time.beats, score.time.beat_unit);
 
@@ -84,6 +98,13 @@ void check_chord_tones(const ast::Score& score, DiagnosticEngine& diags) {
                 bool belongs = false;
                 for (const theory::Pitch& tone : theory::notes(*chord, 4)) {
                     belongs = belongs || theory::pitch_class(tone) == pc;
+                }
+                if (!belongs && jazz) {
+                    const int above =
+                        (pc - theory::pitch_class(theory::Pitch{chord->root, chord->alter, 4}) +
+                         12) %
+                        12;
+                    for (const int t : tensions_of(chord->type)) belongs = belongs || above == t;
                 }
                 if (belongs) continue;
 
