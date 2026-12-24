@@ -45,10 +45,11 @@ exit with code 1; **warnings** don't.
 | `parallel-octaves` | warning  | [`lib/sema/checks/parallels.cpp`](../lib/sema/checks/parallels.cpp)    |
 | `voice-crossing`   | warning  | [`lib/sema/checks/voice_crossing.cpp`](../lib/sema/checks/voice_crossing.cpp) |
 | `voice-length`     | warning  | [`lib/sema/checks/voice_length.cpp`](../lib/sema/checks/voice_length.cpp) |
+| `non-chord-tone`   | warning  | [`lib/sema/checks/chord_tones.cpp`](../lib/sema/checks/chord_tones.cpp) |
 | `directive`        | warning  | [`lib/sema/directives.cpp`](../lib/sema/directives.cpp)                |
 
-The semantic checks (`unknown-instrument`, `unknown-chord`, `pickup`, `bar-length`, `voice-length`, `tie`, `range`, parallels,
-`voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
+The semantic checks (`unknown-instrument`, `unknown-chord`, `non-chord-tone`, `pickup`, `bar-length`, `voice-length`, `tie`, `range`,
+parallels, `voice-crossing`) only run when the parser reported no errors, because they assume a complete syntax tree.
 
 ## Allowing a warning
 
@@ -62,7 +63,7 @@ The semantic checks (`unknown-instrument`, `unknown-chord`, `pickup`, `bar-lengt
 - **A reason** can follow in a second comment: `// fuga: allow range // deep basses`.
 
 Only warnings can be allowed: `range`, `parallel-fifths`, `parallel-octaves`,
-`voice-crossing` and `voice-length`. A warning that involves two voices is silenced on the line it points at.
+`voice-crossing`, `voice-length` and `non-chord-tone`. A warning that involves two voices is silenced on the line it points at.
 
 A directive only acts on its own file: one in a piece does not silence a warning in a file
 it uses, even on a line with the same number.
@@ -400,6 +401,25 @@ voice_length.fuga:11:1: warning: the chords have 2 bars, but voice 'melody' has 
 ```
 
 ---
+
+## `non-chord-tone` (warning)
+
+A note clashes with the chord sounding under it, where a clash is heard: on the first beat
+of a bar, or when a new chord comes in.
+
+- **Other beats are free:** passing notes, neighbour notes and colours such as a sixth or a
+  ninth are normal between the strong moments.
+- **A chord played again is not a new one:** `F:4. F F:4` is one F, so only its first beat
+  is checked.
+- **A note tied from before is a suspension**, and is not checked.
+- **Notes are compared by how they sound:** B#3 over C is a C.
+- With a pickup, bars are counted from the first full bar.
+
+```
+non_chord_tone.fuga:9:25: warning: note D5 is not in the chord C (C E G) [non-chord-tone]
+```
+
+An appoggiatura is a clash on purpose: say so with `// fuga: allow non-chord-tone`.
 
 ## How the voice checks work
 

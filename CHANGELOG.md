@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### The checks
+
+- `non-chord-tone` warns about a note that clashes with the chord where a clash is heard:
+  on the first beat of a bar, or when a new chord comes in.
+
 ### The theory library
 
 - `recognize_chords` names the chords some notes can be, the most likely first: inversions
