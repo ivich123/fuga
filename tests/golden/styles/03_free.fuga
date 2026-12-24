@@ -1,0 +1,11 @@
+// In the free style only the warnings that always matter stay: here, parallel fifths, a
+// crossing and a note outside its chord pass without a word.
+// EXPECT: ok
+
+key C major
+time 4/4
+style free
+
+voice soprano { G4:2 A4 | C4:1 }
+voice alto { C4:2 D4 | E4:1 }
+chords { F | C }

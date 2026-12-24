@@ -261,3 +261,54 @@ TEST(Analysis, NothingWithoutChords) {
     const Checked c("voice v { C4:1 }");
     EXPECT_TRUE(fuga::sema::analyze_harmony(c.score).empty());
 }
+
+// --- styles ----------------------------------------------------------------------
+
+TEST(Styles, JazzTakesTheTensionsOfAChord) {
+    const std::string jazz = "time 4/4\nstyle jazz\n";
+    EXPECT_TRUE(clashes("voice v { D5:1 | B4:1 }\nchords { C | Am }", jazz).empty());     // 9ths
+    EXPECT_TRUE(clashes("voice v { F#5:1 | A5:1 }\nchords { C | C }", jazz).empty());     // #11, 13
+    EXPECT_TRUE(clashes("voice v { Db5:1 | Ab5:1 }\nchords { C7 | C7 }", jazz).empty());  // b9 b13
+    EXPECT_TRUE(clashes("voice v { F5:1 }\nchords { Dm }", jazz).empty());  // the 11 of a minor
+}
+
+TEST(Styles, JazzStillWarnsAboutWhatClashes) {
+    // The natural 11 of a major chord clashes with its third: players avoid it.
+    EXPECT_EQ(clashes("voice v { F5:1 }\nchords { C }", "time 4/4\nstyle jazz\n"),
+              std::vector<std::string>{"note F5 is not in the chord C (C E G)"});
+    // b9 is a tension of a dominant only.
+    EXPECT_EQ(clashes("voice v { Db5:1 }\nchords { C }", "time 4/4\nstyle jazz\n").size(), 1u);
+}
+
+TEST(Styles, ClassicalIsTheDefault) {
+    EXPECT_EQ(clashes("voice v { D5:1 }\nchords { C }").size(), 1u);
+    EXPECT_EQ(clashes("voice v { D5:1 }\nchords { C }", "time 4/4\nstyle classical\n").size(), 1u);
+}
+
+TEST(Styles, FreeHasNoNonChordTones) {
+    EXPECT_TRUE(clashes("voice v { F5:1 }\nchords { C }", "time 4/4\nstyle free\n").empty());
+}
+
+TEST(Styles, OnlyClassicalChecksParallelsAndCrossings) {
+    const std::string body =
+        "voice soprano { G4:2 A4 | C4:1 }\nvoice alto { C4:2 D4 | E4:1 }\n";  // fifths, crossing
+    const Checked classical(body);
+    EXPECT_EQ(classical.count("parallel-fifths"), 1);
+    EXPECT_EQ(classical.count("voice-crossing"), 1);
+    for (const char* style : {"jazz", "free"}) {
+        const Checked c(body, std::string("time 4/4\nstyle ") + style + "\n");
+        EXPECT_EQ(c.count("parallel-fifths"), 0) << style;
+        EXPECT_EQ(c.count("voice-crossing"), 0) << style;
+    }
+}
+
+TEST(Styles, RangeAndLengthAlwaysCount) {
+    const Checked c("voice soprano { C3:1 }\nvoice alto { C4:1 | C4:1 }", "time 4/4\nstyle free\n");
+    EXPECT_EQ(c.count("range"), 1);
+    EXPECT_EQ(c.count("voice-length"), 1);
+}
+
+TEST(Styles, ErrorsAreTheSameInEveryStyle) {
+    const Checked c("voice v { C4:2 }", "time 4/4\nstyle free\n");
+    EXPECT_EQ(c.count("bar-length"), 1);
+}

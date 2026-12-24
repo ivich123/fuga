@@ -1,0 +1,10 @@
+// Jazz takes the tensions of a chord, but not the natural 11 of a major one: it clashes
+// with the third, so players avoid it.
+// EXPECT: warning non-chord-tone line 9
+
+key C major
+time 4/4
+style jazz
+
+voice lead on piano { D5:2 E5 | F5:1 }
+chords { Cmaj7 | Cmaj7 }
