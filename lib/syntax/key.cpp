@@ -3,6 +3,7 @@
 
 #include "fuga/syntax/key.hpp"
 
+#include <array>
 #include <cstdint>
 #include <string_view>
 
@@ -76,6 +77,26 @@ bool transpose(ast::Pitch& pitch, int steps, const ast::KeySig& key) {
     if (alter < -2 || alter > 2) return false;
 
     pitch.pc.letter = letter;
+    pitch.pc.alter = static_cast<std::int8_t>(alter);
+    pitch.octave = static_cast<std::int8_t>(to / 7);
+    return true;
+}
+
+bool transpose_exactly(ast::Pitch& pitch, int steps, int semitones) {
+    // Semitones above C of each natural letter, in the order of kByScale.
+    static constexpr std::array<int, 7> kNatural{0, 2, 4, 5, 7, 9, 11};
+    const auto index = static_cast<int>(kByScale.find(pitch.pc.letter));
+    const int from = index + 7 * pitch.octave;
+    const int to = from + steps;
+    if (to < 0 || to >= 70) return false;
+
+    const int sounding =
+        kNatural[static_cast<std::size_t>(index)] + 12 * pitch.octave + pitch.pc.alter + semitones;
+    const int natural = kNatural[static_cast<std::size_t>(to % 7)] + 12 * (to / 7);
+    const int alter = sounding - natural;
+    if (alter < -2 || alter > 2) return false;
+
+    pitch.pc.letter = kByScale[static_cast<std::size_t>(to % 7)];
     pitch.pc.alter = static_cast<std::int8_t>(alter);
     pitch.octave = static_cast<std::int8_t>(to / 7);
     return true;

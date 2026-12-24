@@ -149,8 +149,10 @@ private:
                 for (ast::Event& ev : bar.events) {
                     if (ev.kind != ast::EventKind::Note || call.steps == 0) continue;
                     if (!ev.written) ev.written = ev.pitch;  // an inner call may have moved it
-                    const int steps = ev.move ? ev.move->steps : 0;
-                    ev.move = ast::Move{steps + call.steps, call.name, call.loc};
+                    if (!ev.move) ev.move = ast::Move{};
+                    ev.move->shifts.push_back({call.steps, call.semitones});
+                    ev.move->phrase = call.name;
+                    ev.move->loc = call.loc;
                 }
             } else {
                 if (bar.progression.empty()) {
@@ -424,7 +426,8 @@ void find_changes(ast::Score& score, DiagnosticEngine& diags) {
     }
 }
 
-/// @brief Moves the notes of @p bars that calls move, in the key of each bar.
+/// @brief Moves the notes of @p bars that calls move: along the scale, in the key of each
+///        bar, or by an exact interval.
 /// @param key_of The key of bar b.
 template <typename KeyOf>
 void move_notes(std::vector<ast::Bar>& bars, KeyOf key_of, DiagnosticEngine& diags,
@@ -433,7 +436,13 @@ void move_notes(std::vector<ast::Bar>& bars, KeyOf key_of, DiagnosticEngine& dia
         for (ast::Event& ev : bars[b].events) {
             if (!ev.move || !ev.written) continue;
             ev.pitch = *ev.written;
-            if (transpose(ev.pitch, ev.move->steps, key_of(b))) continue;
+            bool moved = true;
+            for (const ast::Shift& shift : ev.move->shifts) {
+                moved = moved && (shift.semitones
+                                      ? transpose_exactly(ev.pitch, shift.steps, *shift.semitones)
+                                      : transpose(ev.pitch, shift.steps, key_of(b)));
+            }
+            if (moved) continue;
             // Reported once for each call, however many notes it would move too far.
             if (!reported.insert({ev.move->loc.line, ev.move->loc.column}).second) continue;
             diags.error(ev.move->loc, "phrase '" + ev.move->phrase +

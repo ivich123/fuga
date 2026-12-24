@@ -82,11 +82,11 @@ bool Parser::parse_voice(ast::Voice& voice) {
     return true;
 }
 
-std::optional<int> Parser::parse_transposition() {
-    if (!accept(TokenKind::LParen)) return 0;
+std::optional<ast::Shift> Parser::parse_transposition() {
+    if (!accept(TokenKind::LParen)) return ast::Shift{};
 
     // After a mistake, go on at the end of the call.
-    const auto fail = [&]() -> std::optional<int> {
+    const auto fail = [&]() -> std::optional<ast::Shift> {
         skip_until({TokenKind::RParen, TokenKind::Bar, TokenKind::RBrace});
         accept(TokenKind::RParen);
         return std::nullopt;
@@ -100,6 +100,14 @@ std::optional<int> Parser::parse_transposition() {
     }
     advance();
 
+    // `major 2`, `minor 3`, `perfect 5`: an exact interval, whatever the key.
+    std::optional<std::string> quality;
+    if (check(TokenKind::KwMajor) || check(TokenKind::KwMinor) ||
+        (check(TokenKind::Identifier) && tok_.text == "perfect")) {
+        quality = std::string(tok_.text);
+        advance();
+    }
+
     if (!check(TokenKind::Integer)) {
         error_here("expected an interval (e.g. 8, an octave), found " + describe_current());
         return fail();
@@ -110,13 +118,33 @@ std::optional<int> Parser::parse_transposition() {
                    " (expected 2 to 70; 8 is an octave)");
         return fail();
     }
-    advance();
-
-    if (!expect(TokenKind::RParen, "')'")) return fail();
 
     // Musicians count both ends: an octave is 8 notes, but 7 steps.
     const int steps = static_cast<int>(*interval) - 1;
-    return up ? steps : -steps;
+    ast::Shift shift{up ? steps : -steps, std::nullopt};
+    if (quality) {
+        // Seconds, thirds, sixths and sevenths are major or minor; fourths, fifths and
+        // octaves are perfect. In semitones, the major or perfect one of each.
+        static constexpr int kSemitones[7] = {0, 2, 4, 5, 7, 9, 11};
+        const int simple = steps % 7;
+        const bool perfect = simple == 0 || simple == 3 || simple == 4;
+        if (perfect != (*quality == "perfect")) {
+            const std::string number(tok_.text);
+            error_here(number + " is " +
+                       (perfect ? "a perfect interval, not " + *quality
+                                : "a major or minor interval, not perfect") +
+                       ": (" + (up ? "up " : "down ") + (perfect ? "perfect " : "major ") + number +
+                       ")");
+            advance();
+            return fail();
+        }
+        const int semitones = kSemitones[simple] + 12 * (steps / 7) - (*quality == "minor" ? 1 : 0);
+        shift.semitones = up ? semitones : -semitones;
+    }
+    advance();
+
+    if (!expect(TokenKind::RParen, "')'")) return fail();
+    return shift;
 }
 
 void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
@@ -136,7 +164,9 @@ void Parser::parse_call(std::vector<ast::Part<ast::Bar>>& parts) {
                          : "expected a note or a rest, found '" + std::string(name.text) + "'");
         return;
     }
-    call.steps = parse_transposition().value_or(0);
+    const ast::Shift shift = parse_transposition().value_or(ast::Shift{});
+    call.steps = shift.steps;
+    call.semitones = shift.semitones;
     const std::size_t times = parse_repeat();
     const std::string what = "phrase '" + call.name + "'";
     add_calls(parts, std::move(call), times);

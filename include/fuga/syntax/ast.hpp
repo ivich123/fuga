@@ -141,11 +141,18 @@ std::string_view to_string(Dynamic dynamic);
 /// @brief The dynamic called @p name (without the `@`), or std::nullopt if there is none.
 std::optional<Dynamic> dynamic_from_name(std::string_view name);
 
-/// @brief How far calls move a note along the scale, as `theme(up 3)` does.
+/// @brief One move of a note by a call: along the scale, `theme(up 3)`, or by an exact
+///        interval, `theme(up major 2)`.
+struct Shift {
+    int steps = 0;                 ///< Letter steps, negative for down: 7 is an octave up.
+    std::optional<int> semitones;  ///< For an exact interval, its size: 2 for a major second.
+};
+
+/// @brief How calls move a note: the moves of each call around it, the innermost first.
 struct Move {
-    int steps = 0;       ///< Steps of the scale, negative for down: 7 is an octave up.
-    std::string phrase;  ///< The last phrase called that moved it, for the messages.
-    SourceLoc loc;       ///< Where that call is written.
+    std::vector<Shift> shifts;  ///< In the order they are made.
+    std::string phrase;         ///< The last phrase called that moved it, for the messages.
+    SourceLoc loc;              ///< Where that call is written.
 };
 
 /// @brief Whether an event sounds.
@@ -197,8 +204,11 @@ struct InstrumentRef {
 /// The parser keeps calls as they are written. expand() replaces them with the
 /// bars they stand for, once every phrase of the file is known.
 struct Call {
-    std::string name;                ///< The phrase or progression called.
-    int steps = 0;                   ///< How many steps of the scale to move it: 7 is `(up 8)`.
+    std::string name;  ///< The phrase or progression called.
+    int steps = 0;     ///< How many steps of the scale to move it: 7 is `(up 8)`.
+    /// @brief `(up major 2)`: the size in semitones of an exact interval, 2. Nothing to move
+    ///        along the scale.
+    std::optional<int> semitones;
     SourceLoc loc;                   ///< Location of the name.
     std::optional<Dynamic> dynamic;  ///< Written before it, `@f chorus`: how loud it starts.
     std::optional<Dynamic> change;   ///< `@cresc` or `@dim` written before it.

@@ -188,10 +188,11 @@ private:
     /// @param loc  Where to report that it has no notes.
     void parse_bars(std::vector<ast::Part<ast::Bar>>& parts, const std::string& what,
                     SourceLoc loc);
-    /// @brief transposition = "(" , ( "up" | "down" ) , integer , ")"
-    /// @return How many steps of the scale to move, negative for down: 7 for
-    ///         `(up 8)`, 0 if there is no "(", or std::nullopt after an error.
-    std::optional<int> parse_transposition();
+    /// @brief transposition = "(" , ( "up" | "down" ) , [ quality ] , integer , ")",
+    ///        where quality = "major" | "minor" | "perfect"
+    /// @return The move: 7 steps for `(up 8)`, and also 2 semitones for `(up major 2)`, an
+    ///         exact interval. No move if there is no "(", and std::nullopt after an error.
+    std::optional<ast::Shift> parse_transposition();
     /// @brief dynamic = "@" , ( "ppp" | "pp" | "p" | "mp" | "mf" | "f" | "ff" | "fff" |
     ///        "cresc" | "dim" ). Kept until the next note, rest, chord or call takes it.
     void parse_dynamic();
