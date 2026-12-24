@@ -751,3 +751,27 @@ TEST(PartsFile, CannotTakeVoicesFromOthers) {
     ASSERT_EQ(f.diags.all().size(), 1u);
     EXPECT_EQ(f.diags.all()[0].rule, "not-a-part");
 }
+
+// --- Modes ----------------------------------------------------------------------
+
+TEST(Parser, KeysInEveryMode) {
+    for (const char* mode :
+         {"major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"}) {
+        const Parsed p(std::string("key D ") + mode + "\ntime 4/4\nvoice v { D4:1 }");
+        EXPECT_FALSE(p.diags.has_errors()) << mode;
+        EXPECT_EQ(fuga::ast::to_string(p.score.key.mode), mode);
+    }
+}
+
+TEST(Parser, ModesAreNotReserved) {
+    const Parsed p(std::string(kHeader) + "phrase dorian { C4:1 }\nvoice lydian { dorian }");
+    EXPECT_FALSE(p.diags.has_errors());
+}
+
+TEST(Parser, UnknownModeIsAnError) {
+    const Parsed p("key C blues\ntime 4/4\nvoice v { C4:1 }");
+    ASSERT_EQ(p.diags.all().size(), 1u);
+    EXPECT_EQ(p.diags.all()[0].message,
+              "expected a mode (major, minor, dorian, phrygian, lydian, mixolydian or locrian), "
+              "found 'blues'");
+}
