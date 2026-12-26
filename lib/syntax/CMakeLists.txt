@@ -15,4 +15,6 @@ add_library(fuga_syntax
   loader.cpp
 )
 target_include_directories(fuga_syntax PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(fuga_syntax PUBLIC cxx_std_20)
+add_library(fuga::syntax ALIAS fuga_syntax)
 target_compile_options(fuga_syntax PRIVATE ${FUGA_WARNINGS})

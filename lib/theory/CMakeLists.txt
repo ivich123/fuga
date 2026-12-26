@@ -10,4 +10,6 @@ add_library(fuga_theory
   drums.cpp
 )
 target_include_directories(fuga_theory PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(fuga_theory PUBLIC cxx_std_20)
+add_library(fuga::theory ALIAS fuga_theory)
 target_compile_options(fuga_theory PRIVATE ${FUGA_WARNINGS})

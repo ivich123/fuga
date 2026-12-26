@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### The build
+
+- Fuga can be used as a library by another CMake project, with FetchContent or
+  add_subdirectory: it then builds only its libraries, `fuga::theory`, `fuga::syntax`,
+  `fuga::sema` and `fuga::backend`, and not `fugac` or its tests. `FUGA_BUILD_TOOLS` and
+  `FUGA_BUILD_TESTS` choose otherwise.
+
 ## 0.5.0 — 2026-12-24
 
 Expression: dynamics, tempo changes, key and time changes in the middle of a piece, chords
