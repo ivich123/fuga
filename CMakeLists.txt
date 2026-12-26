@@ -6,7 +6,23 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+# Fuga is either the project being built, or a library inside another one, which brings it
+# with FetchContent or add_subdirectory. fugac and the tests are only built in the first
+# case; another project gets the libraries (fuga::theory, fuga::syntax, fuga::sema,
+# fuga::backend) and nothing else, unless it asks.
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+  set(FUGA_TOP_LEVEL ON)
+else()
+  set(FUGA_TOP_LEVEL OFF)
+endif()
+option(FUGA_BUILD_TOOLS "Build fugac" ${FUGA_TOP_LEVEL})
+option(FUGA_BUILD_TESTS "Build and register the tests (they need fugac)" ${FUGA_TOP_LEVEL})
+if(FUGA_BUILD_TESTS AND NOT FUGA_BUILD_TOOLS)
+  message(FATAL_ERROR "FUGA_BUILD_TESTS needs FUGA_BUILD_TOOLS: the tests run fugac")
+endif()
+
+# The build type is for whoever builds: Fuga only picks one when it is the project.
+if(FUGA_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
@@ -23,14 +39,20 @@ endif()
 #   lib/backend  -> fuga_backend  (MIDI)
 add_subdirectory(lib)
 
-add_subdirectory(tools/fugac)
+if(FUGA_BUILD_TOOLS)
+  add_subdirectory(tools/fugac)
+endif()
+
+if(NOT FUGA_BUILD_TESTS)
+  return()
+endif()
 
 enable_testing()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
   add_test(NAME golden
-           COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/run_golden.py
-                   $<TARGET_FILE:fugac> ${CMAKE_SOURCE_DIR}/tests/golden)
+           COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/run_golden.py
+                   $<TARGET_FILE:fugac> ${PROJECT_SOURCE_DIR}/tests/golden)
 endif()
 
 # The command line itself: help, version and wrong arguments.
@@ -44,31 +66,31 @@ add_test(NAME cli.missing_value COMMAND fugac a.fuga -o)
 set_tests_properties(cli.missing_value PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli.unknown_option COMMAND fugac --loud a.fuga)
 set_tests_properties(cli.unknown_option PROPERTIES WILL_FAIL TRUE)
-add_test(NAME cli.bad_tempo COMMAND fugac ${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga --tempo 0)
+add_test(NAME cli.bad_tempo COMMAND fugac ${PROJECT_SOURCE_DIR}/tests/golden/basics/01_scale.fuga --tempo 0)
 set_tests_properties(cli.bad_tempo PROPERTIES WILL_FAIL TRUE)
-add_test(NAME cli.cannot_write COMMAND fugac ${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga
-                                       -o ${CMAKE_BINARY_DIR}/no/such/dir/out.mid)
+add_test(NAME cli.cannot_write COMMAND fugac ${PROJECT_SOURCE_DIR}/tests/golden/basics/01_scale.fuga
+                                       -o ${PROJECT_BINARY_DIR}/no/such/dir/out.mid)
 set_tests_properties(cli.cannot_write PROPERTIES WILL_FAIL TRUE)
 
 # What the options print and write.
 add_test(NAME cli.dump_tokens
-         COMMAND fugac --dump-tokens ${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
+         COMMAND fugac --dump-tokens ${PROJECT_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
 set_tests_properties(cli.dump_tokens PROPERTIES PASS_REGULAR_EXPRESSION "4:1 +KwKey +'key'")
-add_test(NAME cli.dump_ast COMMAND fugac --dump-ast ${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
+add_test(NAME cli.dump_ast COMMAND fugac --dump-ast ${PROJECT_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
 set_tests_properties(cli.dump_ast PROPERTIES PASS_REGULAR_EXPRESSION
                                              "Voice soprano  <7:1>\n +Bar 1\n +Note C4 :4")
 add_test(NAME cli.analyze
-         COMMAND fugac --analyze ${CMAKE_SOURCE_DIR}/examples/rain_on_glass/song.fuga)
+         COMMAND fugac --analyze ${PROJECT_SOURCE_DIR}/examples/rain_on_glass/song.fuga)
 set_tests_properties(cli.analyze PROPERTIES PASS_REGULAR_EXPRESSION
                                             "key A minor\nbar +1 +Am +i\nbar +2 +F +VI\n")
 add_test(NAME cli.analyze_no_chords
-         COMMAND fugac --analyze ${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
+         COMMAND fugac --analyze ${PROJECT_SOURCE_DIR}/tests/golden/basics/01_scale.fuga)
 set_tests_properties(cli.analyze_no_chords PROPERTIES PASS_REGULAR_EXPRESSION "no chords to analyze")
 add_test(NAME cli.compile
          COMMAND ${CMAKE_COMMAND} -DFUGAC=$<TARGET_FILE:fugac>
-                 -DINPUT=${CMAKE_SOURCE_DIR}/tests/golden/basics/01_scale.fuga
-                 -DOUTPUT=${CMAKE_BINARY_DIR}/cli_compile.mid
-                 -P ${CMAKE_SOURCE_DIR}/tests/cli/compile_midi.cmake)
+                 -DINPUT=${PROJECT_SOURCE_DIR}/tests/golden/basics/01_scale.fuga
+                 -DOUTPUT=${PROJECT_BINARY_DIR}/cli_compile.mid
+                 -P ${PROJECT_SOURCE_DIR}/tests/cli/compile_midi.cmake)
 
 option(FUGA_BUILD_UNITTESTS "Build the unit tests (downloads GoogleTest)" ON)
 if(FUGA_BUILD_UNITTESTS)
