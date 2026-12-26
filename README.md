@@ -143,6 +143,22 @@ ctest --test-dir build --output-on-failure
 To skip the unit tests (and the GoogleTest download), configure with
 `-DFUGA_BUILD_UNITTESTS=OFF`.
 
+### Using Fuga as a library
+
+Another CMake project can bring Fuga and use its libraries: the music theory, the parser,
+the checks and the MIDI backend. Only the libraries are built then, not `fugac` or the tests:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(fuga GIT_REPOSITORY https://github.com/ivich123/fuga.git GIT_TAG v0.5.0)
+FetchContent_MakeAvailable(fuga)
+
+target_link_libraries(my_app PRIVATE fuga::theory)  # also fuga::syntax, fuga::sema, fuga::backend
+```
+
+`fuga::theory` depends on nothing else: pitches, intervals, chords, keys and roman numerals.
+[`tests/consumer/`](tests/consumer/) is a small project that uses all four.
+
 The code is formatted with clang-format 22 (`.clang-format`); CI checks it:
 
 ```sh
