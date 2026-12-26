@@ -92,6 +92,17 @@ add_test(NAME cli.compile
                  -DOUTPUT=${PROJECT_BINARY_DIR}/cli_compile.mid
                  -P ${PROJECT_SOURCE_DIR}/tests/cli/compile_midi.cmake)
 
+# Another project that brings Fuga with FetchContent, built and run from scratch.
+add_test(NAME consumer
+         COMMAND ${CMAKE_CTEST_COMMAND} --build-and-test
+                 ${PROJECT_SOURCE_DIR}/tests/consumer ${PROJECT_BINARY_DIR}/consumer
+                 --build-generator ${CMAKE_GENERATOR}
+                 --build-options -DFUGA_SOURCE_DIR=${PROJECT_SOURCE_DIR}
+                                 -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+                 --test-command consumer)
+set_tests_properties(consumer PROPERTIES PASS_REGULAR_EXPRESSION "fuga works as a library"
+                                         TIMEOUT 600)
+
 option(FUGA_BUILD_UNITTESTS "Build the unit tests (downloads GoogleTest)" ON)
 if(FUGA_BUILD_UNITTESTS)
   add_subdirectory(tests/unit)
